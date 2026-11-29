@@ -2,7 +2,7 @@
   {
     "modid": "packs",
     "name": "Packs",
-    "description": "The texturepacks.gg catalog in game: find a pack, click Get, play with it. Not an official Minecraft product.",
+    "description": "Discover and apply thousands of texture packs across any Minecraft version, right in game. Not an official Minecraft product.",
     "version": "${version}",
     "mcversion": "${mcversion}",
     "url": "https://texturepacks.gg",

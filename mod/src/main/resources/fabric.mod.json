@@ -3,7 +3,7 @@
   "id": "packs",
   "version": "${version}",
   "name": "Packs",
-  "description": "Browse texturepacks.gg in game and apply resource packs made for your version. Not an official Minecraft product.",
+  "description": "Discover and apply thousands of texture packs across any Minecraft version, right in game. Not an official Minecraft product.",
   "authors": ["texturepacks.gg"],
   "contact": {
     "homepage": "https://texturepacks.gg",
