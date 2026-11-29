@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+Production release.
+
+### What's New
+- **Modrinth Update Checker:** Automatically checks Modrinth (`https://modrinth.com/mod/packs`) in the background for a newer compatible release for your Minecraft version and loader, and prompts cleanly on the Title Screen or Packs screen with **Update on Modrinth**, **Skip Version**, and **Later** across Fabric, NeoForge, Ornithe, and Forge.
+
 ## 0.1.0
 
 First release. One jar per Minecraft version and loader (see `dist/README.txt` after running `scripts/dist.sh`).

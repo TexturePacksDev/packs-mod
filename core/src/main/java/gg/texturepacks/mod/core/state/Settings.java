@@ -41,6 +41,8 @@ public class Settings {
      * (the warning is asked once per file).
      */
     public java.util.List<String> seeThroughAllowed = new java.util.ArrayList<String>();
+    /** Latest mod version the player chose to skip being reminded about (empty when none). */
+    public String skippedUpdateVersion = "";
 
     /** Fixes values a hand-edited file may have broken. */
     public Settings normalized() {
@@ -73,6 +75,10 @@ public class Settings {
         }
         while (seeThroughAllowed.size() > 200) {
             seeThroughAllowed.remove(0);
+            changed = true;
+        }
+        if (skippedUpdateVersion == null || skippedUpdateVersion.length() > 64) {
+            skippedUpdateVersion = "";
             changed = true;
         }
         return changed;

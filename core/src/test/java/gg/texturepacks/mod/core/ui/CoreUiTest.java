@@ -38,6 +38,11 @@ class CoreUiTest {
         assertEquals("https://texturepacks.gg", SiteLinks.packPage(null, "../bad"));
         assertEquals("https://texturepacks.gg/user/flxme", SiteLinks.userPage(null, "flxme"));
         assertEquals("https://texturepacks.gg", SiteLinks.userPage(null, "bad/path"));
+        assertEquals("https://modrinth.com/mod/packs/version/CLIsohTJ", SiteLinks.modrinthVersion("CLIsohTJ"));
+        assertEquals("https://modrinth.com/mod/packs", SiteLinks.modrinthVersion("../bad"));
+        assertEquals("https://modrinth.com/mod/packs", SiteLinks.safe("https://modrinth.com/mod/packs").toString());
+        assertEquals("https://modrinth.com/mod/packs/version/CLIsohTJ", SiteLinks.safe("https://modrinth.com/mod/packs/version/CLIsohTJ").toString());
+        assertEquals("https://texturepacks.gg", SiteLinks.safe("https://modrinth.com/mod/other").toString());
         assertEquals("https://texturepacks.gg", SiteLinks.safe("https://evil.example.com").toString());
     }
 

@@ -14,7 +14,9 @@ import java.util.regex.Pattern;
  * falls back to the site's home page.
  */
 public final class SiteLinks {
+    public static final String MODRINTH = "https://modrinth.com/mod/packs";
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._-]{1,64}");
+    private static final Pattern MODRINTH_VERSION_ID = Pattern.compile("[A-Za-z0-9]{1,32}");
 
     private SiteLinks() {
     }
@@ -43,9 +45,25 @@ public final class SiteLinks {
         return username != null && USERNAME.matcher(username).matches() ? base + "/user/" + username : base;
     }
 
-    /** {@code url} as a URI when it is a trusted texturepacks.gg link, else the site's home page. */
+    /** The Modrinth page for a specific Packs version (or the project page when the id is invalid). */
+    public static String modrinthVersion(String versionId) {
+        if (versionId != null && MODRINTH_VERSION_ID.matcher(versionId).matches()) {
+            return MODRINTH + "/version/" + versionId;
+        }
+        return MODRINTH;
+    }
+
+    /** True for the Packs Modrinth project page or one of its version pages. */
+    public static boolean isTrustedModrinthLink(String url) {
+        if (url == null || url.length() > 256) return false;
+        if (MODRINTH.equals(url)) return true;
+        String prefix = MODRINTH + "/version/";
+        return url.startsWith(prefix) && MODRINTH_VERSION_ID.matcher(url.substring(prefix.length())).matches();
+    }
+
+    /** {@code url} as a URI when it is a trusted texturepacks.gg or Packs Modrinth link, else the site's home page. */
     public static URI safe(String url) {
-        String chosen = ModConfig.isTrustedLink(url) ? url : ModConfig.Links.SITE;
+        String chosen = (ModConfig.isTrustedLink(url) || isTrustedModrinthLink(url)) ? url : ModConfig.Links.SITE;
         try {
             return new URI(chosen);
         } catch (URISyntaxException e) {

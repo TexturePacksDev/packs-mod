@@ -1,12 +1,16 @@
 package gg.texturepacks.mod.legacy;
 
+import gg.texturepacks.mod.core.PacksCore;
+import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.legacy.apply.LegacyApplier;
 import gg.texturepacks.mod.legacy.gui.EntryPoints;
 import gg.texturepacks.mod.legacy.gui.PacksGui;
+import gg.texturepacks.mod.legacy.gui.PacksScreen;
 import gg.texturepacks.mod.legacy.gui.Tex;
 import gg.texturepacks.mod.legacy.gui.Toasts;
 import gg.texturepacks.mod.legacy.gui.Ui;
+import gg.texturepacks.mod.legacy.gui.UpdatePromptScreen;
 import gg.texturepacks.mod.legacy.platform.Log4jSink;
 import gg.texturepacks.mod.legacy.social.LookAtCard;
 import gg.texturepacks.mod.legacy.social.NameTags;
@@ -41,7 +45,7 @@ import org.lwjgl.input.Keyboard;
         acceptedMinecraftVersions = "[1.8.9]")
 public final class PacksLegacyMod {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "1.0.0";
     private static final int PREWARM_IDLE_TICKS = 40;
 
     private static KeyBinding openKey;
@@ -115,6 +119,17 @@ public final class PacksLegacyMod {
             if (++titleIdleTicks == PREWARM_IDLE_TICKS) LegacyClient.prewarm();
         } else if (titleIdleTicks < PREWARM_IDLE_TICKS) {
             titleIdleTicks = 0;
+        }
+        if (dev == null && (mc.currentScreen instanceof GuiMainMenu || mc.currentScreen instanceof PacksScreen)) {
+            PacksCore core = LegacyClient.coreOrNull();
+            if (core != null) {
+                core.updates().checkAsync();
+                UpdateChecker.UpdateInfo update = core.updates().shouldPrompt(core.settings());
+                if (update != null) {
+                    core.updates().markPrompted();
+                    mc.displayGuiScreen(new UpdatePromptScreen(mc.currentScreen, core, update));
+                }
+            }
         }
         if (dev != null) dev.tick(mc);
     }

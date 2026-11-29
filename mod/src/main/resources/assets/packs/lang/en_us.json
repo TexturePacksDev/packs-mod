@@ -306,5 +306,12 @@
   "packs.safe_mode.toast.detail": "Icons and the look-at card are off after two crashes",
   "packs.library.recolored": "%s recolor",
   "packs.pack.offline_details": "Details need a connection",
-  "packs.switcher.hint.one": "Press 1"
+  "packs.switcher.hint.one": "Press 1",
+  "packs.update.title": "Update Available",
+  "packs.update.headline": "A new version of Packs is available",
+  "packs.update.versions": "v%s -> v%s",
+  "packs.update.detail": "Download the latest version on Modrinth to update.",
+  "packs.update.open": "Update on Modrinth",
+  "packs.update.skip": "Skip Version",
+  "packs.update.later": "Later"
 }

@@ -1,11 +1,15 @@
 package gg.texturepacks.mod.ornithe;
 
+import gg.texturepacks.mod.core.PacksCore;
+import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.ornithe.apply.OrnitheApplier;
 import gg.texturepacks.mod.ornithe.gui.EntryPoints;
 import gg.texturepacks.mod.ornithe.gui.PacksGui;
+import gg.texturepacks.mod.ornithe.gui.PacksScreen;
 import gg.texturepacks.mod.ornithe.gui.Tex;
 import gg.texturepacks.mod.ornithe.gui.Ui;
+import gg.texturepacks.mod.ornithe.gui.UpdatePromptScreen;
 import gg.texturepacks.mod.ornithe.platform.Log4jSink;
 import gg.texturepacks.mod.ornithe.social.LookAtCard;
 import gg.texturepacks.mod.ornithe.social.Presence;
@@ -32,7 +36,7 @@ import java.util.function.Consumer;
  */
 public final class PacksOrnitheMod implements ClientModInitializer {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "1.0.0";
     private static final int PREWARM_IDLE_TICKS = 40;
 
     private static KeyBinding openKey;
@@ -121,6 +125,17 @@ public final class PacksOrnitheMod implements ClientModInitializer {
             if (++titleIdleTicks == PREWARM_IDLE_TICKS) OrnitheClient.prewarm();
         } else if (titleIdleTicks < PREWARM_IDLE_TICKS) {
             titleIdleTicks = 0;
+        }
+        if (dev == null && (EntryPoints.isTitle(mc.screen) || mc.screen instanceof PacksScreen)) {
+            PacksCore core = OrnitheClient.coreOrNull();
+            if (core != null) {
+                core.updates().checkAsync();
+                UpdateChecker.UpdateInfo update = core.updates().shouldPrompt(core.settings());
+                if (update != null) {
+                    core.updates().markPrompted();
+                    mc.openScreen(new UpdatePromptScreen(mc.screen, core, update));
+                }
+            }
         }
         if (dev != null) dev.tick(mc);
     }

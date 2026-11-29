@@ -2,10 +2,13 @@ package gg.texturepacks.mod;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import gg.texturepacks.mod.apply.PackApplier;
+import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.EntryPoints;
+import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.QuickSwitcher;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.UpdatePromptScreen;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.Mc;
@@ -85,6 +88,17 @@ public final class ClientHooks {
             if (core != null) {
                 keyChecked = true;
                 KeyCheck.firstStart(mc, core);
+            }
+        }
+        if (SMOKE == null && !Screens.hasOverlay(mc)) {
+            gg.texturepacks.mod.core.PacksCore core = PacksClient.coreOrNull();
+            net.minecraft.client.gui.screens.Screen current = Screens.current(mc);
+            if (core != null && (current instanceof TitleScreen || current instanceof PacksScreen)) {
+                UpdateChecker.UpdateInfo update = core.updates().shouldPrompt(core.settings());
+                if (update != null) {
+                    core.updates().markPrompted();
+                    Screens.set(mc, new UpdatePromptScreen(current, core, update));
+                }
             }
         }
         while (openKey.consumeClick()) {

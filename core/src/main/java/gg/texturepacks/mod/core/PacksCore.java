@@ -31,6 +31,7 @@ import gg.texturepacks.mod.core.state.Recents;
 import gg.texturepacks.mod.core.state.Settings;
 import gg.texturepacks.mod.core.tasks.Clock;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
+import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 
 import java.io.File;
@@ -75,6 +76,7 @@ public final class PacksCore {
     private final ApplyHistory history = new ApplyHistory();
     private final AuthService auth;
     private final PresenceService presence;
+    private final UpdateChecker updates;
     private final AtomicBoolean prewarmed = new AtomicBoolean();
     /** A config request is on its way. */
     private final AtomicBoolean configLoading = new AtomicBoolean();
@@ -148,6 +150,7 @@ public final class PacksCore {
         library.load();
         this.installer = new Installer(api, http, library, game.resourcePacksDir(), executors, main, clock);
         this.libraryScan = new LibraryScan(game.resourcePacksDir(), library, api, new File(dir, "hashes.json"));
+        this.updates = new UpdateChecker(game, http, executors, !target.isFixtures());
 
         // Sign-in has its own threads: a link long poll (up to 10 minutes) or a slow handshake never
         // holds up an install, the Library or /me.
@@ -332,6 +335,11 @@ public final class PacksCore {
         return presence;
     }
 
+    /** Modrinth update checker for the running Minecraft version and loader. */
+    public UpdateChecker updates() {
+        return updates;
+    }
+
     public Settings settings() {
         return settingsFile.get();
     }
@@ -435,6 +443,7 @@ public final class PacksCore {
      */
     public void prewarm() {
         if (!prewarmed.compareAndSet(false, true)) return;
+        updates.checkAsync();
         executors.api(new Callable<Void>() {
             @Override
             public Void call() {

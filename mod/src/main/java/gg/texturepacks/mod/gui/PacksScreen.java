@@ -69,7 +69,10 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
         PacksClient.whenReady(() -> {
             if (discover != null) discover.start(PacksClient.coreOrNull());
             PacksCore core = PacksClient.coreOrNull();
-            if (core != null) core.refreshConfigIfStale();
+            if (core != null) {
+                core.refreshConfigIfStale();
+                core.updates().checkAsync();
+            }
             if (core != null && Screens.current(minecraft) == this) {
                 core.auth().removeListener(this); // added() may have registered it already
                 core.auth().addListener(this);
