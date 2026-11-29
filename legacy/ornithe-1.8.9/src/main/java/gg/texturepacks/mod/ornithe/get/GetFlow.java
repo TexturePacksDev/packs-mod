@@ -1,0 +1,316 @@
+package gg.texturepacks.mod.ornithe.get;
+
+import gg.texturepacks.mod.core.PacksCore;
+import gg.texturepacks.mod.core.api.ApiException;
+import gg.texturepacks.mod.core.api.dto.ModCard;
+import gg.texturepacks.mod.core.auth.AuthService;
+import gg.texturepacks.mod.core.install.Installer;
+import gg.texturepacks.mod.core.install.Library;
+import gg.texturepacks.mod.core.ui.InstallPolicy;
+import gg.texturepacks.mod.core.util.Log;
+import gg.texturepacks.mod.ornithe.OrnitheClient;
+import gg.texturepacks.mod.ornithe.apply.OrnitheApplier;
+import gg.texturepacks.mod.ornithe.apply.SeeThroughGuard;
+import gg.texturepacks.mod.ornithe.gui.Snackbar;
+import gg.texturepacks.mod.ornithe.gui.Ui;
+import net.minecraft.client.Minecraft;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** One pack's Get flow on Ornithe 1.8.9 (same stages and InstallPolicy as modern and Forge). */
+public final class GetFlow {
+    public enum Stage { IDLE, SIGNING_IN, STARTING, PREPARING, DOWNLOADING, APPLYING, DONE, ERROR }
+
+    public static final String OFFLINE_ACCOUNT = "offline-account";
+    public static final String NOT_A_PACK = "not-a-pack";
+    public static final String DISABLED = "install-disabled";
+    public static final String EXCLUSIVE = "exclusive";
+
+    private static final Map<String, GetFlow> FLOWS = new HashMap<String, GetFlow>();
+
+    public ModCard card;
+    public final String color;
+    private Stage stage = Stage.IDLE;
+    private long stageSince = System.currentTimeMillis();
+    private long clickNanos;
+    private float progress;
+    private Integer eta;
+    private Integer position;
+    private String errorCode;
+    private ApiException apiError;
+    private Installer.Job job;
+    private boolean authRetried;
+    private int version;
+
+    private GetFlow(ModCard card, String color) {
+        this.card = card;
+        this.color = color;
+    }
+
+    private static String key(String slug, String color) {
+        return color == null ? slug : slug + "|" + color.toLowerCase(Locale.ROOT);
+    }
+
+    public static GetFlow of(ModCard card) {
+        return of(card, null);
+    }
+
+    public static GetFlow of(ModCard card, String color) {
+        String key = key(card.slug, color);
+        GetFlow flow = FLOWS.get(key);
+        if (flow == null) {
+            flow = new GetFlow(card, color);
+            FLOWS.put(key, flow);
+        } else if (!flow.running() && card != flow.card
+                && (card.updated > flow.card.updated || (flow.card.thumb == null && card.thumb != null))) {
+            flow.card = card;
+        }
+        return flow;
+    }
+
+    public static GetFlow peek(String slug) {
+        return FLOWS.get(slug);
+    }
+
+    public static GetFlow peek(String slug, String color) {
+        return FLOWS.get(key(slug, color));
+    }
+
+    public Stage stage() {
+        return stage;
+    }
+
+    public int version() {
+        return version;
+    }
+
+    public long stageMillis() {
+        return System.currentTimeMillis() - stageSince;
+    }
+
+    public float progress() {
+        return progress;
+    }
+
+    public Integer eta() {
+        return eta;
+    }
+
+    public Integer position() {
+        return position;
+    }
+
+    public String errorCode() {
+        return errorCode;
+    }
+
+    public ApiException apiError() {
+        return apiError;
+    }
+
+    public boolean running() {
+        return stage != Stage.IDLE && stage != Stage.DONE && stage != Stage.ERROR;
+    }
+
+    private void set(Stage next) {
+        if (stage != next) stageSince = System.currentTimeMillis();
+        stage = next;
+        version++;
+    }
+
+    private static int starts;
+
+    public static int starts() {
+        return starts;
+    }
+
+    public void start() {
+        if (running()) return;
+        final PacksCore core = OrnitheClient.coreOrNull();
+        if (core == null) return;
+        starts++;
+        clickNanos = System.nanoTime();
+        errorCode = null;
+        apiError = null;
+        authRetried = false;
+        progress = 0;
+        eta = null;
+        position = null;
+        set(Stage.STARTING);
+        final int fmt = core.game().packFormat();
+        final File dir = core.game().resourcePacksDir();
+        final ModCard wanted = card;
+        core.executors().io(new Runnable() {
+            @Override
+            public void run() {
+                final Library.Entry entry = core.library().installed(wanted.slug, fmt, color, dir);
+                Minecraft.getInstance().executeTask(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (entry != null && (card.updated <= 0 || entry.updated >= card.updated)) {
+                            applyFile(core, entry.file);
+                        } else if (card.exclusive) {
+                            fail(EXCLUSIVE, null);
+                        } else if (!core.config().features.install || (color != null && !core.config().features.recolor)) {
+                            fail(DISABLED, null);
+                        } else if (InstallPolicy.requiresSignIn(color)) {
+                            signInThenInstall(core);
+                        } else {
+                            install(core);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void signInThenInstall(final PacksCore core) {
+        if (!(core.auth().state().phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken())) set(Stage.SIGNING_IN);
+        SignIn.ensure(new SignIn.Result() {
+            @Override
+            public void signedIn() {
+                install(core);
+            }
+
+            @Override
+            public void resumedAfterLink() {
+                clickNanos = System.nanoTime();
+            }
+
+            @Override
+            public void failed(AuthService.State state) {
+                if (state != null && state.phase == AuthService.Phase.OFFLINE_ACCOUNT) {
+                    fail(OFFLINE_ACCOUNT, null);
+                } else if (state == null || state.phase == AuthService.Phase.SIGNED_OUT) {
+                    set(Stage.IDLE);
+                } else {
+                    fail(state.errorCode == null ? Installer.Failure.FAILED : state.errorCode, null);
+                }
+            }
+        });
+    }
+
+    private void install(final PacksCore core) {
+        set(Stage.STARTING);
+        job = core.installer().install(card.slug, title(), core.game().packFormat(), color, card.updated, new Installer.Listener() {
+            @Override
+            public void onUpdate(Installer.Job update) {
+                onJob(update);
+            }
+        });
+    }
+
+    public String title() {
+        if (color == null) return card.title;
+        return Ui.tr("packs.recolor.titled", card.title, colorName(color));
+    }
+
+    public static String colorName(String color) {
+        if (color == null) return "";
+        return color.matches("[0-9a-fA-F]{6}") ? "#" + color.toLowerCase(Locale.ROOT) : Ui.tr("packs.color." + color);
+    }
+
+    private void onJob(Installer.Job update) {
+        if (update != job) return;
+        switch (update.phase()) {
+            case REQUESTING:
+                set(Stage.STARTING);
+                break;
+            case WAITING_SERVER:
+                eta = update.etaSeconds();
+                position = update.queuePosition();
+                set(Stage.PREPARING);
+                break;
+            case DOWNLOADING:
+                progress = update.progress();
+                set(Stage.DOWNLOADING);
+                break;
+            case VERIFYING:
+                progress = 1f;
+                set(Stage.APPLYING);
+                break;
+            case DONE:
+                PacksCore core = OrnitheClient.coreOrNull();
+                if (core != null) applyFile(core, update.result().file);
+                break;
+            case FAILED:
+                Installer.Failure f = update.failure();
+                boolean unauthorized = f.api != null && f.api.isUnauthorized();
+                PacksCore c = OrnitheClient.coreOrNull();
+                if (unauthorized && !authRetried && c != null && InstallPolicy.shouldRetryAuth(color, c.auth().state().phase)) {
+                    authRetried = true;
+                    signInThenInstall(c);
+                } else {
+                    fail(f.code, f.api);
+                }
+                break;
+            case CANCELLED:
+                set(Stage.IDLE);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void applyFile(final PacksCore core, final String file) {
+        set(Stage.APPLYING);
+        progress = 1f;
+        SeeThroughGuard.beforeApply(core, file, title(), new SeeThroughGuard.Then() {
+            @Override
+            public void decided(boolean apply) {
+                if (apply) applyChecked(core, file);
+                else set(Stage.IDLE);
+            }
+        });
+    }
+
+    private void applyChecked(PacksCore core, final String file) {
+        int fmt = core.game().packFormat();
+        List<String> older = new ArrayList<String>();
+        for (Library.Entry e : core.library().allOf(card.slug)) {
+            if (e.file.equalsIgnoreCase(file) || e.fmt != fmt) continue;
+            if (color == null ? e.color != null : !color.equalsIgnoreCase(String.valueOf(e.color))) continue;
+            older.add(e.file);
+        }
+        boolean deleteOld = !core.settings().keepOldVersions;
+        final String title = title();
+        boolean ok = OrnitheApplier.get().apply(file, title, older, deleteOld, clickNanos, new OrnitheApplier.Done() {
+            @Override
+            public void onDone(boolean changed, long reloadMs) {
+                if (!OrnitheApplier.get().isSelected(file)) {
+                    Log.warn("the game did not accept " + file + " as a resource pack");
+                    fail(NOT_A_PACK, null);
+                    return;
+                }
+                set(Stage.DONE);
+                Snackbar.show(card.slug, Ui.tr("packs.snackbar.applied", title), true);
+            }
+        });
+        if (!ok) {
+            Log.warn("the game did not accept " + file + " as a resource pack");
+            fail(NOT_A_PACK, null);
+        }
+    }
+
+    private void fail(String code, ApiException api) {
+        errorCode = code;
+        apiError = api;
+        set(Stage.ERROR);
+    }
+
+    public void reset() {
+        if (running()) return;
+        errorCode = null;
+        apiError = null;
+        set(Stage.IDLE);
+    }
+
+    public void cancel() {
+        if (job != null) job.cancel();
+    }
+}

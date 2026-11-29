@@ -80,6 +80,11 @@ if [ ! -f "$legacy" ]; then echo "missing $legacy (build it with legacy/forge-1.
 cp "$legacy" "dist/packs-$VERSION+forge-1.8.9.jar"
 row "packs-$VERSION+forge-1.8.9.jar" "1.8.9" "forge" "8" "Forge 11.15.1.2318 (1.8.9). Not for Lunar or Badlion."
 
+ornithe=legacy/ornithe-1.8.9/build/libs/packs-"$VERSION"+ornithe-1.8.9.jar
+if [ ! -f "$ornithe" ]; then echo "missing $ornithe (build it with ./gradlew :ornithe-1.8.9:clean :ornithe-1.8.9:build)" >&2; exit 1; fi
+cp "$ornithe" "dist/packs-$VERSION+ornithe-1.8.9.jar"
+row "packs-$VERSION+ornithe-1.8.9.jar" "1.8.9" "ornithe" "8+" "Fabric Loader 0.16+, Ornithe Standard Libraries (OSL). Tested on OneClient 1.8.9."
+
 {
   echo
   echo "Not listed, not claimed: 26.1, 26.1.1, 1.21.9, 1.21.6, 1.21.7, 1.21.2, 1.21.3, 1.21, 1.20.x."

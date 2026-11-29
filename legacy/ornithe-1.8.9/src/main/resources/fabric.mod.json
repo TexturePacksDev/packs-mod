@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "packs",
+  "version": "${version}",
+  "name": "Packs",
+  "description": "Browse texturepacks.gg in game and apply resource packs made for your version. Not an official Minecraft product.",
+  "authors": ["texturepacks.gg"],
+  "contact": {
+    "homepage": "https://texturepacks.gg",
+    "sources": "https://github.com/TexturePacksDev/packs-mod",
+    "issues": "https://github.com/TexturePacksDev/packs-mod/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/packs/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client-init": ["gg.texturepacks.mod.ornithe.PacksOrnitheMod"]
+  },
+  "mixins": ["packs.ornithe.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.8.9",
+    "osl-entrypoints": ">=0.6.0",
+    "osl-keybinds": ">=0.3.0",
+    "osl-lifecycle-events": ">=0.6.0"
+  }
+}

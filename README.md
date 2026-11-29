@@ -50,6 +50,7 @@ Your sign-in token is stored per OS user account outside the game directory so m
 
 - **Fabric:** 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1 (requires Fabric API).
 - **NeoForge:** 26.3, 1.21.11, 1.21.1.
+- **Ornithe:** 1.8.9 (requires Ornithe Standard Libraries; compatible with OneClient 1.8.9).
 - **Forge:** 1.8.9.
 
 ## Repository Layout
@@ -58,8 +59,9 @@ Your sign-in token is stored per OS user account outside the game directory so m
 |---|---|
 | `core/` | Pure Java 8 client with zero Minecraft or loader dependencies: HTTP pipeline, `/mod/v1` API client, disk/memory caches, image pipeline, installer, auth, presence, settings, see-through check, QR codes, and shared `core/ui` controllers (`DiscoverSections`, `SiteLinks`, `SharingController`, `InstallPolicy`, `RecolorPalette`). Tested with JUnit 5 and enforced by `:core:checkNoMinecraft`. |
 | `mod/` | Modern multi-version tree using Stonecutter (`mod/src` written in 26.3 Fabric form, version/loader configs in `mod/versions/<node>/`). Strict compat boundary enforced by `:checkCompatBoundary`. |
+| `legacy/ornithe-1.8.9/` | Minecraft 1.8.9 Ornithe build (Fabric Loom + Ploceus + Feather Gen 2 + OSL) bundling `:core` with surgical mixins compatible with OneClient 1.8.9 (Argentum, Cera, OneConfig, PolyPlus, Packed Packs, VanillaHUD, TierTag). |
 | `legacy/forge-1.8.9/` | Standalone Minecraft 1.8.9 Forge build (Gradle 2.14.1 + ForgeGradle 2.1 on JDK 8) compiling `core/` directly as a source directory and verifying SRG names via `checkSrgNames`. |
-| `versions.json` | Single source of truth for all supported Minecraft versions and loaders (Fabric, NeoForge, Forge, and future Ornithe targets). |
+| `versions.json` | Single source of truth for all supported Minecraft versions and loaders (Fabric, NeoForge, Ornithe, Forge). |
 | `fixtures/` | Recorded `/mod/v1` JSON fixtures for offline dev runs and smoke tests (`-Ppacks.fixtures`). |
 | `scripts/` | Build and maintenance helpers: `add_version.py`, `dist.sh`, `record_fixtures.py`, `convert_pack.ts`, `solid_blocks.py`, `check_qr.py`. |
 | `docs/` | Architecture (`docs/ARCHITECTURE.md`), API contract (`docs/API.md`), version matrix (`docs/VERSIONS.md`), and Modrinth listing copy (`docs/MODRINTH.md`). |
@@ -75,6 +77,14 @@ Requires **JDK 25** as the Gradle JVM (Gradle toolchains automatically resolve J
 ./gradlew assemble --max-workers=4                     # all modern Fabric & NeoForge jars
 ./gradlew :mod:26.3:assemble --max-workers=4           # single target
 ./gradlew :mod:26.3:runClient -Ppacks.fixtures --max-workers=4
+```
+
+### Legacy 1.8.9 (Ornithe)
+
+Included in the root Gradle build (`:ornithe-1.8.9`, compiles to Java 8 bytecode with Calamus Gen 2 intermediary mappings):
+
+```bash
+./gradlew :ornithe-1.8.9:clean :ornithe-1.8.9:build --max-workers=4
 ```
 
 ### Legacy 1.8.9 (Forge)

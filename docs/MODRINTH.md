@@ -11,7 +11,7 @@
 | Client side | Required |
 | Server side | Unsupported |
 | Categories | Utility, Social, Management |
-| Additional tags | Fabric, NeoForge, Forge |
+| Additional tags | Fabric, NeoForge, Ornithe, Forge |
 | License | MIT |
 | Icon | `mod/src/main/resources/assets/packs/icon.png` |
 | Source | https://github.com/TexturePacksDev/packs-mod |
@@ -34,6 +34,7 @@
 | `packs-0.1.0+neoforge-26.3.jar` | 26.3 | NeoForge | none |
 | `packs-0.1.0+neoforge-1.21.11.jar` | 1.21.11 | NeoForge | none |
 | `packs-0.1.0+neoforge-1.21.1.jar` | 1.21.1 | NeoForge | none |
+| `packs-0.1.0+ornithe-1.8.9.jar` | 1.8.9 | Ornithe | Ornithe Standard Libraries (required) |
 | `packs-0.1.0+forge-1.8.9.jar` | 1.8.9 | Forge | none |
 
 ---
@@ -95,6 +96,7 @@ Your sign-in token is stored per OS user account outside the game directory so m
 
 - **Fabric:** 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1 (requires Fabric API).
 - **NeoForge:** 26.3, 1.21.11, 1.21.1.
+- **Ornithe:** 1.8.9 (requires Ornithe Standard Libraries; compatible with OneClient 1.8.9).
 - **Forge:** 1.8.9.
 
 ## Links

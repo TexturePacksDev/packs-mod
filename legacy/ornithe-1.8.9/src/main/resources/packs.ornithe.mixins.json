@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "gg.texturepacks.mod.ornithe.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "ButtonWidgetAccessor",
+    "GameGuiMixin",
+    "GameRendererMixin",
+    "LivingEntityRendererMixin",
+    "MinecraftMixin",
+    "PlayerTabOverlayMixin",
+    "ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

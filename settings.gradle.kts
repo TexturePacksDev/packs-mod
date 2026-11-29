@@ -6,6 +6,7 @@ pluginManagement {
             forRepository { maven("https://maven.fabricmc.net/") { name = "Fabric" } }
             filter { includeGroupAndSubgroups("net.fabricmc") }
         }
+        maven("https://maven.ornithemc.net/releases/") { name = "Ornithe" }
         exclusiveContent {
             forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" } }
             filter { includeGroupAndSubgroups("dev.kikugie") }
@@ -16,6 +17,8 @@ pluginManagement {
     plugins {
         // NeoForge nodes (mod/build.neoforge.gradle.kts).
         id("net.neoforged.moddev") version "2.0.148"
+        // Ornithe legacy Fabric toolchain (legacy/ornithe-1.8.9).
+        id("ploceus") version "1.19.2"
     }
 }
 
@@ -31,6 +34,9 @@ rootProject.name = "packs-mod"
 
 // Pure Java 8 core: HTTP, API client, caches, installer, auth, presence, shared UI controllers. No Minecraft.
 include("core")
+// Ornithe 1.8.9 (Fabric Loader + Calamus Gen 2 + Ploceus + OSL), shares :core directly.
+include("ornithe-1.8.9")
+project(":ornithe-1.8.9").projectDir = file("legacy/ornithe-1.8.9")
 
 // Declarative version/loader matrix loaded from versions.json (add new MC versions or loaders there).
 @Suppress("UNCHECKED_CAST")

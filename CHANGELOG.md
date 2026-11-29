@@ -7,6 +7,7 @@ First release. One jar per Minecraft version and loader (see `dist/README.txt` a
 Supported versions:
 - **Fabric:** 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1
 - **NeoForge:** 26.3, 1.21.11, 1.21.1
+- **Ornithe:** 1.8.9 (Fabric Loader + Ornithe Standard Libraries; tested on OneClient 1.8.9)
 - **Forge:** 1.8.9
 
 ### Browse & Discover
@@ -29,6 +30,6 @@ Supported versions:
 - Account sign-in uses Minecraft's own session verification (your Minecraft login token never leaves the game), with link code, QR code, and clickable linked website username.
 - Focused Packs Settings: **Icons on Players**, **Look-at Card**, and **Share My Pack** (plus conditional Safe Mode recovery on modern versions).
 
-### Minecraft 1.8.9 (Forge) & Architecture
-- Full feature parity on 1.8.9 Forge backed by the shared pure-Java-8 `core` and `core/ui` controllers (`DiscoverSections`, `SiteLinks`, `SharingController`, `InstallPolicy`, `RecolorPalette`), including bundled TLS certificates for older Java 8 runtimes and automated SRG verification (`checkSrgNames`).
+### Minecraft 1.8.9 (Ornithe & Forge) & Architecture
+- Full feature parity on both **1.8.9 Ornithe** (Fabric Loader + OSL, Calamus Gen 2, tested on OneClient 1.8.9 alongside Argentum, Cera, OneConfig, PolyPlus, Packed Packs, VanillaHUD, and TierTag) and **1.8.9 Forge**, backed by the shared pure-Java-8 `core` and `core/ui` controllers (`DiscoverSections`, `SiteLinks`, `SharingController`, `InstallPolicy`, `RecolorPalette`), including bundled TLS certificates for older Java 8 runtimes and automated SRG verification (`checkSrgNames`).
 - Declarative version manifest (`versions.json`), strict compat-boundary verification (`:checkCompatBoundary`), and `scripts/add_version.py` scaffolding for fast updates and new loaders.
