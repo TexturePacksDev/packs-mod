@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "anime-pack-folder-release-fps-2",
+  "title": "Gawr Gura 16x",
+  "author": {
+   "name": "Krqbs",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 1,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/105/12601eceabdda669221f294ce2dc6f27ec06c9bacbf5339130a9933d7de551da.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/105/8de1dc652493c9fa88254528a916f7e7.jpg",
+  "updated": 1794104528
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/m70zh8wwgjkphtz/!++++++++++%C2%A79Gawr+%C2%A7fGura+%C2%A78[%C2%A7f16x%C2%A78\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/1256944510773104751",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/105/8de1dc652493c9fa88254528a916f7e7.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/105/8de1dc652493c9fa88254528a916f7e7.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/105/8de1dc652493c9fa88254528a916f7e7.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/105/35a1992180d4dd83f5c67cd6effee2e9.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/105/35a1992180d4dd83f5c67cd6effee2e9.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/105/35a1992180d4dd83f5c67cd6effee2e9.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/105/eea6773baf604692ddbd5ff6588d91f8.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/105/eea6773baf604692ddbd5ff6588d91f8.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/105/eea6773baf604692ddbd5ff6588d91f8.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/anime-pack-folder-release-fps-2/diamond_chestplate.png"
+ ],
+ "size": 30873233,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

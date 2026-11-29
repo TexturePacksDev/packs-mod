@@ -1,0 +1,94 @@
+{
+ "card": {
+  "slug": "azurite-32x",
+  "title": "Azurite [32x]",
+  "author": {
+   "name": "Ryan",
+   "username": "paintmanbrush"
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "bedwars",
+   "pvp",
+   "hypixel",
+   "blue",
+   "purple"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2781/0b6ba3804a5cf135e77518b444fe844ffc68d1acea8407f3d7e36a38052f8f57.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2781/3f006240e1c21d757b92d292f980b772.jpg",
+  "updated": 1794099788
+ },
+ "description": "A 32x PvP pack for Hypixel.",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2781/3f006240e1c21d757b92d292f980b772.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2781/3f006240e1c21d757b92d292f980b772.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2781/3f006240e1c21d757b92d292f980b772.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2781/e4e5608991b3c62b0fb1956c96447843.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2781/e4e5608991b3c62b0fb1956c96447843.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2781/e4e5608991b3c62b0fb1956c96447843.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2781/cc9c3cb5d8e258448d742145329ce1ff.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2781/cc9c3cb5d8e258448d742145329ce1ff.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2781/cc9c3cb5d8e258448d742145329ce1ff.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/azurite-32x/diamond_chestplate.png"
+ ],
+ "size": 3544905,
+ "authors": [
+  {
+   "username": "paintmanbrush",
+   "name": "Ryan",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/paintmanbrush.png"
+  },
+  {
+   "username": "shinnypacks",
+   "name": "Shinny",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/shinnypacks.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

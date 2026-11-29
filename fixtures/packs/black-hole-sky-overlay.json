@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "black-hole-sky-overlay",
+  "title": "Black Hole Sky Overlay",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": null,
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2805/8144695826f251918e55da3b2c0938af.jpg",
+  "updated": 1794099856
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2805/8144695826f251918e55da3b2c0938af.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2805/8144695826f251918e55da3b2c0938af.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2805/8144695826f251918e55da3b2c0938af.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2805/a9fbc67bf0af12f0401e73fc34d7a742.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2805/a9fbc67bf0af12f0401e73fc34d7a742.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2805/a9fbc67bf0af12f0401e73fc34d7a742.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2805/a800558276a353a8f2ac21f253a05e08.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2805/a800558276a353a8f2ac21f253a05e08.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2805/a800558276a353a8f2ac21f253a05e08.jpg"
+  }
+ ],
+ "items": [],
+ "size": 13763614,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

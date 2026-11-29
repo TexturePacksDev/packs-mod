@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "settings-private-revamp-deepsky",
+  "title": "Settings Private Revamp (Deepsky)",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 64,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2799/d6af81e25eeb41d659c9dffc60ebc686a9c08a67713704f32adb238fb7d1a30b.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2799/f167e5c3125f3f99d6c4b78804a70a12.jpg",
+  "updated": 1794099817
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2799/f167e5c3125f3f99d6c4b78804a70a12.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2799/f167e5c3125f3f99d6c4b78804a70a12.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2799/f167e5c3125f3f99d6c4b78804a70a12.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2799/44acc3e4d35d6022f1849075145c116f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2799/44acc3e4d35d6022f1849075145c116f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2799/44acc3e4d35d6022f1849075145c116f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2799/e331bee6c7f1cc43e5d4e7960e7316ba.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2799/e331bee6c7f1cc43e5d4e7960e7316ba.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2799/e331bee6c7f1cc43e5d4e7960e7316ba.jpg"
+  }
+ ],
+ "items": [],
+ "size": 12541988,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

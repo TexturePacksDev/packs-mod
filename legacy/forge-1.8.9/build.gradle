@@ -1,0 +1,188 @@
+// Packs for Minecraft 1.8.9 (Forge 11.15.1.2318).
+//
+// Standalone build: ForgeGradle 2.1 only runs on Gradle 2.14.1 with JDK 8, so this folder has its
+// own wrapper and is NOT part of the root Gradle 9 build. It shares the pure Java 8 core by adding
+// ../../core/src/main/java as a source dir (Gradle 2.14 has no includeBuild).
+//
+// Always build a distributable jar with `clean build`: an incremental reobfJar can go stale and ship
+// MCP (dev) names, which crash in a real client with NoSuchMethodError. `checkSrgNames` (runs after
+// build) fails the build when the jar still references dev names and copies the checked jar to
+// build/dist/. Take the jar from there: runClient rewrites build/libs/<jar> with dev names.
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        // 1.8.9 needs the FG 2.1 line; 2.2 targets 1.9 to 1.11 and 2.3 requires MC 1.12 or newer.
+        classpath 'net.minecraftforge.gradle:ForgeGradle:2.1-SNAPSHOT'
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle.forge'
+
+version = "${mod_version}+1.8.9"
+group = 'gg.texturepacks.mod'
+archivesBaseName = 'packs-forge'
+
+sourceCompatibility = targetCompatibility = '1.8'
+compileJava {
+    sourceCompatibility = targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+minecraft {
+    version = "${minecraft_version}-${forge_version}-${minecraft_version}"
+    runDir = 'run'
+    mappings = 'stable_22'
+    makeObfSourceJar = false
+    // Dev runs: 2 GB heap (machine rules), fixture mode and the smoke walk are opt-in system
+    // properties forwarded from Gradle properties (see runClient below).
+    clientJvmArgs += ['-Xmx2G', '-Dfml.ignoreInvalidMinecraftCertificates=true']
+}
+
+sourceSets {
+    main {
+        java {
+            // The shared core (pure Java 8, no Minecraft). Compiled into this jar, never shaded twice.
+            srcDir '../../core/src/main/java'
+        }
+    }
+}
+
+// Gradle properties -> dev client system properties (packs.fixtures, packs.smoke, packs.api ...).
+afterEvaluate {
+    tasks.matching { it.name == 'runClient' }.all { task ->
+        ['packs.smoke', 'packs.smoke.prefix', 'packs.smoke.live', 'packs.api', 'packs.fixtures.account', 'packs.fixtures.bandwidth',
+         'packs.fixtures.linkAfterMs', 'packs.fixtures.prepareMs', 'packs.debug'].each { key ->
+            if (project.hasProperty(key)) {
+                def value = project.property(key)
+                task.jvmArgs "-D${key}=${value == '' ? 'true' : value}"
+            }
+        }
+        // -Ppacks.fixtures (the repo's fixtures/) or -Ppacks.fixtures=<dir>: recorded /mod/v1 answers, no network.
+        if (project.hasProperty('packs.fixtures')) {
+            def dir = project.property('packs.fixtures')
+            task.jvmArgs "-Dpacks.api=fixtures:${dir ? file(dir).absolutePath : file('../../fixtures').absolutePath}"
+        }
+        // -Ppacks.truststore=<jks>: a JVM trust store without the Let's Encrypt roots (like Java 8u51),
+        // to prove the bundled roots carry the mod's own HTTPS.
+        if (project.hasProperty('packs.truststore')) {
+            task.jvmArgs "-Djavax.net.ssl.trustStore=${project.property('packs.truststore')}", '-Djavax.net.ssl.trustStorePassword=changeit'
+        }
+        if (project.hasProperty('packs.width')) task.args '--width', project.property('packs.width')
+        if (project.hasProperty('packs.height')) task.args '--height', project.property('packs.height')
+    }
+}
+
+// The modern en_us.json is the source of truth for strings shared with 1.8.9. 1.8.9 reads
+// assets/packs/lang/en_US.lang (key=value), so the build converts it and appends the strings that
+// only the 1.8.9 screens use (src/main/resources/lang-legacy/en_us.json).
+task generateLang {
+    def modernLang = file('../../mod/src/main/resources/assets/packs/lang/en_us.json')
+    def legacyLang = file('src/main/lang/en_us.json')
+    def out = file("$buildDir/generated/lang/assets/packs/lang/en_US.lang")
+    inputs.files modernLang, legacyLang
+    outputs.file out
+    doLast {
+        def slurper = new groovy.json.JsonSlurper()
+        def merged = new LinkedHashMap()
+        merged.putAll(slurper.parse(modernLang, 'UTF-8'))
+        if (legacyLang.exists()) merged.putAll(slurper.parse(legacyLang, 'UTF-8'))
+        out.parentFile.mkdirs()
+        def sb = new StringBuilder()
+        sb.append('# Generated from mod/src/main/resources/assets/packs/lang/en_us.json and legacy/forge-1.8.9/src/main/lang/en_us.json\n')
+        merged.each { k, v ->
+            // 1.8.9's default font has no ellipsis glyph (it would come from the unicode page), so
+            // three dots as in vanilla 1.8.9's own strings. Lang values are plain text (no escapes).
+            def text = v.toString().replace('…', '...').replace('\n', ' ')
+            sb.append(k).append('=').append(text).append('\n')
+        }
+        out.setText(sb.toString(), 'UTF-8')
+    }
+}
+
+processResources {
+    dependsOn generateLang
+    inputs.property 'version', project.version
+    inputs.property 'mcversion', project.minecraft.version
+
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version, 'mcversion': project.minecraft.version
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+    // Shared art from the modern line (logo, Packs icon glyphs).
+    from('../../mod/src/main/resources') {
+        include 'assets/packs/icon.png'
+        include 'assets/packs/textures/font/icons.png'
+        include 'assets/packs/textures/gui/sprites/icon/packs.png'
+    }
+    from("$buildDir/generated/lang")
+}
+
+// Release jars leave out the smoke walk (legacy/dev) and the core's fixture server: both are loaded
+// by name only when their system properties are set. runClient (which runs the jar it builds) and
+// -Ppacks.jar.fixtures keep them.
+gradle.taskGraph.whenReady { graph ->
+    def devRun = graph.allTasks.any { it.name == 'runClient' }
+    if (!devRun && !project.hasProperty('packs.jar.fixtures')) {
+        jar.exclude 'gg/texturepacks/mod/legacy/dev/**', 'gg/texturepacks/mod/core/fixtures/**'
+    }
+}
+
+jar {
+    exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA', 'packs-certs/README.md'
+    manifest {
+        attributes([
+                'Specification-Title'   : 'packs',
+                'Specification-Version' : project.version,
+                'Implementation-Title'  : 'Packs',
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : 'texturepacks.gg'
+        ])
+    }
+}
+
+// Fails when the reobfuscated jar still calls Minecraft by MCP (dev) names. A real 1.8.9 client only
+// has SRG names (func_/field_), so a stale reobf jar would crash there.
+task checkSrgNames {
+    dependsOn 'reobfJar'
+    doLast {
+        def jarFile = jar.archivePath
+        def javap = new File(System.getProperty('java.home'), '../bin/javap.exe')
+        if (!javap.exists()) javap = new File(System.getProperty('java.home'), '../bin/javap')
+        if (!javap.exists()) javap = new File(System.getProperty('java.home'), 'bin/javap')
+        def zip = new java.util.zip.ZipFile(jarFile)
+        def classes = zip.entries().findAll { it.name.endsWith('.class') && it.name.startsWith('gg/texturepacks/mod/legacy/') }.collect { it.name.replace('.class', '').replace('/', '.') }
+        zip.close()
+        def proc = ([javap.absolutePath, '-c', '-p', '-classpath', jarFile.absolutePath] + classes).execute()
+        def out = new StringBuilder(), err = new StringBuilder()
+        proc.waitForProcessOutput(out, err)
+        def text = out.toString()
+        // Typical dev names that must never survive reobfuscation.
+        def devNames = ['getMinecraft', 'fontRendererObj', 'drawString', 'thePlayer', 'theWorld', 'drawScreen', 'getTextureManager', 'bindTexture', 'refreshResources', 'getResourcePackRepository', 'drawRect', 'getStringWidth']
+        def bad = devNames.findAll { name -> text =~ ('net/minecraft/[A-Za-z0-9_/$]+\\.' + name + ':') }
+        def srgCalls = (text =~ /func_\d+_[a-zA-Z]+/).size()
+        println "checkSrgNames: ${classes.size()} classes, ${srgCalls} SRG references"
+        if (!bad.isEmpty()) throw new GradleException("reobf jar still references dev names: ${bad}. Run a clean build.")
+        if (srgCalls == 0) throw new GradleException('reobf jar has no SRG references at all. Run a clean build.')
+        def size = jarFile.length()
+        println "checkSrgNames: jar ${jarFile.name} is ${size} bytes"
+        if (size > 1024 * 1024) throw new GradleException("jar is ${size} bytes, over the 1 MB budget")
+        // runClient rebuilds build/libs/<jar> with dev names afterwards: the checked jar is kept in
+        // build/dist, which nothing else writes. Hand out that one.
+        copy {
+            from jarFile
+            into "$buildDir/dist"
+        }
+        println "checkSrgNames: checked jar copied to build/dist/${jarFile.name}"
+    }
+}
+build.finalizedBy checkSrgNames

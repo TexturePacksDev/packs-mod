@@ -1,0 +1,118 @@
+{
+ "card": {
+  "slug": "dewier-170k",
+  "title": "Dewier 170k",
+  "author": {
+   "name": "ausm",
+   "username": "ausm"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "bedwars",
+   "hypixel",
+   "pvp",
+   "milestone",
+   "dewier"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2816/361f011a8ce889277415839290a360bac6868b2116bb3b6e4faf8555275e32db.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2816/a5678acf4f448c46261cb9e278d85d5c.jpg",
+  "updated": 1794097133
+ },
+ "description": "Dewier's 170k subscriber pack, made by ausm.\n\nRelease video: https://youtu.be/G2cgcohrmfA",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2816/a5678acf4f448c46261cb9e278d85d5c.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2816/a5678acf4f448c46261cb9e278d85d5c.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2816/a5678acf4f448c46261cb9e278d85d5c.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2816/494ef11ac047319663e0343528e25818.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2816/494ef11ac047319663e0343528e25818.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2816/494ef11ac047319663e0343528e25818.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2816/a2628df2f471aa50a83561e492aac836.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2816/a2628df2f471aa50a83561e492aac836.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2816/a2628df2f471aa50a83561e492aac836.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2816/dafb07c74332d89a2b22cc51c29ee426.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2816/dafb07c74332d89a2b22cc51c29ee426.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2816/dafb07c74332d89a2b22cc51c29ee426.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-170k/diamond_chestplate.png"
+ ],
+ "size": 16517420,
+ "authors": [
+  {
+   "username": "ausm",
+   "name": "ausm",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/ausm.png"
+  },
+  {
+   "username": "dewier",
+   "name": "dewier",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/dewier.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "anime-pack-folder-release-fps-2",
+   "title": "Gawr Gura 16x",
+   "author": {
+    "name": "Krqbs",
+    "username": null
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 1,
+   "likes": 1,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/105/12601eceabdda669221f294ce2dc6f27ec06c9bacbf5339130a9933d7de551da.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/105/8de1dc652493c9fa88254528a916f7e7.jpg",
+   "updated": 1794104528
+  }
+ ]
+}

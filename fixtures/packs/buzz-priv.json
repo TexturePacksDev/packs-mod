@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "buzz-priv",
+  "title": "buzz priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2786/2aa03e7fff402f8a583daf42078e8dd8357a032721849bf7c07d562c9eca0ccc.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2786/d17c92c428b263fef8563de6d1617491.jpg",
+  "updated": 1794099791
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2786/d17c92c428b263fef8563de6d1617491.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2786/d17c92c428b263fef8563de6d1617491.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2786/d17c92c428b263fef8563de6d1617491.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2786/5f68d9ab68389d10439d962704e5de53.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2786/5f68d9ab68389d10439d962704e5de53.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2786/5f68d9ab68389d10439d962704e5de53.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2786/d8edcf7a6854b43322344535408d0d38.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2786/d8edcf7a6854b43322344535408d0d38.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2786/d8edcf7a6854b43322344535408d0d38.jpg"
+  }
+ ],
+ "items": [],
+ "size": 18172110,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

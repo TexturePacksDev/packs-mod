@@ -1,0 +1,123 @@
+{
+ "card": {
+  "slug": "dewier-60k",
+  "title": "Dewier 60k",
+  "author": {
+   "name": "ausm",
+   "username": "ausm"
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "bedwars",
+   "hypixel",
+   "pvp",
+   "milestone",
+   "dewier"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2817/4f157e77fe115cd974f5bb26b6319157043c8ef8bb6b12a1c235c7898a48b44b.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2817/aee43aa230200cb8e880c6e06706e7d2.jpg",
+  "updated": 1794097144
+ },
+ "description": "Dewier's 60k subscriber pack, made by ausm.\n\nRelease video: https://youtu.be/X6cnwyhoNiw",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2817/aee43aa230200cb8e880c6e06706e7d2.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2817/aee43aa230200cb8e880c6e06706e7d2.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2817/aee43aa230200cb8e880c6e06706e7d2.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2817/bc6dc08eef23507cd720ae6307013c60.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2817/bc6dc08eef23507cd720ae6307013c60.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2817/bc6dc08eef23507cd720ae6307013c60.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2817/8f30aa6a311371ad204dace65f3870b7.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2817/8f30aa6a311371ad204dace65f3870b7.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2817/8f30aa6a311371ad204dace65f3870b7.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2817/856114ca8921f21a174e2654f1b3db77.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2817/856114ca8921f21a174e2654f1b3db77.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2817/856114ca8921f21a174e2654f1b3db77.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-60k/diamond_chestplate.png"
+ ],
+ "size": 19281980,
+ "authors": [
+  {
+   "username": "ausm",
+   "name": "ausm",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/ausm.png"
+  },
+  {
+   "username": "dewier",
+   "name": "dewier",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/dewier.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "banjee-30k",
+   "title": "Banjee 30k",
+   "author": {
+    "name": "Banjee",
+    "username": "banjeerl"
+   },
+   "res": 64,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [
+    "milestone",
+    "pvp",
+    "bedwars",
+    "hypixel"
+   ],
+   "downloads": 2,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2774/d379ab6dee9e0ee20978ade450862e4cd2792536590e179608c967842073adf9.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+   "updated": 1794096719
+  }
+ ]
+}

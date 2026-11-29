@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "aquatica-32x",
+  "title": "Aquatica 32x",
+  "author": {
+   "name": "SirAsia",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2807/4ec758691e2b8cc4606c9933eb474a2dc61fdf2e3f5ed214c1efdc19a7ee30c2.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg",
+  "updated": 1794099871
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2807/4f281b48b2d71f9c413c224b334b357e.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2807/4f281b48b2d71f9c413c224b334b357e.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2807/4f281b48b2d71f9c413c224b334b357e.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2807/e3e84055b5767f61b7c35510edd25731.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2807/e3e84055b5767f61b7c35510edd25731.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2807/e3e84055b5767f61b7c35510edd25731.jpg"
+  }
+ ],
+ "items": [],
+ "size": 26819841,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

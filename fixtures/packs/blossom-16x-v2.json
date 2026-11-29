@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "blossom-16x-v2",
+  "title": "Blossom 16x v2",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2806/804add87a838e8a416640c29b6ef65fe673b74974330ae2ede72563497879e87.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2806/92438e454916cb294bc06ebcd621aa29.jpg",
+  "updated": 1794099861
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2806/92438e454916cb294bc06ebcd621aa29.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2806/92438e454916cb294bc06ebcd621aa29.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2806/92438e454916cb294bc06ebcd621aa29.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2806/9748eeb11345baae77aa78221af8c0de.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2806/9748eeb11345baae77aa78221af8c0de.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2806/9748eeb11345baae77aa78221af8c0de.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2806/8d044c68df6e6d816a48fa94154f11ee.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2806/8d044c68df6e6d816a48fa94154f11ee.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2806/8d044c68df6e6d816a48fa94154f11ee.jpg"
+  }
+ ],
+ "items": [],
+ "size": 7918511,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

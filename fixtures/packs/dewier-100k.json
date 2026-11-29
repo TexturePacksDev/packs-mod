@@ -1,0 +1,113 @@
+{
+ "card": {
+  "slug": "dewier-100k",
+  "title": "Dewier 100k",
+  "author": {
+   "name": "dewier",
+   "username": "dewier"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "bedwars",
+   "hypixel",
+   "pvp",
+   "milestone",
+   "dewier"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2814/a31fb5741bbfbe7a19a243839cff08bc9aed88b4213234722499ae0175acb624.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2814/3a856597d28a310372c7481e6fa09e06.jpg",
+  "updated": 1794097109
+ },
+ "description": "Dewier's 100k subscriber pack, made by zpleal.\n\nRelease video: https://youtu.be/kiUOyDc9K9E",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2814/3a856597d28a310372c7481e6fa09e06.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2814/3a856597d28a310372c7481e6fa09e06.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2814/3a856597d28a310372c7481e6fa09e06.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2814/cc39755f0503933e114e8d94c7b87d54.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2814/cc39755f0503933e114e8d94c7b87d54.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2814/cc39755f0503933e114e8d94c7b87d54.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2814/10dbca1cc763525211ef6e5867d48f4d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2814/10dbca1cc763525211ef6e5867d48f4d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2814/10dbca1cc763525211ef6e5867d48f4d.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2814/fe466957e0fd3ee5b0a85f55e43ecced.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2814/fe466957e0fd3ee5b0a85f55e43ecced.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2814/fe466957e0fd3ee5b0a85f55e43ecced.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-100k/diamond_chestplate.png"
+ ],
+ "size": 31246721,
+ "authors": [
+  {
+   "username": "dewier",
+   "name": "dewier",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/dewier.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "cosmic-16x",
+   "title": "Cosmic 16x",
+   "author": {
+    "name": "SirAsia",
+    "username": null
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": true,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2803/86beee96386ad8ef8de6a167c60d958ac5a668b52a85d1f041cb223e36774f1f.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg",
+   "updated": 1794099848
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "packs",
+  "version": "${version}",
+  "name": "Packs",
+  "description": "Browse texturepacks.gg in game and apply resource packs made for your version. Not an official Minecraft product.",
+  "authors": ["texturepacks.gg"],
+  "contact": {
+    "homepage": "https://texturepacks.gg",
+    "sources": "https://github.com/TexturePacksDev/packs-mod",
+    "issues": "https://github.com/TexturePacksDev/packs-mod/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/packs/icon.png",
+  "environment": "client",
+  "mixins": ["packs.mixins.json"],
+  "entrypoints": {
+    "client": ["gg.texturepacks.mod.PacksMod"],
+    "modmenu": ["gg.texturepacks.mod.compat.ModMenuEntry"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

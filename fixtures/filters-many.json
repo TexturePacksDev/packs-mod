@@ -1,0 +1,92 @@
+{
+ "resolutions": [
+  8,
+  16,
+  32,
+  64,
+  128,
+  256,
+  512,
+  1024
+ ],
+ "tags": [
+  {
+   "id": "pvp",
+   "label": "Pvp",
+   "count": 6
+  },
+  {
+   "id": "bedwars",
+   "label": "Bedwars",
+   "count": 6
+  },
+  {
+   "id": "hypixel",
+   "label": "Hypixel",
+   "count": 5
+  },
+  {
+   "id": "classic",
+   "label": "classic",
+   "count": 5
+  },
+  {
+   "id": "fps",
+   "label": "fps",
+   "count": 5
+  },
+  {
+   "id": "default-edit",
+   "label": "default-edit",
+   "count": 5
+  },
+  {
+   "id": "overlay",
+   "label": "overlay",
+   "count": 4
+  },
+  {
+   "id": "sky",
+   "label": "sky",
+   "count": 4
+  },
+  {
+   "id": "fantasy",
+   "label": "fantasy",
+   "count": 4
+  },
+  {
+   "id": "minimal",
+   "label": "minimal",
+   "count": 3
+  },
+  {
+   "id": "dark",
+   "label": "dark",
+   "count": 3
+  },
+  {
+   "id": "anime",
+   "label": "anime",
+   "count": 3
+  }
+ ],
+ "sorts": [
+  {
+   "id": "popular",
+   "label": "Popular"
+  },
+  {
+   "id": "trending",
+   "label": "Trending"
+  },
+  {
+   "id": "new",
+   "label": "New"
+  },
+  {
+   "id": "liked",
+   "label": "Most liked"
+  }
+ ]
+}

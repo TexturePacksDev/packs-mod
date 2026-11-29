@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "retro-32x-priv",
+  "title": "retro 32x priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 64,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2795/a6b960b2693a5457f49558f8f46ddfc0f16efea1eca470f9c11f58a5778514b5.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2795/dc049ba7b295c74527fb810e8d2da12f.jpg",
+  "updated": 1794099801
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2795/dc049ba7b295c74527fb810e8d2da12f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2795/dc049ba7b295c74527fb810e8d2da12f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2795/dc049ba7b295c74527fb810e8d2da12f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2795/07ce9e285f744d0da568f44aa8c2c6b3.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2795/07ce9e285f744d0da568f44aa8c2c6b3.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2795/07ce9e285f744d0da568f44aa8c2c6b3.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2795/2526620ef0c00dda5cc713c8d7884c8e.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2795/2526620ef0c00dda5cc713c8d7884c8e.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2795/2526620ef0c00dda5cc713c8d7884c8e.jpg"
+  }
+ ],
+ "items": [],
+ "size": 52415471,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

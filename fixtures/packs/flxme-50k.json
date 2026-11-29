@@ -1,0 +1,107 @@
+{
+ "card": {
+  "slug": "flxme-50k",
+  "title": "Flxme 50k",
+  "author": {
+   "name": "Flxme",
+   "username": "flxme"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "classic",
+   "bedwars",
+   "hypixel",
+   "pvp"
+  ],
+  "downloads": 5,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2747/e11b8cbbe1ccc589856a88b319de41aa423ea79e09041afcef9488ba786dca1b.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+  "updated": 1794020328
+ },
+ "description": "Flxme 50k\nA pack designed by Soyyee for Flxme to celebrate hitting 40,000 subscribers. It was designed with the intention of competitive Minecraft PVP to give the best and simplistic experience possible.\n\nUpdates\nDesigned by @soyyeee. View changes to the pack by following and by joining Flxme's discord.\n\nTerms of Use\nThe pack is for personal use only and private edits are allowed. Please do not re-distribute it publicly or make public edits of this pack without contacting Flxme or Soyyee.",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2747/d2954dc58be5a9c222f155fac3916d2d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2747/d2954dc58be5a9c222f155fac3916d2d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2747/d2954dc58be5a9c222f155fac3916d2d.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2747/a82e5f1bf26a2b25c18d848abd10afc2.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2747/a82e5f1bf26a2b25c18d848abd10afc2.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2747/a82e5f1bf26a2b25c18d848abd10afc2.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/flxme-50k/diamond_chestplate.png"
+ ],
+ "size": 13091187,
+ "authors": [
+  {
+   "username": "flxme",
+   "name": "Flxme",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/flxme.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "absolute-16x",
+   "title": "Absolute 16x",
+   "author": {
+    "name": "Skeptal",
+    "username": "skeptal"
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 1,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/146/ec91012e38c1855de4c07369103ab78dd8315c8e91b15e52e4002460ae4a6d3d.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/146/094418a261405ea7a120f5bc942c5965.jpg",
+   "updated": 1794020387
+  }
+ ]
+}

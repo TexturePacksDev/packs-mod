@@ -1,0 +1,102 @@
+{
+ "card": {
+  "slug": "clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars",
+  "title": "Inferno 16x",
+  "author": {
+   "name": "ryzen",
+   "username": "ryzen"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1859/83f0871e155792e69ccff887452a0bba1ebcdf3de07de2190e19ac4aa77ff60e.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1859/ea2f1e950fa645160dfc2ef2f7ee7998.jpg",
+  "updated": 1794104613
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/hnwo4cswnuut1xf/!+%C2%A74Inf%C2%A76erno+%C2%A77\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1152501207835869194",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1859/ea2f1e950fa645160dfc2ef2f7ee7998.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1859/ea2f1e950fa645160dfc2ef2f7ee7998.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1859/ea2f1e950fa645160dfc2ef2f7ee7998.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1859/cb2970ff23790cf96c2ee6b83cd321d8.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1859/cb2970ff23790cf96c2ee6b83cd321d8.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1859/cb2970ff23790cf96c2ee6b83cd321d8.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1859/8fd6698aa5de8b4db1778f76b7676267.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1859/8fd6698aa5de8b4db1778f76b7676267.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1859/8fd6698aa5de8b4db1778f76b7676267.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars/diamond_chestplate.png"
+ ],
+ "size": 12170105,
+ "authors": [
+  {
+   "username": "ryzen",
+   "name": "ryzen",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/ryzen.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "drak-2k-16x",
+   "title": "Drak 2k 16x",
+   "author": {
+    "name": "Drak",
+    "username": "drakdv_e488"
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2780/a03555c65c05772c57c0b2c0feac34c609255d7f12d34e62764421797e5eb95a.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2780/1ba1986d55264c27e05e9054cf782237.jpg",
+   "updated": 1794099789
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "card": {
+  "slug": "dewier-s-50-000-subscriber-pack-release-pugs-queue",
+  "title": "Dewier [50k]",
+  "author": {
+   "name": "andwi",
+   "username": "andwi"
+  },
+  "res": 64,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 2,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/524/1f6c3a69401f23ed169193de76e5444c2bc6fefa41883cc965edfc0645699d70.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/524/d0116fe656639e10be79bac8f4f655bc.jpg",
+  "updated": 1794097011
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/0avm4ml7lj1h1hp/!%C2%A7dDewier%C2%A77%5B%C2%A7550k%C2%A77%5D.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1458237696701894686",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/524/d0116fe656639e10be79bac8f4f655bc.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/524/d0116fe656639e10be79bac8f4f655bc.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/524/d0116fe656639e10be79bac8f4f655bc.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/524/b5d3bf9fe088bfe46e278190cea32fbd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/524/b5d3bf9fe088bfe46e278190cea32fbd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/524/b5d3bf9fe088bfe46e278190cea32fbd.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/524/e785c66c1a480fdabd74a950c086f43f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/524/e785c66c1a480fdabd74a950c086f43f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/524/e785c66c1a480fdabd74a950c086f43f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/524/5152c385df78549e4af6613024fcf2cd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/524/5152c385df78549e4af6613024fcf2cd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/524/5152c385df78549e4af6613024fcf2cd.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-s-50-000-subscriber-pack-release-pugs-queue/diamond_chestplate.png"
+ ],
+ "size": 20084287,
+ "authors": [
+  {
+   "username": "andwi",
+   "name": "andwi",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/andwi.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

@@ -1,0 +1,93 @@
+{
+ "card": {
+  "slug": "dewier-2k",
+  "title": "Dewiers 2k Pack",
+  "author": {
+   "name": "andwi",
+   "username": "andwi"
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/5/9edb3b2ff43b633623b7650a3163176d910ed9929c08d4975b741d0fa8a12825.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/5/135a743567676a0f3a000f00ba6cb8b2.jpg",
+  "updated": 1794096944
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/5/135a743567676a0f3a000f00ba6cb8b2.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/5/135a743567676a0f3a000f00ba6cb8b2.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/5/135a743567676a0f3a000f00ba6cb8b2.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/5/a511268901d2253fe5cf4dd382d02ced.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/5/a511268901d2253fe5cf4dd382d02ced.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/5/a511268901d2253fe5cf4dd382d02ced.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/5/86b5fdc64d120424dd0813bad80ba5bc.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/5/86b5fdc64d120424dd0813bad80ba5bc.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/5/86b5fdc64d120424dd0813bad80ba5bc.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/5/de2b2da2e31e230257a4182e444bc8eb.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/5/de2b2da2e31e230257a4182e444bc8eb.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/5/de2b2da2e31e230257a4182e444bc8eb.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-2k/diamond_chestplate.png"
+ ],
+ "size": 20670667,
+ "authors": [
+  {
+   "username": "andwi",
+   "name": "andwi",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/andwi.png"
+  },
+  {
+   "username": "dewier",
+   "name": "dewier",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/dewier.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

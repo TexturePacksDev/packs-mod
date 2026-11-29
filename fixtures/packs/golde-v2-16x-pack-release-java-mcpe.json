@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "golde-v2-16x-pack-release-java-mcpe",
+  "title": "Golde V2",
+  "author": {
+   "name": "Chr7st",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 2,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1920/09bf4d7db9e53c1d2700a09ec051ff0a96b78f46ac441465ef9d9fa1991ee0db.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg",
+  "updated": 1794020333
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/v6pzogtjxnrf8so/Golde+V2.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1141805928736374895",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1920/7fa9add450beea2705f140aad81200f6.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1920/7fa9add450beea2705f140aad81200f6.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1920/7fa9add450beea2705f140aad81200f6.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1920/e6f5c4a0e09b8f0122b6501245bff491.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1920/e6f5c4a0e09b8f0122b6501245bff491.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1920/e6f5c4a0e09b8f0122b6501245bff491.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/golde-v2-16x-pack-release-java-mcpe/diamond_chestplate.png"
+ ],
+ "size": 5422298,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

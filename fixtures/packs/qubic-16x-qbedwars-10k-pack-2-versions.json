@@ -1,0 +1,107 @@
+{
+ "card": {
+  "slug": "qubic-16x-qbedwars-10k-pack-2-versions",
+  "title": "Qubic 16x",
+  "author": {
+   "name": "olnx",
+   "username": "olnx"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "bedwars",
+   "pvp",
+   "hypixel",
+   "classic"
+  ],
+  "downloads": 1,
+  "likes": 1,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1303/f4b95f6bcc618611aeb9245a78f91a30c5f9bd82688e7a7782d4f6374204cd3e.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1303/fc4906e51a790fa8d4bd416c785b5661.jpg",
+  "updated": 1794104452
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/wop59j7bb084oyp/%25C2%25A7bQubic16x.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1260532911602405416",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1303/fc4906e51a790fa8d4bd416c785b5661.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1303/fc4906e51a790fa8d4bd416c785b5661.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1303/fc4906e51a790fa8d4bd416c785b5661.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1303/2637c9fad6cd193e4bea537d210f2187.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1303/2637c9fad6cd193e4bea537d210f2187.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1303/2637c9fad6cd193e4bea537d210f2187.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1303/60120b8165c53bbbd6225ce408f1a272.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1303/60120b8165c53bbbd6225ce408f1a272.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1303/60120b8165c53bbbd6225ce408f1a272.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/qubic-16x-qbedwars-10k-pack-2-versions/diamond_chestplate.png"
+ ],
+ "size": 18776303,
+ "authors": [
+  {
+   "username": "olnx",
+   "name": "olnx",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/olnx.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "bmid9ori-f16x",
+   "title": "Midori 16x",
+   "author": {
+    "name": "",
+    "username": null
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 1,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2106/bd169cd3c4417cf33f3ac86c5b3c19cd1b124a4a0d94ba79e4262bd43d490d1d.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2106/fea0279ad09a8f1b50a2176964642d48.jpg",
+   "updated": 1794020453
+  }
+ ]
+}

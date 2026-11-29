@@ -1,0 +1,83 @@
+{
+ "card": {
+  "slug": "ketsueki",
+  "title": "Ketsueki",
+  "author": {
+   "name": "Yukki",
+   "username": "yukki"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2504/41dd57009d196b8b240a8b49084bbdbb553bb75864120e05832eb0a5ccce9dac.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg",
+  "updated": 1794105388
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/6engd70xdnsd2sm/%2521%25C2%25A74Ketsueki.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1064744415521931376",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2504/07dbe4d97c1d9165326faa64423240c9.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2504/07dbe4d97c1d9165326faa64423240c9.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2504/07dbe4d97c1d9165326faa64423240c9.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2504/bcdb9e5f5ce71e332236378812778d23.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2504/bcdb9e5f5ce71e332236378812778d23.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2504/bcdb9e5f5ce71e332236378812778d23.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/diamond_chestplate.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/arrow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/ketsueki/diamond_shovel.png"
+ ],
+ "size": 35692336,
+ "authors": [
+  {
+   "username": "yukki",
+   "name": "Yukki",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/yukki.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

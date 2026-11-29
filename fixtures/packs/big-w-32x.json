@@ -1,0 +1,93 @@
+{
+ "card": {
+  "slug": "big-w-32x",
+  "title": "BIG W 32x",
+  "author": {
+   "name": "SirAsia",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2808/62c8da7ec55dcb76b76a163f3e844962dc0870149b55b572370859c9ab41dd73.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+  "updated": 1794099874
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2808/2eeee95bd7f47e6df617900a63cc2d5c.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2808/2eeee95bd7f47e6df617900a63cc2d5c.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2808/2eeee95bd7f47e6df617900a63cc2d5c.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2808/994317172de6af6715b9ad399bcb9052.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2808/994317172de6af6715b9ad399bcb9052.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2808/994317172de6af6715b9ad399bcb9052.jpg"
+  }
+ ],
+ "items": [],
+ "size": 25231108,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "azurite-32x",
+   "title": "Azurite [32x]",
+   "author": {
+    "name": "Ryan",
+    "username": "paintmanbrush"
+   },
+   "res": 32,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [
+    "bedwars",
+    "pvp",
+    "hypixel",
+    "blue",
+    "purple"
+   ],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2781/0b6ba3804a5cf135e77518b444fe844ffc68d1acea8407f3d7e36a38052f8f57.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2781/3f006240e1c21d757b92d292f980b772.jpg",
+   "updated": 1794099788
+  }
+ ]
+}

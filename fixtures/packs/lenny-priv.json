@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "lenny-priv",
+  "title": "lenny priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2798/844090e3079600e01f02250e3ffccf8d45b45ba9444fe595305a7e07c9bbe3ba.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2798/89b934a263ef685465c8f10702d5f8fb.jpg",
+  "updated": 1794099823
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2798/89b934a263ef685465c8f10702d5f8fb.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2798/89b934a263ef685465c8f10702d5f8fb.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2798/89b934a263ef685465c8f10702d5f8fb.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2798/2d0323d699ebbff95c6ae587e6f21bbd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2798/2d0323d699ebbff95c6ae587e6f21bbd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2798/2d0323d699ebbff95c6ae587e6f21bbd.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2798/837d4fc613aab9945a504926b69b3e8f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2798/837d4fc613aab9945a504926b69b3e8f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2798/837d4fc613aab9945a504926b69b3e8f.jpg"
+  }
+ ],
+ "items": [],
+ "size": 33295612,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

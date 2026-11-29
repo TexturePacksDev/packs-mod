@@ -1,0 +1,89 @@
+{
+ "card": {
+  "slug": "dewier-140k",
+  "title": "Dewier 140k",
+  "author": {
+   "name": "ausm",
+   "username": "ausm"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/378/5a00320252e7bb96f50729bed36aa932af0093c7e61588f19537fcc1cd5a8cc4.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg",
+  "updated": 1794096971,
+  "sha256": "ec40a6c2f06732b0dbd54a6778a011c9cad7ad798a895533f74e413b221a329c"
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/9qr70lgcsqv3euy/%21%C2%A7bDewier%C2%A7f140k.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1507150517476921375",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/378/fc4d5156d384ee8618e7fd3b0d7a0a56.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/378/fc4d5156d384ee8618e7fd3b0d7a0a56.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/378/fc4d5156d384ee8618e7fd3b0d7a0a56.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/378/609164e229295af0e60f0c72ffed180f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/378/609164e229295af0e60f0c72ffed180f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/378/609164e229295af0e60f0c72ffed180f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/378/f5a97079cb9ef21d2d7f1d7260483ccf.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/378/f5a97079cb9ef21d2d7f1d7260483ccf.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/378/f5a97079cb9ef21d2d7f1d7260483ccf.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/dewier-140k/diamond_chestplate.png"
+ ],
+ "size": 14225734,
+ "authors": [
+  {
+   "username": "ausm",
+   "name": "ausm",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/ausm.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

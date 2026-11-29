@@ -1,0 +1,107 @@
+{
+ "card": {
+  "slug": "absolute-16x",
+  "title": "Absolute 16x",
+  "author": {
+   "name": "Skeptal",
+   "username": "skeptal"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/146/ec91012e38c1855de4c07369103ab78dd8315c8e91b15e52e4002460ae4a6d3d.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/146/094418a261405ea7a120f5bc942c5965.jpg",
+  "updated": 1794020387
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://cdn.discordapp.com/attachments/907400727654203462/1143173557854154854/fAbsolute7f16x78.zip?ex=6a217c57&is=6a202ad7&hm=42b1db38507090c679ae1f8f1f0621a08d39f4287304e14adcfff0ed0a23dff4&\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/1143173557875130459",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/146/094418a261405ea7a120f5bc942c5965.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/146/094418a261405ea7a120f5bc942c5965.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/146/094418a261405ea7a120f5bc942c5965.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/146/baff85b7f502f6ffcfff3b74c3c47abd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/146/baff85b7f502f6ffcfff3b74c3c47abd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/146/baff85b7f502f6ffcfff3b74c3c47abd.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/146/f1f8bf051071c3fc96cb9020920781e9.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/146/f1f8bf051071c3fc96cb9020920781e9.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/146/f1f8bf051071c3fc96cb9020920781e9.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/absolute-16x/diamond_chestplate.png"
+ ],
+ "size": 10691260,
+ "authors": [
+  {
+   "username": "skeptal",
+   "name": "Skeptal",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/skeptal.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "flxme-50k",
+   "title": "Flxme 50k",
+   "author": {
+    "name": "Flxme",
+    "username": "flxme"
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [
+    "classic",
+    "bedwars",
+    "hypixel",
+    "pvp"
+   ],
+   "downloads": 5,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2747/e11b8cbbe1ccc589856a88b319de41aa423ea79e09041afcef9488ba786dca1b.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+   "updated": 1794020328
+  }
+ ]
+}

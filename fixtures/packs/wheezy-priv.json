@@ -1,0 +1,111 @@
+{
+ "card": {
+  "slug": "wheezy-priv",
+  "title": "wheezy priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2789/22aba7143e69a6c87a721b2ba04f36527a6bba24da1bdf1649a850b40cb529b7.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2789/258972de14ead125358697157e44b5ad.jpg",
+  "updated": 1794099793
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2789/258972de14ead125358697157e44b5ad.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2789/258972de14ead125358697157e44b5ad.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2789/258972de14ead125358697157e44b5ad.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2789/750e096d48a1fb002ae4b622a5b53bce.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2789/750e096d48a1fb002ae4b622a5b53bce.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2789/750e096d48a1fb002ae4b622a5b53bce.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2789/b382eb4a4d65a2ae65355342ab52565b.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2789/b382eb4a4d65a2ae65355342ab52565b.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2789/b382eb4a4d65a2ae65355342ab52565b.jpg"
+  }
+ ],
+ "items": [],
+ "size": 20692578,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "big-w-32x",
+   "title": "BIG W 32x",
+   "author": {
+    "name": "SirAsia",
+    "username": null
+   },
+   "res": 32,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": true,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2808/62c8da7ec55dcb76b76a163f3e844962dc0870149b55b572370859c9ab41dd73.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+   "updated": 1794099874
+  },
+  {
+   "slug": "azurite-32x",
+   "title": "Azurite [32x]",
+   "author": {
+    "name": "Ryan",
+    "username": "paintmanbrush"
+   },
+   "res": 32,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [
+    "bedwars",
+    "pvp",
+    "hypixel",
+    "blue",
+    "purple"
+   ],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2781/0b6ba3804a5cf135e77518b444fe844ffc68d1acea8407f3d7e36a38052f8f57.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2781/3f006240e1c21d757b92d292f980b772.jpg",
+   "updated": 1794099788
+  }
+ ]
+}

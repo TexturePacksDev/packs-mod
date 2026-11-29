@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "32x-pack",
+  "title": "32x pack",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/639/906c8b4dfbc04616dd077dcfd7d56fab1fe5ea83690f4b143544224dff76d28f.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/639/ec3eb71ff7c8cfe25881d1b33910e91a.jpg",
+  "updated": 1794020424
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/50zdsk8avu2wbua/32xpack.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1445219129505091775",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/639/ec3eb71ff7c8cfe25881d1b33910e91a.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/639/ec3eb71ff7c8cfe25881d1b33910e91a.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/639/ec3eb71ff7c8cfe25881d1b33910e91a.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/639/24eed6941e4868bc858a317f5a291ae7.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/639/24eed6941e4868bc858a317f5a291ae7.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/639/24eed6941e4868bc858a317f5a291ae7.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/639/e7cf3478896b536601b86bafe47d47c2.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/639/e7cf3478896b536601b86bafe47d47c2.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/639/e7cf3478896b536601b86bafe47d47c2.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/32x-pack/diamond_chestplate.png"
+ ],
+ "size": 16530440,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

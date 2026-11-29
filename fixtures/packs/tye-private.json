@@ -1,0 +1,83 @@
+{
+ "card": {
+  "slug": "tye-private",
+  "title": "Tye Private",
+  "author": {
+   "name": "Metar0X",
+   "username": "metar0x"
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/293/5efdb0c90bd44c86469993b39bc0e926958e14017edb1ecc5f34c862c9a568b7.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/293/cac28aafb3e61737bc17a7d8f9e1ac89.jpg",
+  "updated": 1794104571
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/6sy3k6kebncujh0/%2521%25C2%25A74Tye%25C2%25A7CPrivate.zip\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/955433718070251590",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/293/cac28aafb3e61737bc17a7d8f9e1ac89.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/293/cac28aafb3e61737bc17a7d8f9e1ac89.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/293/cac28aafb3e61737bc17a7d8f9e1ac89.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/293/d749b243ba87b4e07203b05555b64922.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/293/d749b243ba87b4e07203b05555b64922.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/293/d749b243ba87b4e07203b05555b64922.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/293/d9b0b621675c527844bbed3b51fee95f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/293/d9b0b621675c527844bbed3b51fee95f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/293/d9b0b621675c527844bbed3b51fee95f.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/tye-private/diamond_chestplate.png"
+ ],
+ "size": 27346313,
+ "authors": [
+  {
+   "username": "metar0x",
+   "name": "Metar0X",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/metar0x.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

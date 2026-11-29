@@ -1,0 +1,34 @@
+# Changelog
+
+## 0.1.0
+
+First release. One jar per Minecraft version and loader (see `dist/README.txt` after running `scripts/dist.sh`).
+
+Supported versions:
+- **Fabric:** 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1
+- **NeoForge:** 26.3, 1.21.11, 1.21.1
+- **Forge:** 1.8.9
+
+### Browse & Discover
+- Packs screen with **Discover** and **Account** tabs drawn with vanilla widgets, font, sounds, and menu backgrounds (restyled by your applied pack).
+- Entry points: **Browse Packs** in the vanilla Resource Packs screen (zero mixins on `PackSelectionScreen` for compatibility with custom clients), a centered blue Packs icon button on the title screen, key `B` (rebindable; left unbound if another mod already uses `B`), and Mod Menu / NeoForge Mods config button.
+- Discover: search as you type, sorts (Popular, Trending, New, Most liked), filters (resolution, tags, made for my version, Pack Enthusiasts), **Used by players here** section at the top when playing with other Packs users, **Recently viewed**, and curated **Trending**, **New**, **PvP**, **Bedwars**, and **Overlays** sections with See all.
+- Pack Enthusiast packs display a corner emblem badge (instead of a gold border) and appear organically across catalog rows for non-enthusiasts.
+- Pack pages: screenshot gallery with instant thumbnail strip loading, creator, resolution, version compatibility / conversion status, description, related packs, Recolor, Like, and Website actions.
+- Disk and memory caching for lists and images; nothing loads at game startup.
+
+### Download, Convert & Apply
+- Clicking **Get** downloads the pack converted for your Minecraft version, cleans Minecraft formatting codes from filenames, and auto-equips it on top of your selected stack with a single resource reload (toast: `<Pack> applied in X.X s`, with Undo).
+- Browsing, downloading, and converting plain packs work without signing in (including offline accounts).
+- **Recolor:** pick a site colour or custom hex value, preview item textures live, and download/auto-equip the recolored pack (requires a linked texturepacks.gg account).
+- **See-through check:** warns once before applying a pack that makes normally solid blocks see-through.
+
+### Players & Account
+- Blue Packs icon next to player names in name tags and the tab list (gold for Pack Enthusiasts).
+- **Look-at Card:** look at a Packs player to see their active pack and press `B` to open it (automatically hidden during combat, sprinting, item use, or when holding a weapon).
+- Account sign-in uses Minecraft's own session verification (your Minecraft login token never leaves the game), with link code, QR code, and clickable linked website username.
+- Focused Packs Settings: **Icons on Players**, **Look-at Card**, and **Share My Pack** (plus conditional Safe Mode recovery on modern versions).
+
+### Minecraft 1.8.9 (Forge) & Architecture
+- Full feature parity on 1.8.9 Forge backed by the shared pure-Java-8 `core` and `core/ui` controllers (`DiscoverSections`, `SiteLinks`, `SharingController`, `InstallPolicy`, `RecolorPalette`), including bundled TLS certificates for older Java 8 runtimes and automated SRG verification (`checkSrgNames`).
+- Declarative version manifest (`versions.json`), strict compat-boundary verification (`:checkCompatBoundary`), and `scripts/add_version.py` scaffolding for fast updates and new loaders.

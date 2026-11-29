@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "cp-16x",
+  "title": "CP 16x",
+  "author": {
+   "name": "SirAsia",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2800/b2e0ced757ed21da550a41283acd1a097b8e4baef985af4a82a33775bcc2c312.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2800/f617d81f1ad0eafbc0bbfb471caf5960.jpg",
+  "updated": 1794099820
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2800/f617d81f1ad0eafbc0bbfb471caf5960.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2800/f617d81f1ad0eafbc0bbfb471caf5960.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2800/f617d81f1ad0eafbc0bbfb471caf5960.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2800/69083184e39fd21ee07a3572bf657bab.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2800/69083184e39fd21ee07a3572bf657bab.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2800/69083184e39fd21ee07a3572bf657bab.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2800/b5b71b3897c4d9e68fadaf193733796d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2800/b5b71b3897c4d9e68fadaf193733796d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2800/b5b71b3897c4d9e68fadaf193733796d.jpg"
+  }
+ ],
+ "items": [],
+ "size": 2330157,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

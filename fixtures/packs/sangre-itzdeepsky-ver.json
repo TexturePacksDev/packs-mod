@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "sangre-itzdeepsky-ver",
+  "title": "sangRe (ItzDeepSky ver.)",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2790/677c0ff51853eac2c486cc143dcf01cf9d3d3295e412971fbf03e007a25c0aab.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2790/5c2b54a3b30d7daea70ec0a8fb69e662.jpg",
+  "updated": 1794099793
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2790/5c2b54a3b30d7daea70ec0a8fb69e662.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2790/5c2b54a3b30d7daea70ec0a8fb69e662.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2790/5c2b54a3b30d7daea70ec0a8fb69e662.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2790/7ba78107ed4a839a461a49d30048ccd6.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2790/7ba78107ed4a839a461a49d30048ccd6.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2790/7ba78107ed4a839a461a49d30048ccd6.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2790/379c77f14e1cb946e28566a173cfe559.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2790/379c77f14e1cb946e28566a173cfe559.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2790/379c77f14e1cb946e28566a173cfe559.jpg"
+  }
+ ],
+ "items": [],
+ "size": 10731213,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

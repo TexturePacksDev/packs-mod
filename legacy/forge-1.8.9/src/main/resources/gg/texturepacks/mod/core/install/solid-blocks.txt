@@ -1,0 +1,1534 @@
+# Normally solid block textures, models and blocks (opaque full cubes) of vanilla Minecraft,
+# the vanilla block models that draw nothing or no full cube, and the parent chains of the solid models.
+# Made by scripts/solid_blocks.py from the client jars; used by SeeThrough (x-ray warning).
+# This copy is for Minecraft 1.8.9 (made from the 1.8.9 client jar alone; no texture alpha check on 1.8.9).
+[textures]
+beacon
+bedrock
+bookshelf
+brick
+clay
+coal_block
+coal_ore
+coarse_dirt
+cobblestone
+cobblestone_mossy
+command_block
+crafting_table_front
+crafting_table_side
+crafting_table_top
+diamond_block
+diamond_ore
+dirt
+dirt_podzol_side
+dirt_podzol_top
+dispenser_front_horizontal
+dispenser_front_vertical
+dropper_front_horizontal
+dropper_front_vertical
+emerald_block
+emerald_ore
+end_stone
+furnace_front_off
+furnace_front_on
+furnace_side
+furnace_top
+glowstone
+gold_block
+gold_ore
+grass_side
+grass_side_snowed
+grass_top
+gravel
+hardened_clay
+hardened_clay_stained_black
+hardened_clay_stained_blue
+hardened_clay_stained_brown
+hardened_clay_stained_cyan
+hardened_clay_stained_gray
+hardened_clay_stained_green
+hardened_clay_stained_light_blue
+hardened_clay_stained_lime
+hardened_clay_stained_magenta
+hardened_clay_stained_orange
+hardened_clay_stained_pink
+hardened_clay_stained_purple
+hardened_clay_stained_red
+hardened_clay_stained_silver
+hardened_clay_stained_white
+hardened_clay_stained_yellow
+hay_block_side
+hay_block_top
+ice_packed
+iron_block
+iron_ore
+jukebox_side
+jukebox_top
+lapis_block
+lapis_ore
+log_acacia
+log_acacia_top
+log_big_oak
+log_big_oak_top
+log_birch
+log_birch_top
+log_jungle
+log_jungle_top
+log_oak
+log_oak_top
+log_spruce
+log_spruce_top
+melon_side
+melon_top
+mushroom_block_inside
+mushroom_block_skin_brown
+mushroom_block_skin_red
+mushroom_block_skin_stem
+mycelium_side
+mycelium_top
+nether_brick
+netherrack
+noteblock
+obsidian
+piston_bottom
+piston_side
+piston_top_normal
+piston_top_sticky
+planks_acacia
+planks_big_oak
+planks_birch
+planks_jungle
+planks_oak
+planks_spruce
+prismarine_bricks
+prismarine_dark
+pumpkin_face_off
+pumpkin_face_on
+pumpkin_side
+pumpkin_top
+quartz_block_bottom
+quartz_block_chiseled
+quartz_block_chiseled_top
+quartz_block_lines
+quartz_block_lines_top
+quartz_block_side
+quartz_block_top
+quartz_ore
+red_sand
+red_sandstone_bottom
+red_sandstone_carved
+red_sandstone_normal
+red_sandstone_smooth
+red_sandstone_top
+redstone_block
+redstone_lamp_off
+redstone_lamp_on
+redstone_ore
+sand
+sandstone_bottom
+sandstone_carved
+sandstone_normal
+sandstone_smooth
+sandstone_top
+snow
+soul_sand
+sponge
+sponge_wet
+stone
+stone_andesite
+stone_andesite_smooth
+stone_diorite
+stone_diorite_smooth
+stone_granite
+stone_granite_smooth
+stone_slab_side
+stone_slab_top
+stonebrick
+stonebrick_carved
+stonebrick_cracked
+stonebrick_mossy
+tnt_bottom
+tnt_side
+tnt_top
+wool_colored_black
+wool_colored_blue
+wool_colored_brown
+wool_colored_cyan
+wool_colored_gray
+wool_colored_green
+wool_colored_light_blue
+wool_colored_lime
+wool_colored_magenta
+wool_colored_orange
+wool_colored_pink
+wool_colored_purple
+wool_colored_red
+wool_colored_silver
+wool_colored_white
+wool_colored_yellow
+[models]
+acacia_bark
+acacia_log
+acacia_log_side
+acacia_planks
+andesite
+andesite_smooth
+bedrock
+bedrock_mirrored
+birch_bark
+birch_log
+birch_log_side
+birch_planks
+black_wool
+blue_wool
+bookshelf
+brick
+brown_mushroom_block_c
+brown_mushroom_block_cap_all
+brown_mushroom_block_e
+brown_mushroom_block_inside_all
+brown_mushroom_block_n
+brown_mushroom_block_ne
+brown_mushroom_block_nw
+brown_mushroom_block_s
+brown_mushroom_block_se
+brown_mushroom_block_stem
+brown_mushroom_block_stem_all
+brown_mushroom_block_sw
+brown_mushroom_block_w
+brown_wool
+clay
+coal_block
+coal_ore
+coarse_dirt
+cobblestone
+command_block
+crafting_table
+cyan_wool
+dark_oak_bark
+dark_oak_log
+dark_oak_log_side
+dark_oak_planks
+diamond_block
+diamond_ore
+diorite
+diorite_smooth
+dirt
+dispenser
+dispenser_vertical
+double_stone
+double_stone_top
+dropper
+dropper_vertical
+emerald_block
+emerald_ore
+end_stone
+furnace
+glowstone
+gold_block
+gold_ore
+granite
+granite_smooth
+grass_snowed
+gravel
+gray_wool
+green_wool
+hardened_clay
+hardened_clay_black
+hardened_clay_blue
+hardened_clay_brown
+hardened_clay_cyan
+hardened_clay_gray
+hardened_clay_green
+hardened_clay_light_blue
+hardened_clay_lime
+hardened_clay_magenta
+hardened_clay_orange
+hardened_clay_pink
+hardened_clay_purple
+hardened_clay_red
+hardened_clay_silver
+hardened_clay_white
+hardened_clay_yellow
+hay
+hay_side
+iron_block
+iron_ore
+jukebox
+jungle_bark
+jungle_log
+jungle_log_side
+jungle_planks
+lapis_block
+lapis_ore
+light_blue_wool
+lime_wool
+lit_furnace
+lit_pumpkin
+lit_redstone_lamp
+lit_redstone_ore
+magenta_wool
+melon
+mossy_cobblestone
+mycelium
+nether_brick
+netherrack
+noteblock
+oak_bark
+oak_log
+oak_log_side
+oak_planks
+obsidian
+orange_wool
+packed_ice
+pink_wool
+piston_inventory_normal
+piston_inventory_sticky
+piston_normal
+podzol
+prismarine_bricks
+prismarine_dark
+pumpkin
+purple_wool
+quartz_chiseled
+quartz_lines
+quartz_normal
+quartz_ore
+quartz_top
+red_mushroom_block_c
+red_mushroom_block_cap_all
+red_mushroom_block_e
+red_mushroom_block_inside_all
+red_mushroom_block_n
+red_mushroom_block_ne
+red_mushroom_block_nw
+red_mushroom_block_s
+red_mushroom_block_se
+red_mushroom_block_stem
+red_mushroom_block_stem_all
+red_mushroom_block_sw
+red_mushroom_block_w
+red_sand
+red_sandstone_all
+red_sandstone_chiseled
+red_sandstone_normal
+red_sandstone_smooth
+red_wool
+redstone_block
+redstone_ore
+sand
+sandstone_all
+sandstone_chiseled
+sandstone_normal
+sandstone_smooth
+silver_wool
+snow
+soul_sand
+sponge
+sponge_wet
+spruce_bark
+spruce_log
+spruce_log_side
+spruce_planks
+sticky_piston
+stone
+stone_mirrored
+stonebrick_chiseled
+stonebrick_cracked
+stonebrick_mossy
+stonebrick_normal
+tnt
+unlit_redstone_lamp
+white_wool
+yellow_wool
+[blocks]
+acacia_double_slab
+acacia_log
+acacia_planks
+andesite
+bedrock
+birch_double_slab
+birch_log
+birch_planks
+black_stained_hardened_clay
+black_wool
+blue_stained_hardened_clay
+blue_wool
+bookshelf
+brick_block
+brick_double_slab
+brown_mushroom_block
+brown_stained_hardened_clay
+brown_wool
+chiseled_brick_monster_egg
+chiseled_quartz_block
+chiseled_red_sandstone
+chiseled_sandstone
+chiseled_stonebrick
+clay
+coal_block
+coal_ore
+coarse_dirt
+cobblestone
+cobblestone_double_slab
+cobblestone_monster_egg
+command_block
+cracked_brick_monster_egg
+cracked_stonebrick
+crafting_table
+cyan_stained_hardened_clay
+cyan_wool
+dark_oak_double_slab
+dark_oak_log
+dark_oak_planks
+dark_prismarine
+diamond_block
+diamond_ore
+diorite
+dirt
+dispenser
+dropper
+emerald_block
+emerald_ore
+end_stone
+furnace
+glowstone
+gold_block
+gold_ore
+granite
+gravel
+gray_stained_hardened_clay
+gray_wool
+green_stained_hardened_clay
+green_wool
+hardened_clay
+hay_block
+iron_block
+iron_ore
+jukebox
+jungle_double_slab
+jungle_log
+jungle_planks
+lapis_block
+lapis_ore
+light_blue_stained_hardened_clay
+light_blue_wool
+lime_stained_hardened_clay
+lime_wool
+lit_furnace
+lit_pumpkin
+lit_redstone_lamp
+lit_redstone_ore
+magenta_stained_hardened_clay
+magenta_wool
+melon_block
+mossy_brick_monster_egg
+mossy_cobblestone
+mossy_stonebrick
+mycelium
+nether_brick
+nether_brick_double_slab
+netherrack
+noteblock
+oak_double_slab
+oak_log
+oak_planks
+obsidian
+orange_stained_hardened_clay
+orange_wool
+packed_ice
+pink_stained_hardened_clay
+pink_wool
+podzol
+prismarine_bricks
+pumpkin
+purple_stained_hardened_clay
+purple_wool
+quartz_block
+quartz_column
+quartz_double_slab
+quartz_ore
+red_mushroom_block
+red_sand
+red_sandstone
+red_sandstone_double_slab
+red_stained_hardened_clay
+red_wool
+redstone_block
+redstone_lamp
+redstone_ore
+sand
+sandstone
+sandstone_double_slab
+silver_stained_hardened_clay
+silver_wool
+smooth_andesite
+smooth_diorite
+smooth_granite
+smooth_red_sandstone
+smooth_sandstone
+snow
+soul_sand
+sponge
+spruce_double_slab
+spruce_log
+spruce_planks
+stone
+stone_brick_double_slab
+stone_brick_monster_egg
+stone_double_slab
+stone_monster_egg
+stonebrick
+tnt
+white_stained_hardened_clay
+white_wool
+wood_old_double_slab
+yellow_stained_hardened_clay
+yellow_wool
+[empty]
+[partial]
+acacia_door_bottom
+acacia_door_bottom_rh
+acacia_door_top
+acacia_door_top_rh
+acacia_fence_gate_closed
+acacia_fence_gate_open
+acacia_fence_inventory
+acacia_fence_n
+acacia_fence_ne
+acacia_fence_ns
+acacia_fence_nse
+acacia_fence_nsew
+acacia_fence_post
+acacia_inner_stairs
+acacia_outer_stairs
+acacia_sapling
+acacia_stairs
+acacia_wall_gate_closed
+acacia_wall_gate_open
+activator_rail_active_flat
+activator_rail_active_raised_ne
+activator_rail_active_raised_sw
+activator_rail_flat
+activator_rail_raised_ne
+activator_rail_raised_sw
+allium
+anvil
+anvil_slightly_damaged
+anvil_undamaged
+anvil_very_damaged
+bars_n
+bars_ne
+bars_ns
+bars_nse
+bars_nsew
+bed_foot
+bed_head
+birch_door_bottom
+birch_door_bottom_rh
+birch_door_top
+birch_door_top_rh
+birch_fence_gate_closed
+birch_fence_gate_open
+birch_fence_inventory
+birch_fence_n
+birch_fence_ne
+birch_fence_ns
+birch_fence_nse
+birch_fence_nsew
+birch_fence_post
+birch_inner_stairs
+birch_outer_stairs
+birch_sapling
+birch_stairs
+birch_wall_gate_closed
+birch_wall_gate_open
+black_pane_n
+black_pane_ne
+black_pane_new
+black_pane_ns
+black_pane_nse
+black_pane_nsew
+black_pane_nsw
+black_pane_nw
+black_pane_s
+black_pane_se
+black_pane_sew
+black_pane_sw
+blue_pane_n
+blue_pane_ne
+blue_pane_new
+blue_pane_ns
+blue_pane_nse
+blue_pane_nsew
+blue_pane_nsw
+blue_pane_nw
+blue_pane_s
+blue_pane_se
+blue_pane_sew
+blue_pane_sw
+brewing_stand_bottles_1
+brewing_stand_bottles_12
+brewing_stand_bottles_123
+brewing_stand_bottles_13
+brewing_stand_bottles_2
+brewing_stand_bottles_23
+brewing_stand_bottles_3
+brewing_stand_empty
+brick_inner_stairs
+brick_outer_stairs
+brick_stairs
+brown_mushroom
+brown_pane_n
+brown_pane_ne
+brown_pane_new
+brown_pane_ns
+brown_pane_nse
+brown_pane_nsew
+brown_pane_nsw
+brown_pane_nw
+brown_pane_s
+brown_pane_se
+brown_pane_sew
+brown_pane_sw
+button
+button_inventory
+button_pressed
+cactus
+cake_slice1
+cake_slice2
+cake_slice3
+cake_slice4
+cake_slice5
+cake_slice6
+cake_uneaten
+carpet
+carpet_black
+carpet_blue
+carpet_brown
+carpet_cyan
+carpet_gray
+carpet_green
+carpet_light_blue
+carpet_lime
+carpet_magenta
+carpet_orange
+carpet_pink
+carpet_purple
+carpet_red
+carpet_silver
+carpet_white
+carpet_yellow
+carrots_stage0
+carrots_stage1
+carrots_stage2
+carrots_stage3
+cauldron_empty
+cauldron_level1
+cauldron_level2
+cauldron_level3
+cobblestone_wall_inventory
+cobblestone_wall_mossy_inventory
+cobblestone_wall_n
+cobblestone_wall_ne
+cobblestone_wall_ns
+cobblestone_wall_ns_above
+cobblestone_wall_nse
+cobblestone_wall_nsew
+cobblestone_wall_post
+cocoa_age0_s
+cocoa_age1_s
+cocoa_age2_s
+comparator_lit
+comparator_lit_subtract
+comparator_unlit
+comparator_unlit_subtract
+crop
+cross
+cyan_pane_n
+cyan_pane_ne
+cyan_pane_new
+cyan_pane_ns
+cyan_pane_nse
+cyan_pane_nsew
+cyan_pane_nsw
+cyan_pane_nw
+cyan_pane_s
+cyan_pane_se
+cyan_pane_sew
+cyan_pane_sw
+daisy
+dandelion
+dark_oak_door_bottom
+dark_oak_door_bottom_rh
+dark_oak_door_top
+dark_oak_door_top_rh
+dark_oak_fence_gate_closed
+dark_oak_fence_gate_open
+dark_oak_fence_inventory
+dark_oak_fence_n
+dark_oak_fence_ne
+dark_oak_fence_ns
+dark_oak_fence_nse
+dark_oak_fence_nsew
+dark_oak_fence_post
+dark_oak_inner_stairs
+dark_oak_outer_stairs
+dark_oak_sapling
+dark_oak_stairs
+dark_oak_wall_gate_closed
+dark_oak_wall_gate_open
+daylight_detector
+daylight_detector_inverted
+dead_bush
+detector_rail_flat
+detector_rail_powered_flat
+detector_rail_powered_raised_ne
+detector_rail_powered_raised_sw
+detector_rail_raised_ne
+detector_rail_raised_sw
+door_bottom
+door_bottom_rh
+door_top
+door_top_rh
+double_fern_bottom
+double_fern_top
+double_grass_bottom
+double_grass_top
+double_paeonia_bottom
+double_paeonia_top
+double_rose_bottom
+double_rose_top
+double_sunflower_bottom
+double_sunflower_top
+double_syringa_bottom
+double_syringa_top
+dragon_egg
+enchanting_table_base
+end_portal_frame_empty
+end_portal_frame_filled
+farmland
+farmland_dry
+farmland_moist
+fence_gate_closed
+fence_gate_open
+fence_inventory
+fence_n
+fence_ne
+fence_ns
+fence_nse
+fence_nsew
+fence_post
+fern
+fire_floor
+fire_floor_main
+fire_n
+fire_n_alt
+fire_n_alt_flip
+fire_n_flip
+fire_n_flip_main
+fire_n_main
+fire_ne
+fire_ne_alt
+fire_ne_alt_flip
+fire_ne_flip
+fire_ne_flip_main
+fire_ne_main
+fire_neu1
+fire_neu1_alt
+fire_neu1_alt_flip
+fire_neu1_flip
+fire_neu1_flip_main
+fire_neu1_main
+fire_neu2
+fire_neu2_alt
+fire_neu2_alt_flip
+fire_neu2_flip
+fire_neu2_flip_main
+fire_neu2_main
+fire_ns
+fire_ns_alt
+fire_ns_alt_flip
+fire_ns_flip
+fire_ns_flip_main
+fire_ns_main
+fire_nse
+fire_nse_alt
+fire_nse_alt_flip
+fire_nse_flip
+fire_nse_flip_main
+fire_nse_main
+fire_nseu1
+fire_nseu1_alt
+fire_nseu1_alt_flip
+fire_nseu1_flip
+fire_nseu1_flip_main
+fire_nseu1_main
+fire_nseu2
+fire_nseu2_alt
+fire_nseu2_alt_flip
+fire_nseu2_flip
+fire_nseu2_flip_main
+fire_nseu2_main
+fire_nsew
+fire_nsew_alt
+fire_nsew_alt_flip
+fire_nsew_flip
+fire_nsew_flip_main
+fire_nsew_main
+fire_nsewu1
+fire_nsewu1_alt
+fire_nsewu1_alt_flip
+fire_nsewu1_flip
+fire_nsewu1_flip_main
+fire_nsewu1_main
+fire_nsewu2
+fire_nsewu2_alt
+fire_nsewu2_alt_flip
+fire_nsewu2_flip
+fire_nsewu2_flip_main
+fire_nsewu2_main
+fire_nsu1
+fire_nsu1_alt
+fire_nsu1_alt_flip
+fire_nsu1_flip
+fire_nsu1_flip_main
+fire_nsu1_main
+fire_nsu2
+fire_nsu2_alt
+fire_nsu2_alt_flip
+fire_nsu2_flip
+fire_nsu2_flip_main
+fire_nsu2_main
+fire_nu1
+fire_nu1_alt
+fire_nu1_alt_flip
+fire_nu1_flip_main
+fire_nu1_main
+fire_nu2
+fire_nu2_alt
+fire_nu2_alt_flip
+fire_nu2_flip
+fire_nu2_flip_main
+fire_nu2_main
+fire_u1
+fire_u1_main
+fire_u2
+fire_u2_main
+flower_pot
+flower_pot_acacia
+flower_pot_allium
+flower_pot_birch
+flower_pot_cactus
+flower_pot_cross
+flower_pot_daisy
+flower_pot_dandelion
+flower_pot_dark_oak
+flower_pot_dead_bush
+flower_pot_fern
+flower_pot_houstonia
+flower_pot_jungle
+flower_pot_mushroom_brown
+flower_pot_mushroom_red
+flower_pot_oak
+flower_pot_orchid
+flower_pot_rose
+flower_pot_spruce
+flower_pot_tulip_orange
+flower_pot_tulip_pink
+flower_pot_tulip_red
+flower_pot_tulip_white
+glass_pane_n
+glass_pane_ne
+glass_pane_new
+glass_pane_ns
+glass_pane_nse
+glass_pane_nsew
+glass_pane_nsw
+glass_pane_nw
+glass_pane_s
+glass_pane_se
+glass_pane_sew
+glass_pane_sw
+golden_rail_active_flat
+golden_rail_active_raised_ne
+golden_rail_active_raised_sw
+golden_rail_flat
+golden_rail_raised_ne
+golden_rail_raised_sw
+gray_pane_n
+gray_pane_ne
+gray_pane_new
+gray_pane_ns
+gray_pane_nse
+gray_pane_nsew
+gray_pane_nsw
+gray_pane_nw
+gray_pane_s
+gray_pane_se
+gray_pane_sew
+gray_pane_sw
+green_pane_n
+green_pane_ne
+green_pane_new
+green_pane_ns
+green_pane_nse
+green_pane_nsew
+green_pane_nsw
+green_pane_nw
+green_pane_s
+green_pane_se
+green_pane_sew
+green_pane_sw
+half_slab
+half_slab_acacia
+half_slab_birch
+half_slab_brick
+half_slab_cobblestone
+half_slab_dark_oak
+half_slab_jungle
+half_slab_nether_brick
+half_slab_oak
+half_slab_quartz
+half_slab_red_sandstone
+half_slab_sandstone
+half_slab_spruce
+half_slab_stone
+half_slab_stone_brick
+heavy_pressure_plate_down
+heavy_pressure_plate_inventory
+heavy_pressure_plate_up
+hopper_down
+hopper_side
+houstonia
+inner_stairs
+iron_door_bottom
+iron_door_bottom_rh
+iron_door_top
+iron_door_top_rh
+iron_trapdoor_bottom
+iron_trapdoor_open
+iron_trapdoor_top
+item_frame
+item_frame_map
+jungle_door_bottom
+jungle_door_bottom_rh
+jungle_door_top
+jungle_door_top_rh
+jungle_fence_gate_closed
+jungle_fence_gate_open
+jungle_fence_inventory
+jungle_fence_n
+jungle_fence_ne
+jungle_fence_ns
+jungle_fence_nse
+jungle_fence_nsew
+jungle_fence_post
+jungle_inner_stairs
+jungle_outer_stairs
+jungle_sapling
+jungle_stairs
+jungle_wall_gate_closed
+jungle_wall_gate_open
+ladder
+lever
+lever_off
+light_blue_pane_n
+light_blue_pane_ne
+light_blue_pane_new
+light_blue_pane_ns
+light_blue_pane_nse
+light_blue_pane_nsew
+light_blue_pane_nsw
+light_blue_pane_nw
+light_blue_pane_s
+light_blue_pane_se
+light_blue_pane_sew
+light_blue_pane_sw
+light_pressure_plate_down
+light_pressure_plate_inventory
+light_pressure_plate_up
+lime_pane_n
+lime_pane_ne
+lime_pane_new
+lime_pane_ns
+lime_pane_nse
+lime_pane_nsew
+lime_pane_nsw
+lime_pane_nw
+lime_pane_s
+lime_pane_se
+lime_pane_sew
+lime_pane_sw
+lit_redstone_torch
+lit_redstone_torch_wall
+magenta_pane_n
+magenta_pane_ne
+magenta_pane_new
+magenta_pane_ns
+magenta_pane_nse
+magenta_pane_nsew
+magenta_pane_nsw
+magenta_pane_nw
+magenta_pane_s
+magenta_pane_se
+magenta_pane_sew
+magenta_pane_sw
+melon_stem_fruit
+melon_stem_growth0
+melon_stem_growth1
+melon_stem_growth2
+melon_stem_growth3
+melon_stem_growth4
+melon_stem_growth5
+melon_stem_growth6
+melon_stem_growth7
+mossy_wall_n
+mossy_wall_ne
+mossy_wall_ns
+mossy_wall_ns_above
+mossy_wall_nse
+mossy_wall_nsew
+mossy_wall_post
+nether_brick_fence_inventory
+nether_brick_fence_n
+nether_brick_fence_ne
+nether_brick_fence_ns
+nether_brick_fence_nse
+nether_brick_fence_nsew
+nether_brick_fence_post
+nether_brick_inner_stairs
+nether_brick_outer_stairs
+nether_brick_stairs
+nether_wart_stage0
+nether_wart_stage1
+nether_wart_stage2
+normal_rail_curved
+normal_rail_flat
+normal_rail_raised_ne
+normal_rail_raised_sw
+normal_torch
+normal_torch_wall
+oak_fence_gate_closed
+oak_fence_gate_open
+oak_fence_inventory
+oak_fence_n
+oak_fence_ne
+oak_fence_ns
+oak_fence_nse
+oak_fence_nsew
+oak_fence_post
+oak_inner_stairs
+oak_outer_stairs
+oak_sapling
+oak_stairs
+oak_wall_gate_closed
+oak_wall_gate_open
+orange_pane_n
+orange_pane_ne
+orange_pane_new
+orange_pane_ns
+orange_pane_nse
+orange_pane_nsew
+orange_pane_nsw
+orange_pane_nw
+orange_pane_s
+orange_pane_se
+orange_pane_sew
+orange_pane_sw
+orange_tulip
+orchid
+outer_stairs
+pane_n
+pane_ne
+pane_new
+pane_ns
+pane_nse
+pane_nsew
+pane_nsw
+pane_nw
+pane_s
+pane_se
+pane_sew
+pane_sw
+pink_pane_n
+pink_pane_ne
+pink_pane_new
+pink_pane_ns
+pink_pane_nse
+pink_pane_nsew
+pink_pane_nsw
+pink_pane_nw
+pink_pane_s
+pink_pane_se
+pink_pane_sew
+pink_pane_sw
+pink_tulip
+piston_extended
+piston_extended_normal
+piston_head
+piston_head_normal
+piston_head_short
+piston_head_short_normal
+piston_head_short_sticky
+piston_head_sticky
+poppy
+portal_ew
+portal_ns
+potatoes_stage0
+potatoes_stage1
+potatoes_stage2
+potatoes_stage3
+pressure_plate_down
+pressure_plate_inventory
+pressure_plate_up
+pumpkin_stem_fruit
+pumpkin_stem_growth0
+pumpkin_stem_growth1
+pumpkin_stem_growth2
+pumpkin_stem_growth3
+pumpkin_stem_growth4
+pumpkin_stem_growth5
+pumpkin_stem_growth6
+pumpkin_stem_growth7
+purple_pane_n
+purple_pane_ne
+purple_pane_new
+purple_pane_ns
+purple_pane_nse
+purple_pane_nsew
+purple_pane_nsw
+purple_pane_nw
+purple_pane_s
+purple_pane_se
+purple_pane_sew
+purple_pane_sw
+quartz_inner_stairs
+quartz_outer_stairs
+quartz_stairs
+rail_curved
+rail_flat
+rail_raised_ne
+rail_raised_sw
+red_mushroom
+red_pane_n
+red_pane_ne
+red_pane_new
+red_pane_ns
+red_pane_nse
+red_pane_nsew
+red_pane_nsw
+red_pane_nw
+red_pane_s
+red_pane_se
+red_pane_sew
+red_pane_sw
+red_sandstone_inner_stairs
+red_sandstone_outer_stairs
+red_sandstone_stairs
+red_tulip
+redstone_n
+redstone_ne
+redstone_none
+redstone_nse
+redstone_nsew
+redstone_nsue
+redstone_nue
+redstone_nuse
+redstone_nusue
+redstone_ueuw
+redstone_uew
+redstone_une
+redstone_uns
+redstone_unse
+redstone_unsew
+redstone_unsue
+redstone_unsuew
+redstone_unue
+redstone_unus
+redstone_unuse
+redstone_unusew
+redstone_unusue
+redstone_unusueuw
+redstone_unusuew
+reeds
+repeater_1tick
+repeater_2tick
+repeater_3tick
+repeater_4tick
+repeater_locked_1tick
+repeater_locked_2tick
+repeater_locked_3tick
+repeater_locked_4tick
+repeater_on_1tick
+repeater_on_2tick
+repeater_on_3tick
+repeater_on_4tick
+repeater_on_locked_1tick
+repeater_on_locked_2tick
+repeater_on_locked_3tick
+repeater_on_locked_4tick
+sandstone_inner_stairs
+sandstone_outer_stairs
+sandstone_stairs
+silver_pane_n
+silver_pane_ne
+silver_pane_new
+silver_pane_ns
+silver_pane_nse
+silver_pane_nsew
+silver_pane_nsw
+silver_pane_nw
+silver_pane_s
+silver_pane_se
+silver_pane_sew
+silver_pane_sw
+snow_height10
+snow_height12
+snow_height14
+snow_height2
+snow_height4
+snow_height6
+snow_height8
+spruce_door_bottom
+spruce_door_bottom_rh
+spruce_door_top
+spruce_door_top_rh
+spruce_fence_gate_closed
+spruce_fence_gate_open
+spruce_fence_inventory
+spruce_fence_n
+spruce_fence_ne
+spruce_fence_ns
+spruce_fence_nse
+spruce_fence_nsew
+spruce_fence_post
+spruce_inner_stairs
+spruce_outer_stairs
+spruce_sapling
+spruce_stairs
+spruce_wall_gate_closed
+spruce_wall_gate_open
+stairs
+stem_fruit
+stem_growth0
+stem_growth1
+stem_growth2
+stem_growth3
+stem_growth4
+stem_growth5
+stem_growth6
+stem_growth7
+stone_brick_inner_stairs
+stone_brick_outer_stairs
+stone_brick_stairs
+stone_button
+stone_button_inventory
+stone_button_pressed
+stone_inner_stairs
+stone_outer_stairs
+stone_pressure_plate_down
+stone_pressure_plate_inventory
+stone_pressure_plate_up
+stone_stairs
+tall_grass
+tallgrass
+torch
+torch_wall
+trapdoor_bottom
+trapdoor_open
+trapdoor_top
+tripwire_attached_n
+tripwire_attached_ne
+tripwire_attached_ns
+tripwire_attached_nse
+tripwire_attached_nsew
+tripwire_attached_suspended_n
+tripwire_attached_suspended_ne
+tripwire_attached_suspended_ns
+tripwire_attached_suspended_nse
+tripwire_attached_suspended_nsew
+tripwire_hook
+tripwire_hook_attached
+tripwire_hook_attached_powered
+tripwire_hook_attached_suspended
+tripwire_hook_attached_suspended_powered
+tripwire_hook_powered
+tripwire_n
+tripwire_ne
+tripwire_ns
+tripwire_nse
+tripwire_nsew
+tripwire_suspended_n
+tripwire_suspended_ne
+tripwire_suspended_ns
+tripwire_suspended_nse
+tripwire_suspended_nsew
+unlit_redstone_torch
+unlit_redstone_torch_wall
+upper_slab
+upper_slab_acacia
+upper_slab_birch
+upper_slab_brick
+upper_slab_cobblestone
+upper_slab_dark_oak
+upper_slab_jungle
+upper_slab_nether_brick
+upper_slab_oak
+upper_slab_quartz
+upper_slab_red_sandstone
+upper_slab_sandstone
+upper_slab_spruce
+upper_slab_stone
+upper_slab_stone_brick
+vine_1
+vine_1u
+vine_2
+vine_2_opposite
+vine_2u
+vine_2u_opposite
+vine_3
+vine_3u
+vine_4
+vine_4u
+vine_u
+wall_gate_closed
+wall_gate_open
+wall_inventory
+wall_n
+wall_ne
+wall_ns
+wall_ns_above
+wall_nse
+wall_nsew
+wall_post
+waterlily
+web
+wheat_stage0
+wheat_stage1
+wheat_stage2
+wheat_stage3
+wheat_stage4
+wheat_stage5
+wheat_stage6
+wheat_stage7
+white_pane_n
+white_pane_ne
+white_pane_new
+white_pane_ns
+white_pane_nse
+white_pane_nsew
+white_pane_nsw
+white_pane_nw
+white_pane_s
+white_pane_se
+white_pane_sew
+white_pane_sw
+white_tulip
+wooden_button
+wooden_button_inventory
+wooden_button_pressed
+wooden_door_bottom
+wooden_door_bottom_rh
+wooden_door_top
+wooden_door_top_rh
+wooden_pressure_plate_down
+wooden_pressure_plate_inventory
+wooden_pressure_plate_up
+wooden_trapdoor_bottom
+wooden_trapdoor_open
+wooden_trapdoor_top
+yellow_pane_n
+yellow_pane_ne
+yellow_pane_new
+yellow_pane_ns
+yellow_pane_nse
+yellow_pane_nsew
+yellow_pane_nsw
+yellow_pane_nw
+yellow_pane_s
+yellow_pane_se
+yellow_pane_sew
+yellow_pane_sw
+[parents]
+acacia_bark cube_all
+acacia_log cube_column
+acacia_log_side column_side
+acacia_planks cube_all
+andesite cube_all
+andesite_smooth cube_all
+bedrock cube_all
+bedrock_mirrored cube_mirrored_all
+birch_bark cube_all
+birch_log cube_column
+birch_log_side column_side
+birch_planks cube_all
+black_wool cube_all
+blue_wool cube_all
+bookshelf cube_column
+brick cube_all
+brown_mushroom_block_c cube
+brown_mushroom_block_cap_all cube_all
+brown_mushroom_block_e cube
+brown_mushroom_block_inside_all cube_all
+brown_mushroom_block_n cube
+brown_mushroom_block_ne cube
+brown_mushroom_block_nw cube
+brown_mushroom_block_s cube
+brown_mushroom_block_se cube
+brown_mushroom_block_stem cube_column
+brown_mushroom_block_stem_all cube_all
+brown_mushroom_block_sw cube
+brown_mushroom_block_w cube
+brown_wool cube_all
+clay cube_all
+coal_block cube_all
+coal_ore cube_all
+coarse_dirt cube_all
+cobblestone cube_all
+command_block cube_all
+crafting_table cube
+cube_all cube
+cube_bottom_top cube
+cube_column cube
+cube_mirrored_all cube_mirrored
+cube_top cube
+cyan_wool cube_all
+dark_oak_bark cube_all
+dark_oak_log cube_column
+dark_oak_log_side column_side
+dark_oak_planks cube_all
+diamond_block cube_all
+diamond_ore cube_all
+diorite cube_all
+diorite_smooth cube_all
+dirt cube_all
+dispenser orientable
+dispenser_vertical orientable_vertical
+double_stone cube_column
+double_stone_top cube_all
+dropper orientable
+dropper_vertical orientable_vertical
+emerald_block cube_all
+emerald_ore cube_all
+end_stone cube_all
+furnace orientable
+glowstone cube_all
+gold_block cube_all
+gold_ore cube_all
+granite cube_all
+granite_smooth cube_all
+grass_snowed cube_bottom_top
+gravel cube_all
+gray_wool cube_all
+green_wool cube_all
+hardened_clay cube_all
+hardened_clay_black cube_all
+hardened_clay_blue cube_all
+hardened_clay_brown cube_all
+hardened_clay_cyan cube_all
+hardened_clay_gray cube_all
+hardened_clay_green cube_all
+hardened_clay_light_blue cube_all
+hardened_clay_lime cube_all
+hardened_clay_magenta cube_all
+hardened_clay_orange cube_all
+hardened_clay_pink cube_all
+hardened_clay_purple cube_all
+hardened_clay_red cube_all
+hardened_clay_silver cube_all
+hardened_clay_white cube_all
+hardened_clay_yellow cube_all
+hay cube_column
+hay_side column_side
+iron_block cube_all
+iron_ore cube_all
+jukebox cube_top
+jungle_bark cube_all
+jungle_log cube_column
+jungle_log_side column_side
+jungle_planks cube_all
+lapis_block cube_all
+lapis_ore cube_all
+light_blue_wool cube_all
+lime_wool cube_all
+lit_furnace orientable
+lit_pumpkin orientable
+lit_redstone_lamp cube_all
+lit_redstone_ore cube_all
+magenta_wool cube_all
+melon cube_column
+mossy_cobblestone cube_all
+mycelium cube_bottom_top
+nether_brick cube_all
+netherrack cube_all
+noteblock cube_all
+oak_bark cube_all
+oak_log cube_column
+oak_log_side column_side
+oak_planks cube_all
+obsidian cube_all
+orange_wool cube_all
+orientable cube
+orientable_vertical cube
+packed_ice cube_all
+pink_wool cube_all
+piston_inventory_normal cube_bottom_top
+piston_inventory_sticky cube_bottom_top
+piston_normal piston
+podzol cube_bottom_top
+prismarine_bricks cube_all
+prismarine_dark cube_all
+pumpkin orientable
+purple_wool cube_all
+quartz_chiseled cube_column
+quartz_lines cube_column
+quartz_normal cube_bottom_top
+quartz_ore cube_all
+quartz_top cube_all
+red_mushroom_block_c cube
+red_mushroom_block_cap_all cube_all
+red_mushroom_block_e cube
+red_mushroom_block_inside_all cube_all
+red_mushroom_block_n cube
+red_mushroom_block_ne cube
+red_mushroom_block_nw cube
+red_mushroom_block_s cube
+red_mushroom_block_se cube
+red_mushroom_block_stem cube_column
+red_mushroom_block_stem_all cube_all
+red_mushroom_block_sw cube
+red_mushroom_block_w cube
+red_sand cube_all
+red_sandstone_all cube_all
+red_sandstone_chiseled cube_column
+red_sandstone_normal cube_bottom_top
+red_sandstone_smooth cube_column
+red_wool cube_all
+redstone_block cube_all
+redstone_ore cube_all
+sand cube_all
+sandstone_all cube_all
+sandstone_chiseled cube_column
+sandstone_normal cube_bottom_top
+sandstone_smooth cube_column
+silver_wool cube_all
+snow cube_all
+soul_sand cube_all
+sponge cube_all
+sponge_wet cube_all
+spruce_bark cube_all
+spruce_log cube_column
+spruce_log_side column_side
+spruce_planks cube_all
+sticky_piston piston
+stone cube_all
+stone_mirrored cube_mirrored_all
+stonebrick_chiseled cube_all
+stonebrick_cracked cube_all
+stonebrick_mossy cube_all
+stonebrick_normal cube_all
+tnt cube_bottom_top
+unlit_redstone_lamp cube_all
+white_wool cube_all
+yellow_wool cube_all

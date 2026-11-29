@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "eastillar-16x",
+  "title": "Eastillar 16x",
+  "author": {
+   "name": "ItzDeepSky <3",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2794/515ac5ef022308e1b8ded22ceeb880b26705f47968cef73214b86ff3bebecdf7.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2794/3426ad778759bfd63fa56a5a80643523.jpg",
+  "updated": 1794099798
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2794/3426ad778759bfd63fa56a5a80643523.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2794/3426ad778759bfd63fa56a5a80643523.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2794/3426ad778759bfd63fa56a5a80643523.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2794/2d7db25aedb857385f55dbfff81f9575.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2794/2d7db25aedb857385f55dbfff81f9575.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2794/2d7db25aedb857385f55dbfff81f9575.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2794/fee13ed9129f23ef7d4c1844651b220b.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2794/fee13ed9129f23ef7d4c1844651b220b.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2794/fee13ed9129f23ef7d4c1844651b220b.jpg"
+  }
+ ],
+ "items": [],
+ "size": 35014900,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

@@ -1,0 +1,32 @@
+{
+ "minModVersion": "0.1.0",
+ "latestModVersion": "0.1.0",
+ "message": null,
+ "features": {
+  "presence": true,
+  "recolor": true,
+  "enthusiasts": true,
+  "install": true
+ },
+ "presence": {
+  "heartbeatSeconds": 90,
+  "lookupTtlSeconds": 300,
+  "maxBatch": 200
+ },
+ "limits": {
+  "free": {
+   "packs": 50,
+   "recolors": 5
+  },
+  "member": {
+   "packs": 250,
+   "recolors": 50
+  },
+  "conversions": "unlimited"
+ },
+ "links": {
+  "site": "https://texturepacks.gg",
+  "enthusiasts": "https://texturepacks.gg/enthusiasts",
+  "privacy": "https://texturepacks.gg/privacy"
+ }
+}

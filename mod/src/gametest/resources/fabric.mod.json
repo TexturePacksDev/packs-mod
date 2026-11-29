@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "packs-gametest",
+  "version": "1.0.0",
+  "name": "Packs client gametests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["gg.texturepacks.mod.test.PacksClientGameTest", "gg.texturepacks.mod.test.PacksM2GameTest", "gg.texturepacks.mod.test.PacksM3GameTest", "gg.texturepacks.mod.test.PacksM4GameTest", "gg.texturepacks.mod.test.PacksP1GameTest", "gg.texturepacks.mod.test.PacksP2GameTest", "gg.texturepacks.mod.test.PacksClickGameTest", "gg.texturepacks.mod.test.PacksAllButtonsGameTest"]
+  },
+  "depends": {
+    "packs": "*"
+  }
+}

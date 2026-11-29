@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "cosmic-16x",
+  "title": "Cosmic 16x",
+  "author": {
+   "name": "SirAsia",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2803/86beee96386ad8ef8de6a167c60d958ac5a668b52a85d1f041cb223e36774f1f.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg",
+  "updated": 1794099848
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2803/620aa02545bad458ac977546560ca217.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2803/620aa02545bad458ac977546560ca217.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2803/620aa02545bad458ac977546560ca217.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2803/995d87af1b771e31eb87a555033a77dd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2803/995d87af1b771e31eb87a555033a77dd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2803/995d87af1b771e31eb87a555033a77dd.jpg"
+  }
+ ],
+ "items": [],
+ "size": 36480146,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

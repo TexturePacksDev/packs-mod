@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "bookworm-priv",
+  "title": "bookworm priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2796/6f892917524de8688cd25a91de8855cda0a5c181250cb0f6c5637311e7d75f85.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2796/a864d7ed25b8e6c401c63c021d2ca88f.jpg",
+  "updated": 1794099801
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2796/a864d7ed25b8e6c401c63c021d2ca88f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2796/a864d7ed25b8e6c401c63c021d2ca88f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2796/a864d7ed25b8e6c401c63c021d2ca88f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2796/1eff4dca27f92d7d36a221b0edc0ff5a.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2796/1eff4dca27f92d7d36a221b0edc0ff5a.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2796/1eff4dca27f92d7d36a221b0edc0ff5a.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2796/252b8cb7894ab7552e70286824c6f146.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2796/252b8cb7894ab7552e70286824c6f146.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2796/252b8cb7894ab7552e70286824c6f146.jpg"
+  }
+ ],
+ "items": [],
+ "size": 31004378,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

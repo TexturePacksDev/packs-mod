@@ -1,0 +1,15 @@
+{
+  "packs.apply.applying": "Applying %s...",
+  "packs.title.button": "Packs",
+  "packs.get.enthusiasts_unlock": "Unlock it with your weekly pick",
+  "packs.get.enthusiasts_next_pick": "Your next weekly pick opens in %s",
+  "packs.action.unlock": "Unlock",
+  "packs.time.days": "%s days",
+  "packs.keys.conflict.title": "Packs key not set",
+  "packs.keys.conflict": "%s is used by %s",
+  "packs.pack.more": "More",
+  "packs.pack.less": "Less",
+  "packs.pack.liked": "Liked",
+  "packs.pack.website": "Website",
+  "packs.pack.converted_short": "Converted for %s"
+}

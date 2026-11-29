@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "aphotic-x-amaranth-32x-edit",
+  "title": "Aphotic X Amaranth 32x Edit",
+  "author": {
+   "name": "NITROOZ",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/117/b16f29d6c4fd80cbae7ce3a49aba7e08de74428dcde99f88d82ffb7a3e224dc8.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/117/8f5ed440861b0d7460f251184a09c5e5.jpg",
+  "updated": 1794020375
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/k0u0ygv66aaxobn/AphoticXAmaranth%5B32x%5DEdit.zip\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/1246530215812010074",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/117/8f5ed440861b0d7460f251184a09c5e5.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/117/8f5ed440861b0d7460f251184a09c5e5.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/117/8f5ed440861b0d7460f251184a09c5e5.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/117/b0cc8a237baea691fd40ed2515c10537.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/117/b0cc8a237baea691fd40ed2515c10537.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/117/b0cc8a237baea691fd40ed2515c10537.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/117/6da74ea1305ac4cea93aa4ef55a71145.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/117/6da74ea1305ac4cea93aa4ef55a71145.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/117/6da74ea1305ac4cea93aa4ef55a71145.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/aphotic-x-amaranth-32x-edit/diamond_chestplate.png"
+ ],
+ "size": 18971357,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "pokemon-grey",
+  "title": "Pokemon Grey",
+  "author": {
+   "name": "dhir",
+   "username": null
+  },
+  "res": 64,
+  "fmt": 75,
+  "ver": "1.21.11",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/364/5ab2c34c748edf03b6c4eebfb1b42000aba1e49779a684f066627798bdf256a7.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/364/32c282884ebd0cc092625217fd575a26.jpg",
+  "updated": 1794104608
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://cdn.discordapp.com/attachments/958419335913816134/1510283478120403054/PokemonGrey.zip?ex=6a218698&is=6a203518&hm=2e99a1732365a6b013b8018854f1c4f9d65b3cb59a298d1c08ce935b0e95fd8d&\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1510283478573514773",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/364/32c282884ebd0cc092625217fd575a26.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/364/32c282884ebd0cc092625217fd575a26.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/364/32c282884ebd0cc092625217fd575a26.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/364/eb94d38c3b665f965e20b26657306027.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/364/eb94d38c3b665f965e20b26657306027.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/364/eb94d38c3b665f965e20b26657306027.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/364/790d5a00482e7bf9814cd30236a1c392.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/364/790d5a00482e7bf9814cd30236a1c392.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/364/790d5a00482e7bf9814cd30236a1c392.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/pokemon-grey/diamond_chestplate.png"
+ ],
+ "size": 5096188,
+ "authors": [],
+ "versions": {
+  "native": 75,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

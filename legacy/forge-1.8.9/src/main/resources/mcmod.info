@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "packs",
+    "name": "Packs",
+    "description": "The texturepacks.gg catalog in game: find a pack, click Get, play with it. Not an official Minecraft product.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://texturepacks.gg",
+    "authorList": ["texturepacks.gg"],
+    "credits": "",
+    "logoFile": "assets/packs/icon.png",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

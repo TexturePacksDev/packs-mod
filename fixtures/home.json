@@ -1,0 +1,977 @@
+{
+ "sections": [
+  {
+   "id": "trending",
+   "title": "Trending",
+   "items": [
+    {
+     "slug": "flxme-50k",
+     "title": "Flxme 50k",
+     "author": {
+      "name": "Flxme",
+      "username": "flxme"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "classic",
+      "bedwars",
+      "hypixel",
+      "pvp"
+     ],
+     "downloads": 5,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2747/e11b8cbbe1ccc589856a88b319de41aa423ea79e09041afcef9488ba786dca1b.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+     "updated": 1794020328
+    },
+    {
+     "slug": "banjee-30k",
+     "title": "Banjee 30k",
+     "author": {
+      "name": "Banjee",
+      "username": "banjeerl"
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "milestone",
+      "pvp",
+      "bedwars",
+      "hypixel"
+     ],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2774/d379ab6dee9e0ee20978ade450862e4cd2792536590e179608c967842073adf9.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+     "updated": 1794096719
+    },
+    {
+     "slug": "dewier-s-50-000-subscriber-pack-release-pugs-queue",
+     "title": "Dewier [50k]",
+     "author": {
+      "name": "andwi",
+      "username": "andwi"
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/524/1f6c3a69401f23ed169193de76e5444c2bc6fefa41883cc965edfc0645699d70.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/524/d0116fe656639e10be79bac8f4f655bc.jpg",
+     "updated": 1794097011
+    },
+    {
+     "slug": "satan",
+     "title": "Satan",
+     "author": {
+      "name": "beckyy",
+      "username": null
+     },
+     "res": 256,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2728/3d75ac3d1a99e362c2aac21921a157aa.jpg",
+     "updated": 1794088109
+    },
+    {
+     "slug": "ketsueki",
+     "title": "Ketsueki",
+     "author": {
+      "name": "Yukki",
+      "username": "yukki"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2504/41dd57009d196b8b240a8b49084bbdbb553bb75864120e05832eb0a5ccce9dac.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg",
+     "updated": 1794105388
+    },
+    {
+     "slug": "stimpy-war-eum3",
+     "title": "Stimpy WAR Eum3",
+     "author": {
+      "name": "iAlxz",
+      "username": "ialxz"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2358/30afdca8a89d50e37e1609e3dc9525b7.jpg",
+     "updated": 1794088110
+    },
+    {
+     "slug": "golde-v2-16x-pack-release-java-mcpe",
+     "title": "Golde V2",
+     "author": {
+      "name": "Chr7st",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1920/09bf4d7db9e53c1d2700a09ec051ff0a96b78f46ac441465ef9d9fa1991ee0db.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg",
+     "updated": 1794020333
+    },
+    {
+     "slug": "cerulean-2",
+     "title": "Cerulean",
+     "author": {
+      "name": "Aerick",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1505/baf3dfa8ef1dc2fbe945a251beccb4b99c984020f264dce502003784596d0380.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg",
+     "updated": 1794096683
+    },
+    {
+     "slug": "qubic-16x-qbedwars-10k-pack-2-versions",
+     "title": "Qubic 16x",
+     "author": {
+      "name": "olnx",
+      "username": "olnx"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "pvp",
+      "hypixel",
+      "classic"
+     ],
+     "downloads": 1,
+     "likes": 1,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1303/f4b95f6bcc618611aeb9245a78f91a30c5f9bd82688e7a7782d4f6374204cd3e.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1303/fc4906e51a790fa8d4bd416c785b5661.jpg",
+     "updated": 1794104452
+    },
+    {
+     "slug": "dewier-140k",
+     "title": "Dewier 140k",
+     "author": {
+      "name": "ausm",
+      "username": "ausm"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/378/5a00320252e7bb96f50729bed36aa932af0093c7e61588f19537fcc1cd5a8cc4.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg",
+     "updated": 1794096971
+    },
+    {
+     "slug": "absolute-16x",
+     "title": "Absolute 16x",
+     "author": {
+      "name": "Skeptal",
+      "username": "skeptal"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/146/ec91012e38c1855de4c07369103ab78dd8315c8e91b15e52e4002460ae4a6d3d.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/146/094418a261405ea7a120f5bc942c5965.jpg",
+     "updated": 1794020387
+    },
+    {
+     "slug": "adira-16x",
+     "title": "Adira 16x",
+     "author": {
+      "name": "GravelSheep",
+      "username": "gravelsheep"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "pvp",
+      "bedwars"
+     ],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2391/4f8d6b0adb6d909ec86c323c782722e3.jpg",
+     "updated": 1794020465
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "title": "New",
+   "items": [
+    {
+     "slug": "dewier-190k",
+     "title": "Dewier 190k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2819/e3d77b54bef926abefe984a4357f2091572ee267756c3a5e683719ee204492f2.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2819/1d4585f93aee4a655834c7d5ffa97e63.jpg",
+     "updated": 1794099879
+    },
+    {
+     "slug": "dewier-20k",
+     "title": "Dewier 20k",
+     "author": {
+      "name": "ausm",
+      "username": "ausm"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2818/0bf9cdaf7dac8ad9a7db94e2916593306a71159ee1550306dc529bc3560bbf3d.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2818/69387ef64fc91f9a927d7e72b4b06070.jpg",
+     "updated": 1794097156
+    },
+    {
+     "slug": "dewier-60k",
+     "title": "Dewier 60k",
+     "author": {
+      "name": "ausm",
+      "username": "ausm"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2817/4f157e77fe115cd974f5bb26b6319157043c8ef8bb6b12a1c235c7898a48b44b.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2817/aee43aa230200cb8e880c6e06706e7d2.jpg",
+     "updated": 1794097144
+    },
+    {
+     "slug": "dewier-170k",
+     "title": "Dewier 170k",
+     "author": {
+      "name": "ausm",
+      "username": "ausm"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2816/361f011a8ce889277415839290a360bac6868b2116bb3b6e4faf8555275e32db.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2816/a5678acf4f448c46261cb9e278d85d5c.jpg",
+     "updated": 1794097133
+    },
+    {
+     "slug": "dewier-80k",
+     "title": "Dewier 80k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2815/3f7822597176fdf1277abf635450163df328993ec3b4377a5839e9f11d0947f9.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2815/c257901dbab80a5d0a4d054859dfaa82.jpg",
+     "updated": 1794097121
+    },
+    {
+     "slug": "dewier-100k",
+     "title": "Dewier 100k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2814/a31fb5741bbfbe7a19a243839cff08bc9aed88b4213234722499ae0175acb624.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2814/3a856597d28a310372c7481e6fa09e06.jpg",
+     "updated": 1794097109
+    },
+    {
+     "slug": "dewier-150k",
+     "title": "Dewier 150k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2813/8f05585afd23491c5043a7e9d8381c6e6ed8c012f48b2f5c49d290d9a3447985.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2813/d78904da2d3d75870a3db57755e2978e.jpg",
+     "updated": 1794097097
+    },
+    {
+     "slug": "dewier-160k",
+     "title": "Dewier 160k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2812/765bf9f46714873a38c571b41e5d4fff1ed9dd28bce503916e5e1ac02357b367.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2812/7f64411585d293a52e98496d1a247000.jpg",
+     "updated": 1794097086
+    },
+    {
+     "slug": "dewier-180k",
+     "title": "Dewier 180k",
+     "author": {
+      "name": "dewier",
+      "username": "dewier"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "bedwars",
+      "hypixel",
+      "pvp",
+      "milestone",
+      "dewier"
+     ],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2811/b1a9a961097d087c13bbf93f24cd2457141a476305b9dcce230e59a17514025e.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2811/3e20500c9fa1444ca7fd277bdb56a220.jpg",
+     "updated": 1794097074
+    },
+    {
+     "slug": "ryan-s-green-default-7ps7",
+     "title": "Ryan's Green Default",
+     "author": {
+      "name": "Ryan",
+      "username": "paintmanbrush"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2810/95746fe636321211f968af12b3c2a2ff040aef66259c1e62545c306d4908ab08.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2810/490a452109ea4770cfd97b2408dc0b91.jpg",
+     "updated": 1794099883
+    },
+    {
+     "slug": "big-w-32x",
+     "title": "BIG W 32x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2808/62c8da7ec55dcb76b76a163f3e844962dc0870149b55b572370859c9ab41dd73.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+     "updated": 1794099874
+    },
+    {
+     "slug": "aquatica-32x",
+     "title": "Aquatica 32x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2807/4ec758691e2b8cc4606c9933eb474a2dc61fdf2e3f5ed214c1efdc19a7ee30c2.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg",
+     "updated": 1794099871
+    }
+   ]
+  },
+  {
+   "id": "popular",
+   "title": "Popular",
+   "items": [
+    {
+     "slug": "flxme-50k",
+     "title": "Flxme 50k",
+     "author": {
+      "name": "Flxme",
+      "username": "flxme"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "classic",
+      "bedwars",
+      "hypixel",
+      "pvp"
+     ],
+     "downloads": 5,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2747/e11b8cbbe1ccc589856a88b319de41aa423ea79e09041afcef9488ba786dca1b.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2747/87d3d0a94a5a59db9d7f272e45ccf00f.jpg",
+     "updated": 1794020328
+    },
+    {
+     "slug": "banjee-30k",
+     "title": "Banjee 30k",
+     "author": {
+      "name": "Banjee",
+      "username": "banjeerl"
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "milestone",
+      "pvp",
+      "bedwars",
+      "hypixel"
+     ],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2774/d379ab6dee9e0ee20978ade450862e4cd2792536590e179608c967842073adf9.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+     "updated": 1794096719
+    },
+    {
+     "slug": "golde-v2-16x-pack-release-java-mcpe",
+     "title": "Golde V2",
+     "author": {
+      "name": "Chr7st",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1920/09bf4d7db9e53c1d2700a09ec051ff0a96b78f46ac441465ef9d9fa1991ee0db.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1920/4c14d50f5b6cac2282f75728293665a6.jpg",
+     "updated": 1794020333
+    },
+    {
+     "slug": "cerulean-2",
+     "title": "Cerulean",
+     "author": {
+      "name": "Aerick",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1505/baf3dfa8ef1dc2fbe945a251beccb4b99c984020f264dce502003784596d0380.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg",
+     "updated": 1794096683
+    },
+    {
+     "slug": "dewier-s-50-000-subscriber-pack-release-pugs-queue",
+     "title": "Dewier [50k]",
+     "author": {
+      "name": "andwi",
+      "username": "andwi"
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 2,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/524/1f6c3a69401f23ed169193de76e5444c2bc6fefa41883cc965edfc0645699d70.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/524/d0116fe656639e10be79bac8f4f655bc.jpg",
+     "updated": 1794097011
+    },
+    {
+     "slug": "satan",
+     "title": "Satan",
+     "author": {
+      "name": "beckyy",
+      "username": null
+     },
+     "res": 256,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2728/3d75ac3d1a99e362c2aac21921a157aa.jpg",
+     "updated": 1794088109
+    },
+    {
+     "slug": "ketsueki",
+     "title": "Ketsueki",
+     "author": {
+      "name": "Yukki",
+      "username": "yukki"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2504/41dd57009d196b8b240a8b49084bbdbb553bb75864120e05832eb0a5ccce9dac.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2504/77c2a6fd0fabadf4229861b6c28b9813.jpg",
+     "updated": 1794105388
+    },
+    {
+     "slug": "adira-16x",
+     "title": "Adira 16x",
+     "author": {
+      "name": "GravelSheep",
+      "username": "gravelsheep"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [
+      "pvp",
+      "bedwars"
+     ],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2391/4f8d6b0adb6d909ec86c323c782722e3.jpg",
+     "updated": 1794020465
+    },
+    {
+     "slug": "stimpy-war-eum3",
+     "title": "Stimpy WAR Eum3",
+     "author": {
+      "name": "iAlxz",
+      "username": "ialxz"
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2358/30afdca8a89d50e37e1609e3dc9525b7.jpg",
+     "updated": 1794088110
+    },
+    {
+     "slug": "bmid9ori-f16x",
+     "title": "Midori 16x",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2106/bd169cd3c4417cf33f3ac86c5b3c19cd1b124a4a0d94ba79e4262bd43d490d1d.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2106/fea0279ad09a8f1b50a2176964642d48.jpg",
+     "updated": 1794020453
+    },
+    {
+     "slug": "emerald",
+     "title": "Emerald",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2105/2194d255dd1b7e767856ffa035eb1e23f93404c01af08f8844b4095df064a422.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2105/656ba577b1065141e1e01a61f5a12c7f.jpg",
+     "updated": 1794020454
+    },
+    {
+     "slug": "clicky-keyboard-mouse-asmr-sounds-hypixel-bedwars",
+     "title": "Inferno 16x",
+     "author": {
+      "name": "ryzen",
+      "username": "ryzen"
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 1,
+     "likes": 0,
+     "enthusiast": false,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1859/83f0871e155792e69ccff887452a0bba1ebcdf3de07de2190e19ac4aa77ff60e.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1859/ea2f1e950fa645160dfc2ef2f7ee7998.jpg",
+     "updated": 1794104613
+    }
+   ]
+  },
+  {
+   "id": "enthusiasts",
+   "title": "Pack Enthusiasts",
+   "items": [
+    {
+     "slug": "big-w-32x",
+     "title": "BIG W 32x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2808/62c8da7ec55dcb76b76a163f3e844962dc0870149b55b572370859c9ab41dd73.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2808/37d5ac386389265a2e0872b0fe9ca276.jpg",
+     "updated": 1794099874
+    },
+    {
+     "slug": "aquatica-32x",
+     "title": "Aquatica 32x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2807/4ec758691e2b8cc4606c9933eb474a2dc61fdf2e3f5ed214c1efdc19a7ee30c2.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2807/7ccab04d02db71ad8e6eb937d5da8af8.jpg",
+     "updated": 1794099871
+    },
+    {
+     "slug": "blossom-16x-v2",
+     "title": "Blossom 16x v2",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2806/804add87a838e8a416640c29b6ef65fe673b74974330ae2ede72563497879e87.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2806/92438e454916cb294bc06ebcd621aa29.jpg",
+     "updated": 1794099861
+    },
+    {
+     "slug": "black-hole-sky-overlay",
+     "title": "Black Hole Sky Overlay",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2805/8144695826f251918e55da3b2c0938af.jpg",
+     "updated": 1794099856
+    },
+    {
+     "slug": "limitfault-32x",
+     "title": "Limitfault 32x",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2804/46ef6b78be3f86dd45a40d0cb34bc0b1ab802f2ef54c98c881ff30bedba4c814.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2804/0d1345a5ef6bc0949dc1ddbfaea4387f.jpg",
+     "updated": 1794099853
+    },
+    {
+     "slug": "cosmic-16x",
+     "title": "Cosmic 16x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2803/86beee96386ad8ef8de6a167c60d958ac5a668b52a85d1f041cb223e36774f1f.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2803/7fd4ff0143b10677e6105ae38af20d46.jpg",
+     "updated": 1794099848
+    },
+    {
+     "slug": "blossom-16x",
+     "title": "Blossom 16x",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": null,
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2802/0bc909adf2362001930fc1d833493bb5.jpg",
+     "updated": 1794099834
+    },
+    {
+     "slug": "sky-32x",
+     "title": "Sky 32x",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 32,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2801/c4ab9efad640278ecd28359e0d5a4ec49ef8726db49d62a23f0604f99ec200ae.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2801/36c0bd19ccf8d079f8d32a4ba8d30370.jpg",
+     "updated": 1794099829
+    },
+    {
+     "slug": "cp-16x",
+     "title": "CP 16x",
+     "author": {
+      "name": "SirAsia",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2800/b2e0ced757ed21da550a41283acd1a097b8e4baef985af4a82a33775bcc2c312.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2800/f617d81f1ad0eafbc0bbfb471caf5960.jpg",
+     "updated": 1794099820
+    },
+    {
+     "slug": "settings-private-revamp-deepsky",
+     "title": "Settings Private Revamp (Deepsky)",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2799/d6af81e25eeb41d659c9dffc60ebc686a9c08a67713704f32adb238fb7d1a30b.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2799/f167e5c3125f3f99d6c4b78804a70a12.jpg",
+     "updated": 1794099817
+    },
+    {
+     "slug": "lenny-priv",
+     "title": "lenny priv",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 16,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2798/844090e3079600e01f02250e3ffccf8d45b45ba9444fe595305a7e07c9bbe3ba.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2798/89b934a263ef685465c8f10702d5f8fb.jpg",
+     "updated": 1794099823
+    },
+    {
+     "slug": "muse-16x",
+     "title": "Muse 16x",
+     "author": {
+      "name": "",
+      "username": null
+     },
+     "res": 64,
+     "fmt": 1,
+     "ver": "1.8.9",
+     "tags": [],
+     "downloads": 0,
+     "likes": 0,
+     "enthusiast": true,
+     "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2797/aafe58adfa3a9c891d232dae454c580bd82a759d6f543d314c89ca99ef7497ae.png",
+     "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2797/cc9c40223458189cbb0ae37121c7d9ca.jpg",
+     "updated": 1794099809
+    }
+   ]
+  }
+ ]
+}

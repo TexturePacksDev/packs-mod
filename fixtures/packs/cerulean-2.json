@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "cerulean-2",
+  "title": "Cerulean",
+  "author": {
+   "name": "Aerick",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 2,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/1505/baf3dfa8ef1dc2fbe945a251beccb4b99c984020f264dce502003784596d0380.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg",
+  "updated": 1794096683
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/pu3yuki7ltl5ikm/!++%23%C2%A7bCerulean.zip\nMessage: https://discord.com/channels/906763183228866601/958419335913816134/1223911539954683966",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1505/1be2b454eac0b19a29df95e5863ff27d.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1505/6b7ec3684984559a2f9644f202532005.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1505/6b7ec3684984559a2f9644f202532005.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1505/6b7ec3684984559a2f9644f202532005.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/1505/fade373fae4d3f6e1978aac83bb74167.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/1505/fade373fae4d3f6e1978aac83bb74167.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/1505/fade373fae4d3f6e1978aac83bb74167.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/cerulean-2/diamond_chestplate.png"
+ ],
+ "size": 13219486,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

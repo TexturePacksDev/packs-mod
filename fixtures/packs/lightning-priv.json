@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "lightning-priv",
+  "title": "lightning priv",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2787/a60bd9255b14340d12df38aa9f2d8628785ee960ffae13b832183dbcc5a1db50.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2787/aa113efd07172b17504426ac152a7c4f.jpg",
+  "updated": 1794099791
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2787/aa113efd07172b17504426ac152a7c4f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2787/aa113efd07172b17504426ac152a7c4f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2787/aa113efd07172b17504426ac152a7c4f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2787/af339fde33f02b286879c89987fa972a.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2787/af339fde33f02b286879c89987fa972a.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2787/af339fde33f02b286879c89987fa972a.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2787/f4f6ed2bb0fcdd41687035adcff5cfeb.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2787/f4f6ed2bb0fcdd41687035adcff5cfeb.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2787/f4f6ed2bb0fcdd41687035adcff5cfeb.jpg"
+  }
+ ],
+ "items": [],
+ "size": 38190467,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

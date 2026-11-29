@@ -1,0 +1,89 @@
+{
+ "card": {
+  "slug": "benis-16x",
+  "title": "Benis 16x MASH",
+  "author": {
+   "name": "DRags",
+   "username": "__drags"
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "hypixel",
+   "bedwars",
+   "pvp",
+   "milestone",
+   "mashup"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2779/c79c2ae4e2b5f11dc833a55e619042eacafb694a9145d05e36fec98f58d80dde.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2779/04e84ce12e55407ca4741d56b5152a33.jpg",
+  "updated": 1794099787
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2779/04e84ce12e55407ca4741d56b5152a33.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2779/04e84ce12e55407ca4741d56b5152a33.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2779/04e84ce12e55407ca4741d56b5152a33.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2779/ae9c99a80904fd58ae4777671d08570e.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2779/ae9c99a80904fd58ae4777671d08570e.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2779/ae9c99a80904fd58ae4777671d08570e.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2779/9d92476b0fb5097529c7abe3128abaaa.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2779/9d92476b0fb5097529c7abe3128abaaa.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2779/9d92476b0fb5097529c7abe3128abaaa.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_chestplate.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/arrow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_shovel.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/benis-16x/diamond_helmet.png"
+ ],
+ "size": 6919230,
+ "authors": [
+  {
+   "username": "__drags",
+   "name": "DRags",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/__drags.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

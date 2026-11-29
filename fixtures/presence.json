@@ -1,0 +1,27 @@
+{
+  "ttl": 300,
+  "users": {
+    "0a1d6a52-6a9b-4c43-9a1e-1c9b2d7e8f11": {
+      "t": "enthusiast",
+      "c": "gold",
+      "pack": {
+        "slug": "dewier-140k",
+        "title": "Dewier 140k",
+        "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/378/5a00320252e7bb96f50729bed36aa932af0093c7e61588f19537fcc1cd5a8cc4.png"
+      }
+    },
+    "0b1d6a52-6a9b-4c43-9a1e-1c9b2d7e8f12": {
+      "t": "member",
+      "c": null,
+      "pack": {
+        "slug": "flxme-50k",
+        "title": "Flxme 50k",
+        "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2747/e11b8cbbe1ccc589856a88b319de41aa423ea79e09041afcef9488ba786dca1b.png"
+      }
+    },
+    "0c1d6a52-6a9b-4c43-9a1e-1c9b2d7e8f13": {
+      "t": "member",
+      "c": null
+    }
+  }
+}

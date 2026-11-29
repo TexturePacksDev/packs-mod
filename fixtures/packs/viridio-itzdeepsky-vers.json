@@ -1,0 +1,68 @@
+{
+ "card": {
+  "slug": "viridio-itzdeepsky-vers",
+  "title": "Viridio [ItzDeepSky vers]",
+  "author": {
+   "name": "ItzDeepSky'",
+   "username": null
+  },
+  "res": 64,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2792/a23ef934b297ba3cffe40f400645c41ebc9ecb57ad90ce32a4e552c374cbe468.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2792/80d73e588f87fde892d5f658313e44ed.jpg",
+  "updated": 1794099796
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2792/80d73e588f87fde892d5f658313e44ed.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2792/80d73e588f87fde892d5f658313e44ed.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2792/80d73e588f87fde892d5f658313e44ed.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2792/5146e144d4a0f5bfe697dd3e0a81424a.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2792/5146e144d4a0f5bfe697dd3e0a81424a.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2792/5146e144d4a0f5bfe697dd3e0a81424a.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2792/91c306fbf7afdbb67b7846809316e2da.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2792/91c306fbf7afdbb67b7846809316e2da.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2792/91c306fbf7afdbb67b7846809316e2da.jpg"
+  }
+ ],
+ "items": [],
+ "size": 33625469,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

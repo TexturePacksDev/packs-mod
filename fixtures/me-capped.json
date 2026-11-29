@@ -1,0 +1,35 @@
+{
+ "user": {
+  "username": "steve",
+  "displayName": "Steve",
+  "badges": [],
+  "profileColor": null,
+  "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/flxme.png"
+ },
+ "minecraft": {
+  "uuid": "$UUID",
+  "name": "$NAME"
+ },
+ "membership": {
+  "active": false,
+  "until": null
+ },
+ "limits": {
+  "resetsAt": "$RESETS_AT",
+  "packs": {
+   "used": 50,
+   "limit": 50
+  },
+  "recolors": {
+   "used": 5,
+   "limit": 5
+  },
+  "conversions": {
+   "unlimited": true
+  }
+ },
+ "presence": {
+  "visible": true,
+  "sharePack": true
+ }
+}

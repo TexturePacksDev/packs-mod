@@ -1,0 +1,87 @@
+{
+ "card": {
+  "slug": "limitfault-32x",
+  "title": "Limitfault 32x",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2804/46ef6b78be3f86dd45a40d0cb34bc0b1ab802f2ef54c98c881ff30bedba4c814.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2804/0d1345a5ef6bc0949dc1ddbfaea4387f.jpg",
+  "updated": 1794099853
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2804/0d1345a5ef6bc0949dc1ddbfaea4387f.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2804/0d1345a5ef6bc0949dc1ddbfaea4387f.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2804/0d1345a5ef6bc0949dc1ddbfaea4387f.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2804/8e11384756d3876ca3a457e3217629b5.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2804/8e11384756d3876ca3a457e3217629b5.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2804/8e11384756d3876ca3a457e3217629b5.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2804/c1f76fb5f259bc3e17350c08acc4fd4c.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2804/c1f76fb5f259bc3e17350c08acc4fd4c.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2804/c1f76fb5f259bc3e17350c08acc4fd4c.jpg"
+  }
+ ],
+ "items": [],
+ "size": 29666281,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "word-private",
+   "title": "Word [PRIVATE]",
+   "author": {
+    "name": "",
+    "username": null
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": true,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2793/588e05b3c1a31c3e679282f45616fc01080d5a2391316ccf4942d8b1b70be78c.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2793/6f5f089e8f7ed9967b12c626930f10fb.jpg",
+   "updated": 1794099797
+  }
+ ]
+}

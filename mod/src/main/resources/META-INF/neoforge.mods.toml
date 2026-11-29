@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/TexturePacksDev/packs-mod/issues"
+
+[[mods]]
+modId = "packs"
+version = "${version}"
+displayName = "Packs"
+description = '''Browse texturepacks.gg in game and apply resource packs made for your version. Not an official Minecraft product.'''
+${logoKey} = "assets/packs/icon.png"
+authors = "texturepacks.gg"
+displayURL = "https://texturepacks.gg"
+
+[[mixins]]
+config = "packs.mixins.json"
+
+[[dependencies.packs]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.packs]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "CLIENT"

@@ -1,0 +1,77 @@
+{
+ "card": {
+  "slug": "bgreen-and-orange-7sky-overlay-fbear",
+  "title": "Green And Orange Sky Overlay BEAR",
+  "author": {
+   "name": "BearyyWins.",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/229/d57a917af5973c16fb5e42219e04cfab6e4e03174136234df79b531450dfd497.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/229/e66e301d23965c0921d590589021cab9.jpg",
+  "updated": 1794104542
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://cdn.discordapp.com/attachments/907400727654203462/1035699151037542400/bGreenAndOrange7SkyOverlayfBEAR.zip?ex=6a220c7f&is=6a20baff&hm=63931741619fc42440bcc719f2c7213ed78d1eb53768a1ff9adc5ccf1dc60d5f&\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/1035699151377285210",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/229/e66e301d23965c0921d590589021cab9.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/229/e66e301d23965c0921d590589021cab9.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/229/e66e301d23965c0921d590589021cab9.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/229/f1962a6c2008faf4aa096bfb15de4629.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/229/f1962a6c2008faf4aa096bfb15de4629.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/229/f1962a6c2008faf4aa096bfb15de4629.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/229/f629c392f9b41151bd107f1aaca213ba.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/229/f629c392f9b41151bd107f1aaca213ba.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/229/f629c392f9b41151bd107f1aaca213ba.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/crossbow_standby.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/bgreen-and-orange-7sky-overlay-fbear/ender_pearl.png"
+ ],
+ "size": 37297719,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

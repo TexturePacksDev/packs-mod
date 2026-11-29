@@ -1,0 +1,88 @@
+{
+ "card": {
+  "slug": "banjee-30k",
+  "title": "Banjee 30k",
+  "author": {
+   "name": "Banjee",
+   "username": "banjeerl"
+  },
+  "res": 64,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [
+   "milestone",
+   "pvp",
+   "bedwars",
+   "hypixel"
+  ],
+  "downloads": 2,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2774/d379ab6dee9e0ee20978ade450862e4cd2792536590e179608c967842073adf9.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+  "updated": 1794096719
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2774/e6fbdd60eb54b95f5bd557e036d97535.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2774/43de2c2b475b98dc349bf215fa7dc1fd.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2774/43de2c2b475b98dc349bf215fa7dc1fd.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2774/43de2c2b475b98dc349bf215fa7dc1fd.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2774/1ab4f81b44b1021895319679c261d522.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2774/1ab4f81b44b1021895319679c261d522.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2774/1ab4f81b44b1021895319679c261d522.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/banjee-30k/diamond_chestplate.png"
+ ],
+ "size": 45082834,
+ "authors": [
+  {
+   "username": "banjeerl",
+   "name": "Banjee",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/banjeerl.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": []
+}

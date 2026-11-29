@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "gg.texturepacks.mod.mixin",
+  "plugin": "gg.texturepacks.mod.safety.PacksMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LoadingOverlayMixin",
+    "NameTagMixin",
+    "PackRepositoryMixin",
+    "TabListMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

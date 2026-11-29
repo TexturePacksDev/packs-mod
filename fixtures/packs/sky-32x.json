@@ -1,0 +1,87 @@
+{
+ "card": {
+  "slug": "sky-32x",
+  "title": "Sky 32x",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2801/c4ab9efad640278ecd28359e0d5a4ec49ef8726db49d62a23f0604f99ec200ae.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2801/36c0bd19ccf8d079f8d32a4ba8d30370.jpg",
+  "updated": 1794099829
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2801/36c0bd19ccf8d079f8d32a4ba8d30370.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2801/36c0bd19ccf8d079f8d32a4ba8d30370.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2801/36c0bd19ccf8d079f8d32a4ba8d30370.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2801/97371a95dd1ff96a7374d860565f97df.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2801/97371a95dd1ff96a7374d860565f97df.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2801/97371a95dd1ff96a7374d860565f97df.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2801/b5e2eb3beff83dfed720eabadebd8df6.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2801/b5e2eb3beff83dfed720eabadebd8df6.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2801/b5e2eb3beff83dfed720eabadebd8df6.jpg"
+  }
+ ],
+ "items": [],
+ "size": 10899681,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "word-private",
+   "title": "Word [PRIVATE]",
+   "author": {
+    "name": "",
+    "username": null
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": true,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2793/588e05b3c1a31c3e679282f45616fc01080d5a2391316ccf4942d8b1b70be78c.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2793/6f5f089e8f7ed9967b12c626930f10fb.jpg",
+   "updated": 1794099797
+  }
+ ]
+}

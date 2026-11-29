@@ -1,0 +1,102 @@
+{
+ "card": {
+  "slug": "st-patrick-20x",
+  "title": "St Patrick 20x",
+  "author": {
+   "name": "Yuruze",
+   "username": "yuruze"
+  },
+  "res": 32,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 1,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/173/4c031d83d2b3ab3a2759ada1758f8e92198939fc6ab04b4af9fb7d6dc74c8eea.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/173/e6fad63d55478e7b1fa2d9336ac52b6d.jpg",
+  "updated": 1794104508
+ },
+ "description": "Imported automatically from Discord harvest.\n\nSource link: https://www.mediafire.com/file/c0ayy6upmx851zn/\nMessage: https://discord.com/channels/906763183228866601/907400727654203462/1102477735739273308",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/173/e6fad63d55478e7b1fa2d9336ac52b6d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/173/e6fad63d55478e7b1fa2d9336ac52b6d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/173/e6fad63d55478e7b1fa2d9336ac52b6d.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/173/237a27670e43f0723f7f95269544d603.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/173/237a27670e43f0723f7f95269544d603.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/173/237a27670e43f0723f7f95269544d603.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/173/033b0d855c61391032febe33099950f7.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/173/033b0d855c61391032febe33099950f7.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/173/033b0d855c61391032febe33099950f7.jpg"
+  }
+ ],
+ "items": [
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/diamond_sword.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/diamond_pickaxe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/diamond_axe.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/fishing_rod.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/bow.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/golden_apple.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/ender_pearl.png",
+  "https://api.texturepacks.gg/mod/v1/img/32/fixtures/items/st-patrick-20x/diamond_chestplate.png"
+ ],
+ "size": 10599826,
+ "authors": [
+  {
+   "username": "yuruze",
+   "name": "Yuruze",
+   "head": "https://api.texturepacks.gg/mod/v1/img/8/fixtures/heads/yuruze.png"
+  }
+ ],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "ryan-s-green-default-7ps7",
+   "title": "Ryan's Green Default",
+   "author": {
+    "name": "Ryan",
+    "username": "paintmanbrush"
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 0,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2810/95746fe636321211f968af12b3c2a2ff040aef66259c1e62545c306d4908ab08.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2810/490a452109ea4770cfd97b2408dc0b91.jpg",
+   "updated": 1794099883
+  }
+ ]
+}

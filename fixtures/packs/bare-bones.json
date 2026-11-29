@@ -1,0 +1,47 @@
+{
+ "card": {
+  "slug": "bare-bones",
+  "title": "Bare Bones",
+  "author": {
+   "name": "Robotpants",
+   "username": "robotpants"
+  },
+  "res": 16,
+  "fmt": 34,
+  "ver": "1.21.1",
+  "tags": [
+   "simple"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": false,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/fixtures/icons/bare-bones.png",
+  "thumb": null,
+  "sha256": "698dad3fa24f2d96cf2edf5fbe6ce782adf4180c4d113e79dd0fc75f70617ad3",
+  "updated": 1794020328
+ },
+ "description": "Local test fixture (not on texturepacks.gg): a native modern pack for apply tests. Formats 34 to 75.",
+ "screenshots": [],
+ "items": [],
+ "size": 5488875,
+ "authors": [
+  {
+   "username": "robotpants",
+   "name": "Robotpants",
+   "head": null
+  }
+ ],
+ "versions": {
+  "native": 34,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": []
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": true
+ },
+ "related": []
+}

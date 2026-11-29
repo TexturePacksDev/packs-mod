@@ -1,0 +1,87 @@
+{
+ "card": {
+  "slug": "itzdeepblack",
+  "title": "ItzDeepBlack",
+  "author": {
+   "name": "",
+   "username": null
+  },
+  "res": 16,
+  "fmt": 1,
+  "ver": "1.8.9",
+  "tags": [],
+  "downloads": 0,
+  "likes": 0,
+  "enthusiast": true,
+  "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/2788/fbcae56825571bb912dbd01ba50472a91c9fabc0dfae8bcc052c9f9ba57a737c.png",
+  "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/2788/cfebffc5891187bb98fe932fae406fae.jpg",
+  "updated": 1794099792
+ },
+ "description": "",
+ "screenshots": [
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2788/cfebffc5891187bb98fe932fae406fae.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2788/cfebffc5891187bb98fe932fae406fae.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2788/cfebffc5891187bb98fe932fae406fae.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2788/5f13e73d42ed99818e1738d43ef6622d.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2788/5f13e73d42ed99818e1738d43ef6622d.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2788/5f13e73d42ed99818e1738d43ef6622d.jpg"
+  },
+  {
+   "w480": "https://api.texturepacks.gg/mod/v1/img/480/published/2788/7e23dea82f16609b9b52e8dc2493dcd4.jpg",
+   "w960": "https://api.texturepacks.gg/mod/v1/img/960/published/2788/7e23dea82f16609b9b52e8dc2493dcd4.jpg",
+   "w1280": "https://api.texturepacks.gg/mod/v1/img/1280/published/2788/7e23dea82f16609b9b52e8dc2493dcd4.jpg"
+  }
+ ],
+ "items": [],
+ "size": 7825433,
+ "authors": [],
+ "versions": {
+  "native": 1,
+  "creatorBuilds": []
+ },
+ "recolors": {
+  "site": [
+   "red",
+   "orange",
+   "yellow",
+   "lime",
+   "green",
+   "cyan",
+   "blue",
+   "purple",
+   "pink",
+   "brown",
+   "white",
+   "gray",
+   "black"
+  ]
+ },
+ "install": {
+  "fmt": 97,
+  "mode": "convert",
+  "ready": false
+ },
+ "related": [
+  {
+   "slug": "dewier-140k",
+   "title": "Dewier 140k",
+   "author": {
+    "name": "ausm",
+    "username": "ausm"
+   },
+   "res": 16,
+   "fmt": 1,
+   "ver": "1.8.9",
+   "tags": [],
+   "downloads": 1,
+   "likes": 0,
+   "enthusiast": false,
+   "icon": "https://api.texturepacks.gg/mod/v1/img/64/published/378/5a00320252e7bb96f50729bed36aa932af0093c7e61588f19537fcc1cd5a8cc4.png",
+   "thumb": "https://api.texturepacks.gg/mod/v1/img/320/published/378/7ec0d1eea23b826e5f370a5c5203e6bf.jpg",
+   "updated": 1794096971
+  }
+ ]
+}
