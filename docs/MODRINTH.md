@@ -53,10 +53,8 @@
 - **See what others use.** A Packs icon by players' names. Look at one to see their pack, or browse what players on your server use.
 - **Likes** synced with the site, with one-click Undo, Update and Remove.
 
-![Discover](https://cdn.modrinth.com/data/luIt8aWe/images/70ba1777204d0fe35688c23d8dac742d0a663fbb.png)
+![Discover](https://cdn.modrinth.com/data/luIt8aWe/images/696e51c7890d418927b1b6f5618173d0fab72277.png)
 
 Press **B** in game, or click **Browse Packs** on the Resource Packs screen.
 
 [Website](https://texturepacks.gg) · [Discord](https://discord.gg/resourcepack) · [Privacy](https://texturepacks.gg/privacy)
-
-<sub>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</sub>
