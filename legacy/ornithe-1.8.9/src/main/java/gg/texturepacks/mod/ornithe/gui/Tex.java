@@ -20,15 +20,15 @@ import java.util.Map;
 
 /** Remote images as GPU textures on Ornithe 1.8.9 (bounded upload budget + LRU eviction). */
 public final class Tex {
-    public static final int UPLOADS_PER_FRAME = 2;
-    public static final long UPLOAD_BUDGET_NANOS = 1000000L;
-    public static final int MAX_TEXTURES = 128;
-    public static final long MAX_BYTES = 32L << 20;
-    public static final int KEEP_ON_CLOSE = 32;
+    public static final int UPLOADS_PER_FRAME = 8;
+    public static final long UPLOAD_BUDGET_NANOS = 2_500_000L;
+    public static final int MAX_TEXTURES = 256;
+    public static final long MAX_BYTES = 64L << 20;
+    public static final int KEEP_ON_CLOSE = 96;
     private static final int STALE_REQUEST_FRAMES = 30;
     private static final long RETRY_MS = 15000L;
     private static final long FIRST_RETRY_MS = 2500L;
-    public static final long FADE_MS = 120L;
+    public static final long FADE_MS = 90L;
 
     private static final Tex INSTANCE = new Tex();
 
@@ -126,9 +126,12 @@ public final class Tex {
         uploadNanosThisFrame = 0;
         if ((frame & 15) == 0) {
             for (Image img : images.values()) {
-                if (img.state == Image.LOADING && img.request != null && frame - img.lastFrame > STALE_REQUEST_FRAMES) {
-                    img.request.cancel();
-                    img.request = null;
+                if (img.state == Image.LOADING && frame - img.lastFrame > STALE_REQUEST_FRAMES) {
+                    if (img.request != null) {
+                        img.request.cancel();
+                        img.request = null;
+                    }
+                    img.pending = null;
                     img.state = 0;
                 }
             }
@@ -151,8 +154,15 @@ public final class Tex {
             PacksCore core = OrnitheClient.coreOrNull();
             if (core != null) {
                 if (img.requestedAt == 0) img.requestedAt = System.currentTimeMillis();
-                img.state = Image.LOADING;
-                img.request = core.images().load(url, priority, img);
+                DecodedImage cached = core.images().peek(url);
+                if (cached != null) {
+                    img.pending = cached;
+                    img.state = Image.LOADING;
+                    upload(img);
+                } else {
+                    img.state = Image.LOADING;
+                    img.request = core.images().load(url, priority, img);
+                }
             }
         }
         if (img.state == Image.LOADING && img.pending != null) upload(img);

@@ -9,6 +9,7 @@ import gg.texturepacks.mod.ornithe.gui.Tex;
 import gg.texturepacks.mod.ornithe.gui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.gui.GuiElement;
 import net.minecraft.client.options.GameOptions;
 import net.minecraft.client.options.KeyBinding;
 import net.minecraft.client.render.Window;
@@ -180,18 +181,29 @@ public final class LookAtCard {
         }
         String hintText = core == null || core.settings().keybindHint ? hint() : null;
         boolean hint = hintText != null;
-        int w = 20 + Math.max(titleWidth, hintText == null ? 0 : hintWidth) + 8;
+        int pad = 4;
+        int iconSize = 16;
+        int textW = Math.max(titleWidth, hintText == null ? 0 : hintWidth);
+        int w = pad + iconSize + 4 + textW + pad + 2;
         int h = hint ? 30 : 24;
         int x = sr.getWidth() / 2 - w / 2;
         int y = sr.getHeight() / 2 + 12;
         GlStateManager.disableDepthTest();
-        Ui.tooltipPanel(x, y, w, h);
+        GuiElement.fill(x, y, x + w, y + h, Ui.MODAL);
+        Ui.outline(x, y, w, h, Ui.MODAL_BORDER);
+        int ix = x + pad;
+        int iy = y + (h - iconSize) / 2;
         Tex.Image icon = Tex.get().image(showing.icon, false);
-        if (!Tex.get().draw(icon, x + 4, y + (h - 16) / 2, 16, 16)) {
-            Ui.image(Ui.UNKNOWN_PACK, x + 4, y + (h - 16) / 2, 16, 16, 64, 64, 1f);
+        if (!Tex.get().draw(icon, ix, iy, iconSize, iconSize)) {
+            Ui.image(Ui.UNKNOWN_PACK, ix, iy, iconSize, iconSize, 64, 64, 1f);
         }
-        Ui.text(title, x + 24, y + (hint ? 6 : 8), Ui.WHITE);
-        if (hintText != null) Ui.text(hintText, x + 24, y + 16, Ui.GREY);
+        int tx = ix + iconSize + 4;
+        if (hint) {
+            Ui.text(title, tx, y + 6, Ui.WHITE);
+            Ui.text(hintText, tx, y + 17, Ui.GREY);
+        } else {
+            Ui.text(title, tx, y + (h - 8) / 2, Ui.WHITE);
+        }
         GlStateManager.enableDepthTest();
         GlStateManager.color4f(1f, 1f, 1f, 1f);
     }

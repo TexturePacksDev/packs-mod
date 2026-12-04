@@ -10,9 +10,7 @@ import gg.texturepacks.mod.get.SignIn;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksBaseScreen;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -22,20 +20,33 @@ import net.minecraft.network.chat.Component;
  * name, the link code in large text, Open browser, a QR code of the link (for a phone), and a
  * waiting line. The core long-polls the server; when the browser approves, the screen closes by
  * itself with a "Linked to" toast and the action that needed the account continues. Streamer
- * mode hides the code and the QR code behind a Show button.
+ * mode hides the code and the QR code behind a Show button. Drawn as a popup panel on vanilla's
+ * menu background: white code, a green Open browser (the one main action), vanilla buttons.
  */
 public final class LinkScreen extends PacksBaseScreen implements AuthService.Listener {
     private static final int COLUMN_W = 200;
+    /** Between the QR code and the column. */
     private static final int GAP = 16;
+    /** Panel padding, as every popup. */
+    private static final int PAD = 10;
+    /** The 1.5x popup title. */
+    private static final int TITLE_H = 12;
+    /** Space between rows. */
+    private static final int ROW_GAP = 8;
+    private static final int BUTTON_H = 20;
 
     private final Screen parent;
     private final SignIn.Result result;
-    private HeaderAndFooterLayout layout;
     private final QrView qr = new QrView();
-    private Button openBrowser;
-    private Button copyCode;
-    private Button show;
-    private Button tryAgain;
+    private SleekButton openBrowser;
+    private SleekButton copyCode;
+    private SleekButton show;
+    private SleekButton tryAgain;
+    private SleekButton cancelBtn;
+    private int cardX;
+    private int cardY;
+    private int cardW;
+    private int cardH;
     private AuthDtos.Link link;
     private boolean revealed;
     private String qrUrl;
@@ -48,6 +59,12 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
     private int codeScale = 2;
     private int waitY;
 
+    // Fixed texts, built once (drawing allocates nothing)
+    private final Component accountLabel = Component.translatable("packs.link.minecraft_account");
+    private final Component codeLabel = Component.translatable("packs.link.code");
+    private final Component loadingText = Component.translatable("packs.discover.loading");
+    private final Component waitingText = Component.translatable("packs.link.waiting");
+
     public LinkScreen(Screen parent, SignIn.Result result) {
         super(Component.translatable("packs.link.title"));
         this.parent = parent;
@@ -56,27 +73,25 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
 
     @Override
     protected void init() {
-        layout = new HeaderAndFooterLayout(this);
-        layout.addTitleHeader(getTitle(), font);
-        layout.addToFooter(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).width(200).build());
-        openBrowser = Button.builder(Component.translatable("packs.link.open_browser"), b -> {
+        openBrowser = new SleekButton(COLUMN_W, 20, Component.translatable("packs.link.open_browser"), Theme.Style.PRIMARY_GREEN, () -> {
             if (link != null) Links.openNow(link.url);
-        }).width(COLUMN_W).build();
-        copyCode = Button.builder(Component.translatable("packs.link.copy"), b -> {
+        });
+        copyCode = new SleekButton(COLUMN_W, 20, Component.translatable("packs.link.copy"), Theme.Style.SECONDARY, () -> {
             if (link != null && link.code != null) minecraft.keyboardHandler.setClipboard(link.code);
-        }).width(COLUMN_W).build();
+        });
         copyCode.setTooltip(Tooltip.create(Component.translatable("packs.link.copy.tooltip")));
-        show = Button.builder(Component.translatable("packs.link.show"), b -> {
+        show = new SleekButton(COLUMN_W, 20, Component.translatable("packs.link.show"), Theme.Style.SECONDARY, () -> {
             revealed = true;
             refresh();
-        }).width(COLUMN_W).build();
-        tryAgain = Button.builder(Component.translatable("packs.link.try_again"), b -> restart()).width(COLUMN_W).build();
+        });
+        tryAgain = new SleekButton(COLUMN_W, 20, Component.translatable("packs.link.try_again"), Theme.Style.PRIMARY_GREEN, this::restart);
+        cancelBtn = new SleekButton(120, 20, CommonComponents.GUI_CANCEL, Theme.Style.SECONDARY, this::onClose);
         addRenderableWidget(qr);
         addRenderableWidget(openBrowser);
         addRenderableWidget(copyCode);
         addRenderableWidget(show);
         addRenderableWidget(tryAgain);
-        layout.visitWidgets(this::addRenderableWidget);
+        addRenderableWidget(cancelBtn);
 
         PacksCore core = PacksClient.coreOrNull();
         if (core != null) {
@@ -166,35 +181,41 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
 
     @Override
     protected void repositionElements() {
-        if (layout == null) return;
-        layout.arrangeElements();
-        int top = layout.getHeaderHeight() + 10;
-        int bottom = height - layout.getFooterHeight() - 10;
-        int contentH = Math.max(60, bottom - top);
+        if (openBrowser == null) return;
+        // The panel: title row, the QR code beside the column, then Cancel, centred on the screen.
+        int chromeH = PAD + TITLE_H + ROW_GAP + ROW_GAP + BUTTON_H + PAD;
+        int contentH = Math.max(60, height - 12 - chromeH);
+        codeScale = contentH >= 180 ? 3 : 2;
+        int columnH = 24 + ROW_GAP + 12 + 9 * codeScale + ROW_GAP + BUTTON_H + ROW_GAP + BUTTON_H + ROW_GAP + 9;
         int qrSide = qr.sizeFor(Math.min(contentH, 160));
-        boolean twoColumns = width >= qrSide + GAP + COLUMN_W + 20;
+        boolean twoColumns = width >= qrSide + GAP + COLUMN_W + 2 * PAD + 12;
         if (!twoColumns) qrSide = 0;
         int total = (twoColumns ? qrSide + GAP : 0) + COLUMN_W;
-        int x0 = (width - total) / 2;
-        codeScale = contentH >= 180 ? 3 : 2;
-        int columnH = 24 + 8 + 10 + 9 * codeScale + 10 + 20 + 4 + 20 + 8 + 10;
-        int y0 = top + Math.max(0, (contentH - Math.max(columnH, qrSide)) / 2);
+        int boxContentH = Math.max(columnH, qrSide);
+        int titleW = (int) Math.ceil(font.width(getTitle()) * 1.5f);
+        cardW = Math.max(total, Math.min(titleW, width - 12 - 2 * PAD)) + 2 * PAD;
+        cardH = chromeH + boxContentH;
+        cardX = (width - cardW) / 2;
+        cardY = Math.max(6, (height - cardH) / 2);
+        int x0 = cardX + (cardW - total) / 2;
+        int y0 = cardY + PAD + TITLE_H + ROW_GAP;
         qr.visible = twoColumns;
         qr.setPosition(x0, y0 + Math.max(0, (columnH - qrSide) / 2));
         qr.setWidth(qrSide);
         qr.setHeight(qrSide);
         colX = twoColumns ? x0 + qrSide + GAP : x0;
         colY = twoColumns ? y0 + Math.max(0, (qrSide - columnH) / 2) : y0;
-        int y = colY + 24 + 8;
-        codeY = y + 10;
+        // Head and name, the "Code" label, the code, Open browser, Copy code, the waiting line
+        codeY = colY + 24 + ROW_GAP + 12;
         show.setPosition(colX, codeY);
-        y = codeY + 9 * codeScale + 10;
+        int y = codeY + 9 * codeScale + ROW_GAP;
         openBrowser.setPosition(colX, y);
-        y += 24;
+        y += BUTTON_H + ROW_GAP;
         copyCode.setPosition(colX, y);
         tryAgain.setPosition(colX, y);
-        y += 28;
+        y += BUTTON_H + ROW_GAP;
         waitY = y;
+        cancelBtn.setPosition(cardX + cardW - PAD - cancelBtn.getWidth(), cardY + cardH - PAD - BUTTON_H);
     }
 
     @Override
@@ -248,21 +269,30 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
     }
 
     @Override
+    protected void drawMenuBackground(Gfx g) {
+        menuBackground(0, 0, width, height);
+        if (cardW > 0 && cardH > 0) {
+            Theme.modalSurface(g, cardX, cardY, cardW, cardH, 0);
+        }
+    }
+
+    @Override
     protected void drawAfter(Gfx g, int mouseX, int mouseY, float delta) {
-        if (layout == null) return;
+        if (openBrowser == null) return;
+        Theme.modalTitle(g, cardX + PAD, cardY + PAD, getTitle());
         Mc.playerFace(g, colX, colY, 24);
-        g.text(minecraft.getUser().getName(), colX + 32, colY + 3, Colors.TEXT, true);
-        g.text(Component.translatable("packs.link.minecraft_account"), colX + 32, colY + 14, Colors.SECONDARY, true);
-        g.text(Component.translatable("packs.link.code"), colX, codeY - 12, Colors.SECONDARY, true);
+        g.text(minecraft.getUser().getName(), colX + 32, colY + 3, Theme.TEXT_PRIMARY, true);
+        g.text(accountLabel, colX + 32, colY + 14, Theme.TEXT_SECONDARY, true);
+        g.text(codeLabel, colX, codeY - 12, Theme.TEXT_SECONDARY, true);
         if (link != null && link.code != null && !streamer()) {
-            g.scaledText(link.code, colX, codeY, codeScale, Colors.TEXT);
+            g.scaledText(link.code, colX, codeY, codeScale, Theme.TEXT_PRIMARY);
         } else if (link == null && error == null) {
-            g.text(Component.translatable("packs.discover.loading"), colX, codeY + (9 * codeScale - 8) / 2, Colors.SECONDARY, true);
+            g.text(loadingText, colX, codeY + (9 * codeScale - 8) / 2, Theme.TEXT_SECONDARY, true);
         }
         if (error != null) {
-            g.text(error, colX, waitY, Colors.ERROR, true);
+            g.text(error, colX, waitY, Theme.RED, true);
         } else if (link != null) {
-            g.text(Component.translatable("packs.link.waiting"), colX, waitY, Colors.SECONDARY, true);
+            g.text(waitingText, colX, waitY, Theme.TEXT_SECONDARY, true);
         }
     }
 }

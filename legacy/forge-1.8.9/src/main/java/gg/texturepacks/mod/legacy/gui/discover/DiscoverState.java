@@ -17,7 +17,6 @@ public final class DiscoverState {
             PackQuery.SORT_POPULAR, PackQuery.SORT_TRENDING, PackQuery.SORT_NEW, PackQuery.SORT_LIKED);
     public static final String ENTHUSIASTS_ALL = "all";
     public static final String ENTHUSIASTS_ONLY = "only";
-    public static final String ENTHUSIASTS_HIDE = "hide";
 
     public static String query = "";
     public static String sort = PackQuery.SORT_POPULAR;
@@ -44,10 +43,10 @@ public final class DiscoverState {
         return !query.trim().isEmpty() || activeFilters() > 0 || browsing;
     }
 
+    /** Filters the player set (a "See all" may also narrow to this version, which is never shown or counted). */
     public static int activeFilters() {
         int n = resolutions.size() + tags.size();
-        if (myVersion) n++;
-        if (!ENTHUSIASTS_ALL.equals(enthusiasts)) n++;
+        if (ENTHUSIASTS_ONLY.equals(enthusiasts)) n++;
         return n;
     }
 
@@ -80,7 +79,7 @@ public final class DiscoverState {
         if (!resolutions.isEmpty()) q = q.withResolutions(new ArrayList<Integer>(resolutions));
         if (!tags.isEmpty()) q = q.withTags(new ArrayList<String>(tags));
         if (myVersion) q = q.withFormat(packFormat);
-        if (!ENTHUSIASTS_ALL.equals(enthusiasts)) q = q.withEnthusiast(enthusiasts);
+        if (ENTHUSIASTS_ONLY.equals(enthusiasts)) q = q.withEnthusiast(enthusiasts);
         return q.withLimit(24);
     }
 }

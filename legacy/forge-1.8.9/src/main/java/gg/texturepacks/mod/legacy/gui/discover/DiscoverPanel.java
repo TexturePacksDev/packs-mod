@@ -16,12 +16,15 @@ import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.legacy.LegacyClient;
 import gg.texturepacks.mod.legacy.gui.Cards;
 import gg.texturepacks.mod.legacy.gui.FiltersScreen;
+import gg.texturepacks.mod.legacy.gui.LinkButton;
 import gg.texturepacks.mod.legacy.gui.PackScreen;
+import gg.texturepacks.mod.legacy.gui.PacksScreen;
 import gg.texturepacks.mod.legacy.gui.Panel;
 import gg.texturepacks.mod.legacy.gui.Scroll;
 import gg.texturepacks.mod.legacy.gui.Tex;
 import gg.texturepacks.mod.legacy.gui.Ui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.network.NetHandlerPlayClient;
@@ -39,12 +42,14 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 
 /**
- * Discover on 1.8.9: a search box (search as you type, 200 ms pause, Enter searches now, Esc
- * clears), Sort (Popular, Trending, New, Most liked) and Filters in the header; the home rows
- * planned by {@link DiscoverSections#planHome} (Used by players here when in a world with other
- * Packs players, Recently viewed, Trending, New, PvP, Bedwars, Overlays, and Pack Enthusiasts
- * for enthusiasts or scattered for non-enthusiasts) with See all, or the results grid with
- * infinite scroll.
+ * Discover on 1.8.9: a vanilla search box (search as you type, 200 ms pause, Enter searches now,
+ * Esc clears), Sort (Popular, Trending, New, Most liked) and Filters in the header, on the tabs'
+ * row when they fit; the home rows planned by {@link DiscoverSections#planHome} (Used by players
+ * here when in a world with other Packs players, Recently viewed, Trending, New, PvP, Bedwars,
+ * Overlays, and Pack Enthusiasts for enthusiasts or scattered for non-enthusiasts) under upper-case
+ * titles with a See all link, one row of cards each (the first ranked row with "#1" to "#3"
+ * tags); or the results grid with infinite scroll. One card size everywhere: 3, 4 or 5 columns
+ * by the column's width.
  */
 public final class DiscoverPanel extends Panel {
     private static final int ID_SORT = 100;
@@ -53,8 +58,17 @@ public final class DiscoverPanel extends Panel {
     private static final int ID_SEE_ALL = 200;
     private static final int MAX_SEE_ALL = 12;
     private static final int ID_RETRY = 103;
-    private static final int GAP = 8;
-    private static final int MIN_CARD = 112;
+    /** Between cards in a row. */
+    private static final int GAP = 6;
+    /** Between rows of the results grid. */
+    private static final int ROW_GAP = 8;
+    /** A section's title row, the gap under it, and the gap to the next section. */
+    private static final int TITLE_ROW = 14;
+    private static final int TITLE_GAP = 4;
+    private static final int SECTION_GAP = 12;
+    /** Rank tags on the featured row ("#1" to "#3"); the row needs this many packs. */
+    private static final int RANKED = 3;
+    private static final int MIN_SEARCH_W = 100;
     private static final long DEBOUNCE_MS = 200;
     private static final int CATEGORY_LIMIT = 12;
     private static final long PLAYER_BATCH_RETRY_MS = 60_000L;
@@ -66,14 +80,18 @@ public final class DiscoverPanel extends Panel {
     private GuiTextField search;
     private GuiButton sort;
     private GuiButton filters;
-    private GuiButton clear;
+    private LinkButton clear;
     private GuiButton retry;
-    private final List<GuiButton> seeAll = new ArrayList<GuiButton>();
+    private final List<LinkButton> seeAll = new ArrayList<LinkButton>();
     private final int[] seeAllSection = new int[MAX_SEE_ALL];
     private final Scroll scroll = new Scroll();
 
     private Catalog.Home home;
     private Catalog.Home planned;
+    /** The planned sections' names (made when the plan changes, not every frame). */
+    private final List<String> sectionNames = new ArrayList<String>();
+    /** The planned section drawn with rank tags, or -1. */
+    private int featured = -1;
     private ApiException homeError;
     private boolean homeOffline;
     private Cancellable homeLoad;
@@ -91,11 +109,26 @@ public final class DiscoverPanel extends Panel {
     private int cols;
     private int cardW;
     private int cardH;
+    private int headerH = PacksScreen.HEADER_H + 28;
+
+    /** The results heading, made again only when what it says changes. */
+    private String headTitle = "";
+    private String headCount = "";
+    private int headCountX;
+    private ResultsModel headResults;
+    private boolean headFirstPage;
+    private int headTotal = -1;
+    private String headQuery;
+    private String headSection;
+    private String headSort;
+    private boolean headReady;
 
     private static final class Hit {
         ModCard card;
         int x;
         int y;
+        int w;
+        int h;
         /** Home: the row index into planned.sections; results: -1. */
         int row;
         /** The card's place in its row (home) or in the list (results). */
@@ -118,7 +151,7 @@ public final class DiscoverPanel extends Panel {
 
     @Override
     public int headerHeight() {
-        return 58;
+        return headerH;
     }
 
     @Override
@@ -128,34 +161,49 @@ public final class DiscoverPanel extends Panel {
 
     @Override
     public void init(int width, int height) {
-        int row = Math.min(width - 16, 440);
-        int x0 = (width - row) / 2;
-        int sortW = 100;
-        int filW = 70;
-        int searchW = row - sortW - filW - 8;
+        left = screen.contentLeft();
+        contentW = screen.contentWidth();
+        int right = left + contentW;
+        // Sort and Filters are as wide as their longest label, so they never change size.
+        int sortW = 0;
+        for (String s : DiscoverState.SORTS) sortW = Math.max(sortW, Ui.width(Ui.tr("packs.sort." + s)));
+        sortW = Math.max(60, sortW + 16);
+        int filW = Math.max(Ui.width(Ui.tr("packs.discover.filters")), Ui.width(Ui.tr("packs.discover.filters.count", 9))) + 16;
+        // On the tabs' row when the search box still gets a useful width, else on a row of its own.
+        int rowX = screen.tabsRight();
+        int y;
+        int searchX;
+        if (right - rowX >= MIN_SEARCH_W + 4 + sortW + 4 + filW) {
+            y = PacksScreen.HEADER_ROW_Y;
+            searchX = rowX;
+            headerH = PacksScreen.HEADER_H;
+        } else {
+            y = PacksScreen.HEADER_H + 2;
+            searchX = left;
+            headerH = PacksScreen.HEADER_H + 28;
+        }
+        int searchW = Math.max(40, right - searchX - sortW - filW - 8);
         String text = search == null ? DiscoverState.query : search.getText();
-        search = new GuiTextField(0, Ui.font(), x0 + 1, 33, searchW - 2, 18);
+        search = new GuiTextField(0, Ui.font(), searchX + 1, y + 1, searchW - 2, 18);
         search.setMaxStringLength(64);
         search.setText(text);
         search.setFocused(false);
-        sort = add(new GuiButton(ID_SORT, x0 + searchW + 4, 32, sortW, 20, sortLabel()));
-        filters = add(new GuiButton(ID_FILTERS, x0 + searchW + 8 + sortW, 32, filW, 20, filtersLabel()));
+        sort = add(new GuiButton(ID_SORT, right - filW - 4 - sortW, y, sortW, 20, sortLabel()));
+        screen.setTooltip(sort, Ui.tr("packs.discover.sort"));
+        filters = add(new GuiButton(ID_FILTERS, right - filW, y, filW, 20, filtersLabel()));
         screen.setTooltip(filters, Ui.tr("packs.discover.filters.tooltip"));
-        clear = addList(new GuiButton(ID_CLEAR, 0, 0, 50, 20, Ui.tr("packs.discover.clear")));
+        clear = (LinkButton) addList(new LinkButton(ID_CLEAR, Ui.tr("packs.discover.clear")));
         retry = addList(new GuiButton(ID_RETRY, 0, 0, 80, 20, Ui.tr("packs.action.retry")));
         seeAll.clear();
         for (int i = 0; i < MAX_SEE_ALL; i++) {
-            GuiButton b = addList(new GuiButton(ID_SEE_ALL + i, 0, 0, 56, 20, Ui.tr("packs.discover.see_all")));
+            LinkButton b = (LinkButton) addList(new LinkButton(ID_SEE_ALL + i, Ui.tr("packs.discover.see_all")));
             b.visible = false;
             seeAll.add(b);
         }
-        contentW = Math.min(width - 32, 640);
-        left = (width - contentW) / 2 - 4;
-        cols = Math.max(2, (contentW + GAP) / (MIN_CARD + GAP));
-        cardW = Math.min(170, (contentW - (cols - 1) * GAP) / cols);
-        contentW = cols * cardW + (cols - 1) * GAP;
-        left = (width - contentW) / 2 - 4;
+        cols = contentW < 620 ? 3 : contentW < 820 ? 4 : 5;
+        cardW = Math.max(1, (contentW - (cols - 1) * GAP) / cols);
         cardH = Cards.height(cardW);
+        headReady = false;
         LegacyClient.whenReady(new Runnable() {
             @Override
             public void run() {
@@ -165,8 +213,9 @@ public final class DiscoverPanel extends Panel {
         scroll.value = (float) (DiscoverState.resultsMode() ? DiscoverState.resultsScroll : DiscoverState.homeScroll);
     }
 
+    /** The sort's name alone ("Popular"); the button's tooltip says it is the sort. */
     private String sortLabel() {
-        return Ui.tr("packs.discover.sort") + ": " + Ui.tr("packs.sort." + DiscoverState.sort);
+        return Ui.tr("packs.sort." + DiscoverState.sort);
     }
 
     private String filtersLabel() {
@@ -244,7 +293,7 @@ public final class DiscoverPanel extends Panel {
 
     private void rebuildHome(PacksCore core) {
         if (core == null) {
-            planned = null;
+            setPlan(null);
             return;
         }
         Catalog.Home source = home;
@@ -252,16 +301,32 @@ public final class DiscoverPanel extends Panel {
             if (homeError != null && homeError.isOffline()) {
                 Catalog.Home local = DiscoverSections.planHome(new Catalog.Home(), collectPlayerPacks(core), recent, categories, isEnthusiast(core));
                 if (!local.sections.isEmpty()) {
-                    planned = local;
+                    setPlan(local);
                     homeOffline = true;
                     return;
                 }
             }
-            planned = null;
+            setPlan(null);
             return;
         }
         lastEnthusiast = isEnthusiast(core);
-        planned = DiscoverSections.planHome(source, collectPlayerPacks(core), recent, categories, lastEnthusiast);
+        setPlan(DiscoverSections.planHome(source, collectPlayerPacks(core), recent, categories, lastEnthusiast));
+    }
+
+    /**
+     * The home plan, its section names, and the row shown with rank tags: the first ranked section
+     * (not Recently viewed or Used by players here) with at least three packs.
+     */
+    private void setPlan(Catalog.Home plan) {
+        planned = plan;
+        sectionNames.clear();
+        featured = -1;
+        if (plan == null) return;
+        for (int i = 0; i < plan.sections.size(); i++) {
+            Catalog.Section s = plan.sections.get(i);
+            sectionNames.add(Sections.name(s.id, s.title));
+            if (featured < 0 && !Sections.isLocal(s.id) && s.items.size() >= RANKED) featured = i;
+        }
     }
 
     private static boolean isEnthusiast(PacksCore core) {
@@ -509,11 +574,12 @@ public final class DiscoverPanel extends Panel {
                 retry.visible = true;
                 return 50;
             }
+            // The skeleton: three rows in the final geometry.
             for (int s = 0; s < 3; s++) {
-                net.minecraft.client.gui.Gui.drawRect(left, y + 6, left + 70, y + 13, Cards.PLACEHOLDER);
-                y += 24;
-                for (int c = 0; c < cols; c++) Cards.draw(null, left + c * (cardW + GAP), y, cardW, false);
-                y += cardH + 12;
+                Gui.drawRect(left, y + 3, left + 70, y + 10, Cards.PLACEHOLDER);
+                y += TITLE_ROW + TITLE_GAP;
+                for (int c = 0; c < cols; c++) Cards.draw(null, colX(c, cols, cardW), y, cardW, false);
+                y += cardH + SECTION_GAP;
             }
             return y - y0;
         }
@@ -521,75 +587,102 @@ public final class DiscoverPanel extends Panel {
             Ui.text(Ui.tr("packs.error.offline_saved"), left, y + 2, Ui.GREY);
             y += 14;
         }
-        int row = 0;
         int btn = 0;
         for (int si = 0; si < shown.sections.size(); si++) {
             Catalog.Section section = shown.sections.get(si);
-            Ui.text(Sections.name(section.id, section.title), left, y + 6, Sections.color(section.id));
+            if (y + TITLE_ROW > top && y < bottom && si < sectionNames.size()) {
+                Ui.sectionTitle(sectionNames.get(si), left, y + 3, Sections.color(section.id));
+            }
             if (!Sections.isLocal(section.id) && btn < seeAll.size()) {
-                GuiButton b = seeAll.get(btn);
+                LinkButton b = seeAll.get(btn);
                 seeAllSection[btn] = si;
                 b.xPosition = left + contentW - b.width;
-                b.yPosition = y;
-                b.visible = y + 20 > top && y < bottom;
+                b.yPosition = y + 1;
+                b.visible = y + TITLE_ROW > top && y < bottom;
                 btn++;
             }
-            y += 24;
-            y = drawRow(section.items, row++, y, top, bottom, mouseX, mouseY);
+            y += TITLE_ROW + TITLE_GAP;
+            y = drawRow(section.items, si, y, top, bottom, mouseX, mouseY);
+            y += SECTION_GAP;
         }
         return y - y0;
     }
 
-    /** One home row of cards (as many as fit); returns the y under it. */
+    /** Left edge of card {@code i} of {@code n} spread edge to edge across the column. */
+    private int colX(int i, int n, int w) {
+        return n <= 1 ? left : left + i * (contentW - w) / (n - 1);
+    }
+
+    /** One home row of cards (as many as fit, ranked in the featured row); returns the y under it. */
     private int drawRow(List<ModCard> items, int row, int y, int top, int bottom, int mouseX, int mouseY) {
         int n = Math.min(cols, items.size());
+        boolean ranked = row == featured;
         for (int c = 0; c < n; c++) {
             ModCard card = items.get(c);
-            int x = left + c * (cardW + GAP);
+            int x = colX(c, cols, cardW);
             boolean focused = focusRow == row && focus == c;
-            if (focused) placeFocus(y);
+            if (focused) placeFocus(y, cardH);
             if (y + cardH > top && y < bottom) {
                 boolean hover = mouseX >= x && mouseX < x + cardW && mouseY >= y && mouseY < y + cardH;
-                Cards.draw(card, x, y, cardW, hover || focused);
+                Cards.draw(card, x, y, cardW, ranked && c < RANKED ? c : -1, hover || focused);
                 if (hover && Cards.titleCut(card, cardW)) screen.tip(card.title, mouseX, mouseY);
-                addHit(card, x, y, row, c);
+                addHit(card, x, y, cardW, cardH, row, c);
             } else if (y >= bottom && y < bottom + cardH * 2) {
                 Tex.get().prefetch(card.thumb);
             }
         }
-        return y + cardH + 12;
+        return y + cardH;
     }
 
-    private void placeFocus(int y) {
+    private void placeFocus(int y, int h) {
         focusPlaced = true;
         focusTop = y;
-        focusBottom = y + cardH;
+        focusBottom = y + h;
+    }
+
+    /** The results heading (title and count), made again only when what it says changes. */
+    private void updateHead(ResultsModel r) {
+        boolean first = r != null && r.firstPage;
+        int total = r == null ? -1 : r.total;
+        if (headReady && r == headResults && first == headFirstPage && total == headTotal && DiscoverState.query == headQuery
+                && DiscoverState.fromSection == headSection && DiscoverState.sort == headSort) {
+            return;
+        }
+        headReady = true;
+        headResults = r;
+        headFirstPage = first;
+        headTotal = total;
+        headQuery = DiscoverState.query;
+        headSection = DiscoverState.fromSection;
+        headSort = DiscoverState.sort;
+        String q = DiscoverState.query.trim();
+        String title;
+        if (!q.isEmpty()) title = "\"" + q + "\"";
+        else if (DiscoverState.fromSection != null) title = Sections.name(DiscoverState.fromSection, DiscoverState.fromTitle);
+        else title = Ui.tr("packs.sort." + DiscoverState.sort);
+        if (!first) headCount = Ui.tr("packs.discover.loading");
+        else if (total == 1) headCount = Ui.tr("packs.discover.count.one");
+        else headCount = Ui.tr("packs.discover.count", Ui.count(total));
+        int room = contentW - clear.width - 8 - Ui.width(headCount) - 6;
+        headTitle = Ui.upper(Ui.trim(title, Math.max(24, room)));
+        headCountX = left + Ui.width(headTitle) + 6;
     }
 
     private int drawResults(int y0, int top, int bottom, int mouseX, int mouseY) {
         int y = y0;
         ResultsModel r = DiscoverState.results;
-        String head;
-        if (r == null || !r.firstPage) {
-            head = Ui.tr("packs.discover.loading");
-        } else if (r.total == 1) {
-            head = Ui.tr("packs.discover.count.one");
-        } else {
-            head = Ui.tr("packs.discover.count", Ui.count(r.total));
-        }
-        if (DiscoverState.fromSection != null && DiscoverState.query.isEmpty()) {
-            head = Sections.name(DiscoverState.fromSection, DiscoverState.fromTitle) + Ui.tr("packs.separator") + head;
-        }
-        Ui.text(Ui.trim(head, contentW - 60), left, y + 6, Ui.WHITE);
+        updateHead(r);
+        Ui.text(headTitle, left, y + 3, Ui.WHITE);
+        Ui.text(headCount, headCountX, y + 3, Ui.GREY);
         clear.xPosition = left + contentW - clear.width;
-        clear.yPosition = y;
-        clear.visible = y + 20 > top;
-        y += 26;
+        clear.yPosition = y + 1;
+        clear.visible = y + TITLE_ROW > top;
+        y += TITLE_ROW + TITLE_GAP;
         if (r == null || (!r.firstPage && r.error == null)) {
             for (int i = 0; i < cols * 2; i++) {
-                Cards.draw(null, left + (i % cols) * (cardW + GAP), y + (i / cols) * (cardH + GAP), cardW, false);
+                Cards.draw(null, colX(i % cols, cols, cardW), y + (i / cols) * (cardH + ROW_GAP), cardW, false);
             }
-            return y - y0 + 2 * (cardH + GAP);
+            return y - y0 + 2 * (cardH + ROW_GAP);
         }
         if (r.error != null && r.items.isEmpty()) {
             Ui.centered(problem(r.error), width / 2, y + 10, Ui.RED);
@@ -608,21 +701,21 @@ public final class DiscoverPanel extends Panel {
         }
         int rows = (r.items.size() + cols - 1) / cols;
         for (int i = 0; i < r.items.size(); i++) {
-            int x = left + (i % cols) * (cardW + GAP);
-            int cy = y + (i / cols) * (cardH + GAP);
+            int x = colX(i % cols, cols, cardW);
+            int cy = y + (i / cols) * (cardH + ROW_GAP);
             ModCard card = r.items.get(i);
             boolean focused = focusRow < 0 && focus == i;
-            if (focused) placeFocus(cy);
+            if (focused) placeFocus(cy, cardH);
             if (cy + cardH > top && cy < bottom) {
                 boolean hover = mouseX >= x && mouseX < x + cardW && mouseY >= cy && mouseY < cy + cardH;
                 Cards.draw(card, x, cy, cardW, hover || focused);
                 if (hover && Cards.titleCut(card, cardW)) screen.tip(card.title, mouseX, mouseY);
-                addHit(card, x, cy, -1, i);
-            } else if (cy >= bottom && cy < bottom + (cardH + GAP) * 2) {
+                addHit(card, x, cy, cardW, cardH, -1, i);
+            } else if (cy >= bottom && cy < bottom + (cardH + ROW_GAP) * 2) {
                 Tex.get().prefetch(card.thumb);
             }
         }
-        y += rows * (cardH + GAP);
+        y += rows * (cardH + ROW_GAP);
         // Infinite scroll: the next page when the end of the list comes near.
         PacksCore core = LegacyClient.coreOrNull();
         if (core != null && r.hasMore() && y - bottom < cardH * 2) r.loadMore(core);
@@ -638,7 +731,7 @@ public final class DiscoverPanel extends Panel {
         return y - y0;
     }
 
-    private void addHit(ModCard card, int x, int y, int row, int index) {
+    private void addHit(ModCard card, int x, int y, int w, int height, int row, int index) {
         Hit h;
         if (hitCount < hits.size()) {
             h = hits.get(hitCount);
@@ -649,6 +742,8 @@ public final class DiscoverPanel extends Panel {
         h.card = card;
         h.x = x;
         h.y = y;
+        h.w = w;
+        h.h = height;
         h.row = row;
         h.index = index;
         hitCount++;
@@ -661,16 +756,29 @@ public final class DiscoverPanel extends Panel {
         return Ui.tr("packs.error.generic");
     }
 
+    /** The vanilla scrollbar at the screen's right edge, inset 4 px from the header and footer. */
+    private int scrollX() {
+        return width - 10;
+    }
+
+    private int scrollTop() {
+        return screen.top() + 4;
+    }
+
+    private int scrollBottom() {
+        return screen.bottom() - 4;
+    }
+
     @Override
     public void drawListOverlay(int mouseX, int mouseY) {
-        scroll.draw(left + contentW + 8, screen.top(), screen.bottom());
+        scroll.draw(scrollX(), scrollTop(), scrollBottom());
     }
 
     @Override
     public void drawHeader(int mouseX, int mouseY) {
         search.drawTextBox();
         if (search.getText().isEmpty() && !search.isFocused()) {
-            Ui.font().drawStringWithShadow(Ui.tr("packs.discover.search_hint"), search.xPosition + 4, search.yPosition + 5, 0x808080);
+            Ui.font().drawStringWithShadow(Ui.tr("packs.discover.search_hint"), search.xPosition + 4, search.yPosition + 5, Ui.DARK_GREY);
         }
     }
 
@@ -730,7 +838,7 @@ public final class DiscoverPanel extends Panel {
     @Override
     public void mouseClickedAnywhere(int mouseX, int mouseY, int button) {
         search.mouseClicked(mouseX, mouseY, button);
-        if (button == 0 && scroll.press(mouseX, mouseY, left + contentW + 8, screen.top(), screen.bottom())) return;
+        if (button == 0 && scroll.press(mouseX, mouseY, scrollX(), scrollTop(), scrollBottom())) return;
     }
 
     @Override
@@ -739,7 +847,7 @@ public final class DiscoverPanel extends Panel {
         clearFocus();
         for (int i = 0; i < hitCount; i++) {
             Hit h = hits.get(i);
-            if (mouseX >= h.x && mouseX < h.x + cardW && mouseY >= h.y && mouseY < h.y + cardH) {
+            if (mouseX >= h.x && mouseX < h.x + h.w && mouseY >= h.y && mouseY < h.y + h.h) {
                 Ui.click();
                 open(h.card);
                 return;
@@ -753,7 +861,7 @@ public final class DiscoverPanel extends Panel {
 
     @Override
     public void mouseDragged(int mouseX, int mouseY) {
-        scroll.drag(mouseY, screen.top(), screen.bottom());
+        scroll.drag(mouseY, scrollTop(), scrollBottom());
     }
 
     @Override
@@ -961,7 +1069,9 @@ public final class DiscoverPanel extends Panel {
 
     /** Smoke clicks: the first card's box (x, y, w, h), or null. */
     public int[] firstCardBox() {
-        return hitCount > 0 ? new int[]{hits.get(0).x, hits.get(0).y, cardW, cardH} : null;
+        if (hitCount == 0) return null;
+        Hit h = hits.get(0);
+        return new int[]{h.x, h.y, h.w, h.h};
     }
 
     /** Smoke clicks: the search field's box (x, y, w, h) and focus. */
@@ -978,7 +1088,7 @@ public final class DiscoverPanel extends Panel {
         if (homeLoad != null) homeLoad.cancel();
         homeLoad = null;
         home = null;
-        planned = null;
+        setPlan(null);
         homeError = new ApiException(0, "network", "smoke: home failed", 0, null, null);
     }
 

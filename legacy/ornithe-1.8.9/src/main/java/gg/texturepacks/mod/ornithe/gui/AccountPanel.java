@@ -17,27 +17,39 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Account tab on Ornithe 1.8.9 (clickable linked username, Pack Enthusiasts status, sharing toggles, Settings). */
+/**
+ * Account tab on Ornithe 1.8.9: a centred column with the profile block (Minecraft account, linked texturepacks.gg
+ * user, Pack Enthusiast status), ON/OFF rows for Share My Pack, Icons on Players and Look-at Card (the same
+ * settings as the Packs Settings popup, so this tab is the one place for them), then a full-width Sign in / Sign out.
+ */
 public final class AccountPanel extends Panel implements AuthService.Listener {
     private static final int ID_SIGN = 400;
     private static final int ID_ENTHUSIASTS = 401;
     private static final int ID_SHARE = 403;
     private static final int ID_OTHERS = 404;
-    private static final int ID_SETTINGS = 406;
-    private static final int LINK_COLOR = 0xFF54D7FF;
-    private static final int LINK_HOVER = 0xFF8BE5FF;
+    private static final int ID_CARD = 405;
+    private static final int MAX_W = 320;
+    private static final int PAD = 8;
+    private static final int LABEL = 0xE0E0E0;
+    private static final int LABEL_HOT = 0xFFFFA0;
 
     private final Scroll scroll = new Scroll();
-    private ButtonWidget sign;
-    private ButtonWidget enthusiasts;
-    private ButtonWidget share;
-    private ButtonWidget others;
-    private ButtonWidget settings;
+    private ColorButton sign;
+    private ColorButton enthusiasts;
+    private ToggleButton share;
+    private ToggleButton others;
+    private ToggleButton card;
     private AuthService.State state;
     private boolean listening;
     private String memberLine;
     private ButtonWidget[] all = new ButtonWidget[0];
     private int togglesState = -1;
+    private String shareLabel = "";
+    private String othersLabel = "";
+    private String cardLabel = "";
+    private String linkPrefix;
+    private String linkSuffix;
+    private int linkPrefixW;
     private String linkedUser;
     private int linkX0;
     private int linkY0;
@@ -45,22 +57,28 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
     private int linkY1;
 
     @Override
-    public float scroll() {
-        return scroll.value;
-    }
-
-    @Override
     public void init(int width, int height) {
-        sign = addList(new ButtonWidget(ID_SIGN, 0, 0, 150, 20, ""));
-        enthusiasts = addList(new ButtonWidget(ID_ENTHUSIASTS, 0, 0, 150, 20, Ui.tr("packs.enthusiasts.get")));
-        share = addList(new ButtonWidget(ID_SHARE, 0, 0, 150, 20, ""));
-        others = addList(new ButtonWidget(ID_OTHERS, 0, 0, 150, 20, ""));
-        settings = addList(new ButtonWidget(ID_SETTINGS, 0, 0, 150, 20, Ui.tr("packs.settings.title")));
-        all = new ButtonWidget[]{sign, enthusiasts, share, others, settings};
+        int colW = colW();
+        sign = (ColorButton) addList(new ColorButton(ID_SIGN, 0, 0, colW, 20, "", LABEL, LABEL_HOT));
+        enthusiasts = (ColorButton) addList(new ColorButton(ID_ENTHUSIASTS, 0, 0, colW - 2 * PAD, 20,
+                Ui.trim(Ui.tr("packs.enthusiasts.get"), colW - 2 * PAD - 8), Ui.GOLD, Ui.YELLOW));
+        share = (ToggleButton) addList(new ToggleButton(ID_SHARE, 0, 0, false));
+        others = (ToggleButton) addList(new ToggleButton(ID_OTHERS, 0, 0, false));
+        card = (ToggleButton) addList(new ToggleButton(ID_CARD, 0, 0, false));
+        all = new ButtonWidget[]{sign, enthusiasts, share, others, card};
         togglesState = -1;
+        shareLabel = Ui.trim(Ui.tr("packs.settings.share_pack"), colW - ToggleButton.W - 8);
+        othersLabel = Ui.trim(Ui.tr("packs.settings.show_icons"), colW - ToggleButton.W - 8);
+        cardLabel = Ui.trim(Ui.tr("packs.settings.look_card"), colW - ToggleButton.W - 8);
+        String template = Ui.tr("packs.account.linked_to", "\0");
+        int split = template.indexOf('\0');
+        linkPrefix = split >= 0 ? template.substring(0, split) : template + " ";
+        linkSuffix = split >= 0 ? template.substring(split + 1) : "";
+        linkPrefixW = Ui.width(linkPrefix);
         clearLink();
         screen.setTooltip(share, Ui.tr("packs.settings.share_pack.tooltip"));
         screen.setTooltip(others, Ui.tr("packs.settings.show_icons.tooltip"));
+        screen.setTooltip(card, Ui.tr("packs.settings.look_card.tooltip"));
         OrnitheClient.whenReady(new Runnable() {
             @Override
             public void run() {
@@ -75,6 +93,10 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
                 if (core.auth().state().phase == AuthService.Phase.SIGNED_IN) core.auth().refreshMe();
             }
         });
+    }
+
+    private int colW() {
+        return Math.min(MAX_W, Ui.contentWidth(width));
     }
 
     private void clearLink() {
@@ -108,7 +130,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         int bottom = screen.bottom();
         int y0 = top + 10 - (int) scroll.value;
         int y = y0;
-        int colW = 310;
+        int colW = colW();
         int x = width / 2 - colW / 2;
         for (ButtonWidget b : all) b.visible = false;
         clearLink();
@@ -116,81 +138,93 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
             Ui.centered(Ui.tr("packs.discover.loading"), width / 2, top + 20, Ui.GREY);
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        UUID id = mc.getSession().getProfile() == null ? null : mc.getSession().getProfile().getId();
-        PacksGui.face(id, x, y, 32);
-        Ui.text(mc.getSession().getUsername(), x + 40, y + 5, Ui.WHITE);
-        Ui.text(Ui.tr("packs.link.minecraft_account"), x + 40, y + 17, Ui.GREY);
-        y += 42;
         Settings st = core.settings();
         AuthService.State s = state == null ? core.auth().state() : state;
         boolean signedIn = s.phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken();
-        if (s.phase == AuthService.Phase.OFFLINE_ACCOUNT) {
-            Ui.text(Ui.tr("packs.account.offline"), x, y, Ui.WHITE);
-            Ui.text(Ui.tr("packs.get.offline_account"), x, y + 12, Ui.GREY);
-            y += 28;
+        boolean offline = s.phase == AuthService.Phase.OFFLINE_ACCOUNT;
+        AuthDtos.Me me = s.me;
+        int statusH;
+        if (offline) statusH = 22;
+        else if (signedIn) statusH = memberLine != null ? 22 : me != null ? 36 : 10;
+        else statusH = 10;
+        int blockH = PAD + 32 + 6 + statusH + PAD;
+        Ui.panel(x, y, colW, blockH);
+
+        Minecraft mc = Minecraft.getInstance();
+        UUID id = mc.getSession().getProfile() == null ? null : mc.getSession().getProfile().getId();
+        PacksGui.face(id, x + PAD, y + PAD, 32);
+        Ui.text(mc.getSession().getUsername(), x + PAD + 40, y + PAD + 5, Ui.WHITE);
+        Ui.text(Ui.tr("packs.link.minecraft_account"), x + PAD + 40, y + PAD + 17, Ui.GREY);
+        int sy = y + PAD + 32 + 6;
+        int sx = x + PAD;
+        if (offline) {
+            Ui.text(Ui.tr("packs.account.offline"), sx, sy, Ui.WHITE);
+            Ui.text(Ui.tr("packs.get.offline_account"), sx, sy + 12, Ui.GREY);
         } else if (signedIn) {
-            AuthDtos.Me me = s.me;
             String user = me != null && me.user != null ? me.user.username : null;
             if (user == null || user.isEmpty() || st.streamerMode) {
-                Ui.text(Ui.tr("packs.account.linked"), x, y, Ui.WHITE);
+                Ui.text(Ui.tr("packs.account.linked"), sx, sy, Ui.GREY);
             } else {
-                drawLinkedUser(user, x, y, mouseX, mouseY, top, bottom);
+                drawLinkedUser(user, sx, sy, mouseX, mouseY, top, bottom);
             }
-            y += 14;
             if (memberLine != null) {
-                Ui.text(memberLine, x, y, Ui.GOLD);
-                y += 16;
+                Ui.text(memberLine, sx, sy + 12, Ui.GOLD);
             } else if (me != null) {
-                enthusiasts.x = x;
-                enthusiasts.y = y;
-                enthusiasts.visible = true;
-                y += 28;
-            } else {
-                y += 6;
+                place(enthusiasts, sx, sy + 14);
             }
         } else if (s.phase == AuthService.Phase.WORKING) {
-            Ui.text(Ui.tr("packs.get.signing_in"), x, y, Ui.GREY);
-            y += 16;
+            Ui.text(Ui.tr("packs.get.signing_in"), sx, sy, Ui.GREY);
         } else {
-            Ui.text(Ui.tr("packs.account.signed_out"), x, y, Ui.GREY);
-            y += 16;
+            Ui.text(Ui.tr("packs.account.signed_out"), sx, sy, Ui.GREY);
         }
-        int toggles = (st.sharePack ? 2 : 0) | (st.showIconsOnOthers ? 4 : 0);
+        y += blockH + 10;
+
+        int toggles = (st.sharePack ? 2 : 0) | (st.showIconsOnOthers ? 4 : 0) | (st.lookAtCard ? 8 : 0);
         if (toggles != togglesState) {
             togglesState = toggles;
-            share.message = OptionsGui.onOff(Ui.tr("packs.settings.share_pack"), st.sharePack);
-            others.message = OptionsGui.onOff(Ui.tr("packs.settings.show_icons"), st.showIconsOnOthers);
+            share.set(st.sharePack);
+            others.set(st.showIconsOnOthers);
+            card.set(st.lookAtCard);
         }
         share.active = !Sharing.busy();
-        place(share, x, y);
-        place(others, x + 160, y);
-        y += 24;
-        place(settings, x, y);
-        boolean offline = s.phase == AuthService.Phase.OFFLINE_ACCOUNT;
-        sign.message = Ui.tr(signedIn ? "packs.account.sign_out" : "packs.account.sign_in");
-        if (!offline) place(sign, x + 160, y);
+        y = toggleRow(shareLabel, share, x, y, colW);
+        y = toggleRow(othersLabel, others, x, y, colW);
+        y = toggleRow(cardLabel, card, x, y, colW);
+        if (signedIn) {
+            sign.message = Ui.tr("packs.account.sign_out");
+            sign.color = Ui.RED;
+            sign.hotColor = 0xFF7777;
+        } else {
+            sign.message = Ui.tr("packs.account.sign_in");
+            sign.color = LABEL;
+            sign.hotColor = LABEL_HOT;
+        }
         sign.active = s.phase != AuthService.Phase.WORKING;
-        y += 24;
+        if (!offline) {
+            place(sign, x, y + 6);
+            y += 30;
+        }
         scroll.set(y - y0 + 10, bottom - top);
     }
 
+    /** One settings row: white label on the left, the ON/OFF button on the right. Returns the next row's y. */
+    private static int toggleRow(String label, ToggleButton b, int x, int y, int w) {
+        Ui.text(label, x, y + 6, Ui.WHITE);
+        place(b, x + w - ToggleButton.W, y);
+        return y + 24;
+    }
+
     private void drawLinkedUser(String user, int x, int y, int mouseX, int mouseY, int top, int bottom) {
-        String template = Ui.tr("packs.account.linked_to", "\0");
-        int split = template.indexOf('\0');
-        String prefix = split >= 0 ? template.substring(0, split) : template + " ";
-        String suffix = split >= 0 ? template.substring(split + 1) : "";
         int cx = x;
-        if (!prefix.isEmpty()) {
-            Ui.text(prefix, cx, y, Ui.WHITE);
-            cx += Ui.width(prefix);
+        if (!linkPrefix.isEmpty()) {
+            Ui.text(linkPrefix, cx, y, Ui.GREY);
+            cx += linkPrefixW;
         }
         int uw = Ui.width(user);
         boolean inList = mouseY >= top && mouseY < bottom;
         boolean hovered = inList && mouseX >= cx && mouseX < cx + uw && mouseY >= y - 1 && mouseY < y + 10;
-        int color = hovered ? LINK_HOVER : LINK_COLOR;
-        Ui.text(user, cx, y, color);
-        GuiElement.fill(cx, y + 9, cx + uw, y + 10, color);
+        Ui.text(user, cx, y, Ui.WHITE);
+        if (hovered) GuiElement.fill(cx, y + 9, cx + uw, y + 10, Ui.TEXT_PRIMARY);
         linkedUser = user;
         linkX0 = cx;
         linkY0 = y - 1;
@@ -198,7 +232,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         linkY1 = y + 10;
         if (hovered) screen.tip(Ui.userPage(user), mouseX, mouseY);
         cx += uw;
-        if (!suffix.isEmpty()) Ui.text(suffix, cx, y, Ui.WHITE);
+        if (!linkSuffix.isEmpty()) Ui.text(linkSuffix, cx, y, Ui.GREY);
     }
 
     private static void place(ButtonWidget b, int x, int y) {
@@ -209,7 +243,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void drawListOverlay(int mouseX, int mouseY) {
-        scroll.draw(width / 2 + 165, screen.top(), screen.bottom());
+        scroll.draw(width - 10, screen.top() + 4, screen.bottom() - 4);
     }
 
     @Override
@@ -262,8 +296,13 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
                     }
                 });
                 break;
-            case ID_SETTINGS:
-                Minecraft.getInstance().openScreen(new SettingsScreen(screen));
+            case ID_CARD:
+                core.editSettings(new PacksCore.SettingsEditor() {
+                    @Override
+                    public void edit(Settings s) {
+                        s.lookAtCard = !s.lookAtCard;
+                    }
+                });
                 break;
             default:
                 break;

@@ -3,9 +3,9 @@ package gg.texturepacks.mod.legacy.gui;
 import net.minecraft.client.gui.GuiButton;
 
 /**
- * One tab of {@link PacksScreen} (Discover, Library, Players, Account). The screen owns the tab
- * row, the footer Done and the framing; a panel owns its header controls, its list area and its
- * row buttons.
+ * One tab of {@link PacksScreen} (Discover, Library, Players, Account). The screen owns the header
+ * row (icon, title, tabs), the footer buttons and the framing; a panel owns its header controls,
+ * its list area and its row buttons.
  */
 public abstract class Panel {
     protected PacksScreen screen;
@@ -16,9 +16,9 @@ public abstract class Panel {
         this.screen = screen;
     }
 
-    /** Header height: the tab row (32) plus this panel's controls row, if any. */
+    /** Header height: the header row plus this panel's own controls row, if any. */
     public int headerHeight() {
-        return 32;
+        return PacksScreen.HEADER_H;
     }
 
     public int footerHeight() {

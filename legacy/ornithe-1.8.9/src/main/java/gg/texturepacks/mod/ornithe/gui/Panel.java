@@ -13,11 +13,11 @@ public abstract class Panel {
     }
 
     public int headerHeight() {
-        return 32;
+        return Ui.HEADER_H;
     }
 
     public int footerHeight() {
-        return 32;
+        return Ui.FOOTER_H;
     }
 
     public abstract void init(int width, int height);
@@ -28,10 +28,6 @@ public abstract class Panel {
     }
 
     public void drawHeader(int mouseX, int mouseY) {
-    }
-
-    public float scroll() {
-        return 0;
     }
 
     public void action(ButtonWidget button) {

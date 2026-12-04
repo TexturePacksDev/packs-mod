@@ -121,4 +121,29 @@ class CacheTest {
         assertEquals("{\"a\":1}", new String(e.body, "UTF-8"));
         assertEquals("\"e1\"", e.etag);
     }
+
+    @Test
+    void diskCacheSkipsRecentTouchAndPresizesReads() throws Exception {
+        File dir = Files.createTempDirectory("diskcache-touch").toFile();
+        DiskCache cache = new DiskCache(dir, 1_000_000);
+        byte[] payload = new byte[65_537];
+        for (int i = 0; i < payload.length; i++) payload[i] = (byte) (i * 31 + 7);
+        cache.put("big", payload);
+        cache.put("empty", new byte[0]);
+
+        File f = cache.fileFor("big");
+        long fiveMinAgo = (System.currentTimeMillis() - 5 * 60_000L) / 1000L * 1000L;
+        assertTrue(f.setLastModified(fiveMinAgo));
+        long recorded = f.lastModified();
+
+        assertArrayEquals(payload, cache.get("big"));
+        assertArrayEquals(new byte[0], cache.get("empty"));
+        assertEquals(recorded, f.lastModified(), "recent file should not trigger setLastModified syscall");
+
+        long hourAgo = (System.currentTimeMillis() - 60 * 60_000L) / 1000L * 1000L;
+        assertTrue(f.setLastModified(hourAgo));
+        long stale = f.lastModified();
+        assertArrayEquals(payload, cache.get("big"));
+        assertTrue(f.lastModified() > stale, "stale file (>30 min) should refresh lastModified on disk");
+    }
 }

@@ -14,7 +14,6 @@ import gg.texturepacks.mod.core.cache.JsonCache;
 import gg.texturepacks.mod.core.install.Library;
 import gg.texturepacks.mod.core.tasks.Cancellable;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
-import gg.texturepacks.mod.core.util.Descriptions;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.get.GetFlow;
 import gg.texturepacks.mod.get.Prepare;
@@ -24,129 +23,147 @@ import gg.texturepacks.mod.gui.Links;
 import gg.texturepacks.mod.gui.Narration;
 import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.SleekButton;
 import gg.texturepacks.mod.gui.Snackbar;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
-import gg.texturepacks.mod.gui.compat.PacksBaseScreen;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
+import gg.texturepacks.mod.gui.compat.PacksPopupScreen;
+import gg.texturepacks.mod.gui.compat.PacksWidget;
+import gg.texturepacks.mod.gui.tex.Textures;
+import gg.texturepacks.mod.social.Badges;
+import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * A pack's page (SPEC section 4, rebuilt in P2 after the owner's "it looks sloppy"): on the left
- * one large screenshot with a strip of equal thumbnails right under it (no arrows); on the right
- * the pack's title in large type, the creator with their face, one short line of facts
- * ("16x · Made for 1.8.9 · Works on 26.3"), the counts only when they mean something, eight item
- * textures in inventory slots across the column, a full-width Get, then Recolor, Like and the site
- * as three equal buttons; under them the Get status (only when there is one: errors in red with
- * one action), the description, at most four lines with "... More" that opens it in the column,
- * and "More like this": related packs as compact rows right under it that fill the rest of the
- * column, so it ends where the strip ends (P2 round 2 and 3: the critic's "dead space in the right
- * column", "wall of text" and "band above More like this").
- * <p>
- * Everything sits on one grid: the columns share their top and bottom edges, and the block's top
- * is where a pack with screenshots puts it, so moving between packs never makes the page jump.
- * The gallery's size depends only on the window and on whether the pack has more than one
- * screenshot (assumed until the details arrive, which holds for nearly every pack), so the
- * picture never moves when the details land. Opening the page (and resting the pointer on Get)
- * asks the server to prepare the file, which never costs the cap.
+ * The pack page: a modal popup (the Packs panel, flat dark gray with a 1 px gray border, square)
+ * over the dimmed Discover screen, between its header and footer, or over the world when opened
+ * from Look-At. Left: the screenshot gallery and its thumbnail strip, with the pack's item
+ * textures in vanilla slots under it (a pack without screenshots gets a small icon box instead,
+ * and the right column takes the width). Right: icon, title and creator; a row of stats without
+ * boxes (gray label above, white value); the main button (green Get, Apply or Update; a vanilla
+ * Remove once applied); Recolor, Like and Website as vanilla buttons; a plain coloured status
+ * line with its small inline action; and "MORE LIKE THIS", which takes the rest of the column.
+ * Pack descriptions are hidden for now (the data still loads; only a failed load shows one plain
+ * line there). The square close button sits in the top right corner. The page never says which
+ * game versions a pack works on: every pack works on every version.
  */
-public final class PackScreen extends PacksBaseScreen {
-    private static final int MARGIN = 10;
-    private static final int TOP = 10;
-    private static final int MAX_CONTENT_W = 940;
-    /** The gutter between the columns, and between the columns and the related row. */
-    private static final int GAP = 10;
-    /** Space between the three secondary buttons. */
+public final class PackScreen extends PacksPopupScreen {
+    /** Space kept between a popup and the Packs screen's header and footer separators. */
+    private static final int BAND_MARGIN = 6;
+    /** A popup's distance from the window edges when nothing frames it. */
+    private static final int EDGE_MARGIN = 10;
+    private static final int MODAL_PAD = 12;
+    private static final int GAP = 12;
     private static final int BUTTON_GAP = 4;
-    private static final int LINE = 12;
+    private static final int BUTTON_H = 20;
+    /** The close button's distance from the panel's top and right edges. */
+    private static final int CLOSE_INSET = 5;
     private static final int RELATED_LABEL_H = 12;
-    /** Space between the description and the "More like this" label. */
     private static final int RELATED_SPACE = 6;
-    /** ... and between the status or the buttons and the label when there is no description. */
     private static final int RELATED_SPACE_ALONE = 4;
-    private static final int STATUS_ROW = 20;
-    private static final int RIGHT_MIN = 160;
-    private static final int RIGHT_MAX = 300;
-    /** The description keeps at least this much room (two lines and More). */
-    private static final int DESCRIPTION_MIN = 30;
-    /** A collapsed description shows at most this many lines (the last ends in "... More"). */
-    private static final int DESCRIPTION_LINES = 4;
-    /** ... and gives up lines down to this many only when that makes room for one more related row. */
-    private static final int DESCRIPTION_LINES_MIN = 2;
+    private static final int STATUS_ROW = BUTTON_H;
+    private static final int RIGHT_MIN = 184;
+    private static final int RIGHT_MAX = 304;
+    /** The left column of a pack without screenshots: a square box with the 64 px icon. */
+    private static final int COMPACT_W = 104;
+    /** The right column's widest when the left one is the compact icon box. */
+    private static final int RIGHT_MAX_COMPACT = 400;
+    /** Space between the gallery (or icon box) and the item slots. */
+    private static final int ITEM_GAP = 8;
     private static final int LINE_H = 10;
-    private static final int HOVER_PREPARE_TICKS = 6; // 300 ms
+    /** The stats row: a gray label line, 1 px, then a white value line. */
+    private static final int STAT_H = 19;
+    /** Least space between a stat's text and the next column. */
+    private static final int STAT_GAP = 4;
+    private static final int ICON = 24;
+    private static final int HOVER_PREPARE_TICKS = 6;
     private static final Component RELATED = Component.translatable("packs.pack.more_like_this");
-    private static final net.minecraft.resources.Identifier DEFAULT_FACE =
-            net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");
+    private static final Component STAT_RESOLUTION = Component.translatableWithFallback("packs.pack.stat.resolution", "Resolution");
+    private static final Component STAT_DOWNLOADS = Component.translatableWithFallback("packs.pack.stat.downloads", "Downloads");
+    private static final Component STAT_LIKES = Component.translatableWithFallback("packs.pack.stat.likes", "Likes");
+    private static final Component STAT_SIZE = Component.translatableWithFallback("packs.pack.stat.size", "Size");
+    private static final Identifier DEFAULT_FACE =
+            Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");
 
     private final PacksScreen root;
     private final Screen parent;
+    private final boolean standalone;
     private final ModCard card;
 
     private Catalog.Detail detail;
     private Cancellable load;
     private int getHoverTicks;
 
-    private HeaderAndFooterLayout layout;
     private Gallery gallery;
-    /** Whether the layout gave the gallery its strip. */
+    private ItemSlots slots;
     private boolean laidStrip = true;
+    private boolean laidCompact;
     private ProgressButton get;
-    private Button recolor;
+    private SleekButton recolor;
     private HeartButton like;
-    private Button site;
-    private Button statusAction;
+    private SleekButton site;
+    /** The square close button, or a "Back" link on a page opened from another pack's page. */
+    private PacksWidget closeBtn;
+    private SleekButton statusAction;
     private Runnable statusActionRun;
-    /** The action sits at the end of the first status row (Undo) instead of under the lines. */
     private boolean statusActionInline;
-    private ScrollText description;
+    /** Shown where the description was when the details could not load (descriptions are hidden for now). */
+    private Component loadError;
+    private int loadErrorColor = Theme.TEXT_SECONDARY;
+    private int loadErrorY = -1;
+    private String loadErrorText = "";
     private RelatedList related;
     private final Runnable onApplied = this::refreshGet;
 
+    // Modal card bounds
+    private int modalX;
+    private int modalY;
+    private int modalW;
+    private int modalH;
+
+    // Right-column layout coordinates
     private int infoX;
     private int infoY;
     private int infoW;
+    private int iconSize = ICON;
+    private int titleX;
+    private int authorY = -1;
+    private int statsTileY = -1;
+    private int statusY;
+    private int statusTextY;
     private int relatedLabelY = -1;
     private int relatedX;
-    private int statusY;
-    /** Where the first status line is drawn. */
-    private int statusTextY;
-    /** Where the creator, fact and count lines are drawn (set by the layout). */
-    private int authorY;
-    private int metaY;
-    private int statsY = -1;
-    /** The title as drawn: one or two lines at {@link #titleScale}. */
+    private String relatedTitle = "";
+
     private final List<FormattedCharSequence> titleLines = new ArrayList<FormattedCharSequence>(2);
-    private int titleScale = 2;
+    private float titleScale = 1.5f;
     private String authorLine = "";
-    private String metaLine = "";
     private String statsLine = "";
-    /** The longer form of the facts line, shown as its tooltip (converted, size). */
-    private final List<FormattedCharSequence> metaTooltip = new ArrayList<FormattedCharSequence>(3);
-    /** Download counts below this are not shown (pack page; cards show none). */
-    public static final int MIN_SHOWN_DOWNLOADS = 100;
-    private Component worksLine;
     private String headUrl;
-    /** Status lines under the buttons (Applied, errors, cap details), with their colours. */
+
+    // The stats row: up to four columns, texts cut to their column in layout
+    private final String[] statLabels = new String[4];
+    private final String[] statValues = new String[4];
+    private final int[] statX = new int[4];
+    private int statCount;
+
     private final List<Component> statusLines = new ArrayList<Component>();
     private final List<Integer> statusColors = new ArrayList<Integer>();
-    /** The status lines wrapped to the column (built at layout time, never per frame). */
     private final List<FormattedCharSequence> statusDraw = new ArrayList<FormattedCharSequence>();
     private final List<Integer> statusDrawColors = new ArrayList<Integer>();
     private String statusKey = "";
-    /** What the status block was built from: rebuilt only when one of these changes. */
+
     private GetFlow sigFlow;
     private int sigVersion = -2;
     private String sigApplied;
@@ -156,7 +173,6 @@ public final class PackScreen extends PacksBaseScreen {
     private boolean sigOffline;
     private long sigMinute = -1;
     private boolean sigRunning;
-    /** The problem of the flow's current error (built once per error, not every tick). */
     private Problem problem;
     private int problemVersion = -1;
     private String narratedFirst = "";
@@ -169,6 +185,7 @@ public final class PackScreen extends PacksBaseScreen {
         super(Component.literal(card.title));
         this.root = root;
         this.parent = parent;
+        this.standalone = parent == null || root == null;
         this.card = card;
     }
 
@@ -177,46 +194,75 @@ public final class PackScreen extends PacksBaseScreen {
     }
 
     @Override
-    protected void init() {
-        // No header bar: the title is the page's own large heading in the right column.
-        layout = new HeaderAndFooterLayout(this, 0, HeaderAndFooterLayout.DEFAULT_HEADER_AND_FOOTER_HEIGHT);
-        LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
-        footer.addChild(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).width(150).build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> root.closeAll()).width(150).build());
+    protected Screen popupParent() {
+        // Keep Discover visibly dimmed behind this modal (even when stacked via "More like this")
+        return standalone ? null : root;
+    }
 
+    @Override
+    protected Layout popupLayout() {
+        return null;
+    }
+
+    @Override
+    protected int[] modalBounds() {
+        return modalW > 0 && modalH > 0 ? new int[]{modalX, modalY, modalW, modalH} : null;
+    }
+
+    @Override
+    protected void drawPopupChrome(Gfx g) {
+        if (modalW > 0 && modalH > 0) {
+            Theme.modalSurface(g, modalX, modalY, modalW, modalH, 7);
+        }
+    }
+
+    @Override
+    protected void init() {
+        initParent();
         gallery = new Gallery();
         gallery.setFallback(card.thumb);
         gallery.setIcon(card.icon);
         gallery.setOnChange(this::onGalleryChange);
+
+        slots = new ItemSlots();
+        slots.visible = false;
+
         get = new ProgressButton(Component.translatable("packs.pack.get"), this::onGet);
-        recolor = Button.builder(Component.translatable("packs.pack.recolor"), b -> onRecolor()).build();
-        recolor.setTooltip(Tooltip.create(Component.translatable("packs.pack.recolor.tooltip")));
+        get.setHeight(BUTTON_H);
+        recolor = new SleekButton(60, BUTTON_H, Component.translatable("packs.pack.recolor"), Theme.Style.SECONDARY, this::onRecolor);
+        recolor.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("packs.pack.recolor.tooltip")));
         like = new HeartButton(this::onLike);
         syncLike();
-        site = Button.builder(Component.translatable("packs.pack.site"), b -> Links.confirm(this, Links.packPage(card.slug))).build();
-        site.setTooltip(Tooltip.create(Component.translatable("packs.pack.site.tooltip")));
-        statusAction = Button.builder(Component.empty(), b -> {
+        site = new SleekButton(60, BUTTON_H, Component.translatable("packs.pack.site"), Theme.Style.SECONDARY,
+                () -> Links.confirm(this, Links.packPage(card.slug)));
+        site.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("packs.pack.site.tooltip")));
+
+        if (parent instanceof PackScreen) {
+            // Opened from "More like this": a text link back to the page before.
+            SleekButton back = new SleekButton(46, CloseButton.SIZE, Component.literal("\u2039 Back"), Theme.Style.GHOST, this::onClose);
+            back.setTooltip(net.minecraft.client.gui.components.Tooltip.create(CommonComponents.GUI_BACK));
+            closeBtn = back;
+        } else {
+            closeBtn = new CloseButton(CommonComponents.GUI_BACK, this::onClose);
+        }
+
+        statusAction = new SleekButton(60, BUTTON_H, Component.empty(), Theme.Style.SECONDARY, () -> {
             if (statusActionRun != null) statusActionRun.run();
-        }).build();
+        });
         statusAction.visible = false;
-        description = new ScrollText(font, Component.translatable("packs.pack.description"));
-        description.setExpandable(true);
-        description.setOnToggle(this::repositionElements);
+
         related = new RelatedList(other -> Screens.set(minecraft, new PackScreen(root, this, other)));
         related.visible = false;
 
         addRenderableWidget(gallery);
+        addRenderableWidget(slots);
         addRenderableWidget(get);
         addRenderableWidget(recolor);
         addRenderableWidget(like);
         addRenderableWidget(site);
         addRenderableWidget(statusAction);
-        addRenderableWidget(description);
         addRenderableWidget(related);
-        layout.visitWidgets(widget -> {
-            widget.setTabOrderGroup(1);
-            addRenderableWidget(widget);
-        });
+        addRenderableWidget(closeBtn);
 
         computeTexts();
         updateRecolor();
@@ -227,7 +273,6 @@ public final class PackScreen extends PacksBaseScreen {
 
     @Override
     protected void setInitialFocus() {
-        // Keyboard players land on Get, the page's one action.
         if (minecraft.getLastInputType().isKeyboard()) setInitialFocus(get);
         else super.setInitialFocus();
     }
@@ -251,14 +296,13 @@ public final class PackScreen extends PacksBaseScreen {
             @Override
             public void onError(ApiException error, boolean hasData) {
                 if (!hasData && detail == null) {
-                    // Offline: one quiet line here (the Get status says the rest when Get is pressed).
-                    description.setText(Component.translatable(error.isOffline() ? "packs.pack.offline_details" : "packs.error.generic"),
-                            error.isOffline() ? Colors.SECONDARY : Colors.ERROR);
+                    loadError = Component.translatable(error.isOffline() ? "packs.pack.offline_details" : "packs.error.generic");
+                    loadErrorColor = error.isOffline() ? Theme.TEXT_SECONDARY : Colors.ERROR;
+                    repositionElements();
                 }
             }
         });
         Prepare.ask(card.slug, null);
-        // Shows "browse only" at once for offline accounts, and restores a stored sign-in (no network).
         core.auth().restore().thenAccept(state -> minecraft.execute(() -> {
             refreshGet();
             if (state.phase == AuthService.Phase.SIGNED_IN) loadLiked(core);
@@ -272,7 +316,6 @@ public final class PackScreen extends PacksBaseScreen {
         core.executors().api(() -> {
             try {
                 AuthDtos.PackState state = core.api().mePack(card.slug);
-                // The page's own check also corrects the kept list (a like older than its 200 entries).
                 minecraft.execute(() -> {
                     core.likes().learn(card.slug, state.liked, card, expected);
                     syncLike();
@@ -290,42 +333,27 @@ public final class PackScreen extends PacksBaseScreen {
         if (card.icon == null && data.card != null && data.card.icon != null) gallery.setIcon(data.card.icon);
         updateRecolor();
         gallery.setShots(data.screenshots);
-        // Import notes, a first line that repeats the title, generic headings, emoji, bare links,
-        // a lone signature and a line that only names the creator go.
-        List<String> creators = new ArrayList<String>(data.authors.size() + 1);
-        for (Catalog.Person p : data.authors) {
-            if (p.name != null) creators.add(p.name);
-            if (p.username != null) creators.add(p.username);
-        }
-        if (creators.isEmpty() && !bestCard().authorName().isEmpty()) creators.add(bestCard().authorName());
-        String text = Descriptions.clean(bestCard().title, data.description, creators);
-        // No description: nothing at all (a "No description" line is only noise).
-        description.setText(Component.literal(text), Colors.TEXT);
+        slots.setItems(data.items);
+        // Pack descriptions are hidden for now: data.description is kept but not shown.
+        loadError = null;
         related.setCards(data.related.isEmpty() ? Collections.<ModCard>emptyList() : data.related);
         if (!data.authors.isEmpty()) headUrl = data.authors.get(0).head;
         computeTexts();
         repositionElements();
         PacksCore core = PacksClient.coreOrNull();
         if (core != null && data.card != null && card.slug.equals(data.card.slug)) core.recents().remember(data.card);
-        // The full card can change the button (a page opened from a player starts with a stub
-        // without an update time or the exclusive mark): rebuild the Get status from it.
         sigFlow = null;
         sigVersion = -2;
         refreshGet();
     }
 
-    /**
-     * The fullest card known: the detail's own card once it arrived (a page opened from a player
-     * or the look-at card starts with only the slug, title and icon).
-     */
     private ModCard bestCard() {
         return detail != null && detail.card != null && card.slug.equals(detail.card.slug) ? detail.card : card;
     }
 
     private void computeTexts() {
-        PacksCore core = PacksClient.coreOrNull();
-        ModCard card = bestCard();
-        String author = card.authorName();
+        ModCard c = bestCard();
+        String author = c.authorName();
         if (detail != null && !detail.authors.isEmpty()) {
             StringBuilder names = new StringBuilder();
             for (Catalog.Person p : detail.authors) {
@@ -334,85 +362,65 @@ public final class PackScreen extends PacksBaseScreen {
             }
             author = names.toString();
         }
-        int textW = Math.max(20, infoW);
-        authorLine = Ui.trim(font, author, textW - 12);
+        int closeReserve = closeBtn != null ? closeBtn.getWidth() + 4 : 16;
+        int headerRoom = Math.max(20, infoW - iconSize - 8 - closeReserve);
+        authorLine = Ui.trim(font, author, headerRoom - 12);
+        relatedTitle = RELATED.getString().toUpperCase(Locale.ROOT);
+
+        // The stats row: only what the pack has, never which game versions it works on.
+        statCount = 0;
+        if (c.res > 0) addStat(STAT_RESOLUTION, c.res + "x");
+        if (c.downloads > 0) addStat(STAT_DOWNLOADS, Theme.compactNumber(c.downloads));
+        if (c.likes > 0) addStat(STAT_LIKES, Theme.compactNumber(c.likes));
+        if (detail != null && detail.size > 0) addStat(STAT_SIZE, Ui.size(detail.size));
+        layoutStats();
+
+        // The same counts as one line (tests).
         String sep = Component.translatable("packs.separator").getString();
-        String res = card.res > 0 ? card.res + "x" : "";
-        String madeFor = card.ver.isEmpty() ? "" : Component.translatable("packs.pack.made_for", card.ver).getString();
-        String forShort = card.ver.isEmpty() ? "" : Component.translatable("packs.pack.made_for.short", card.ver).getString();
-        // "Works on" only when it says something: the pack was made for another version.
-        worksLine = null;
-        String works = "";
-        if (core != null && detail != null && detail.install != null) {
-            String mc = core.game().mcVersion();
-            String mode = detail.install.mode == null ? "" : detail.install.mode;
-            if (!("native".equals(mode) && card.ver.equals(mc))) works = Component.translatable("packs.pack.works_on", mc).getString();
-            String key = "native".equals(mode) ? "packs.pack.works_on"
-                    : "creator-build".equals(mode) ? "packs.pack.works_on.creator"
-                    : "packs.pack.works_on.converted";
-            worksLine = Component.translatable(key, mc);
-        }
-        // One short line; parts drop from the long form until it fits the column.
-        // A bare "1.8.9" next to "Works on" is ambiguous: the short form says "For 1.8.9".
-        String[][] forms = {
-                {res, madeFor, works},
-                {res, forShort, works},
-                {res, works},
-                {res, forShort},
-        };
-        metaLine = "";
-        for (String[] form : forms) {
-            String line = join(sep, form);
-            if (font.width(line) <= textW) {
-                metaLine = line;
-                break;
-            }
-        }
-        if (metaLine.isEmpty()) metaLine = Ui.trim(font, join(sep, forms[0]), textW);
-        metaTooltip.clear();
-        if (worksLine != null) metaTooltip.add(worksLine.getVisualOrderText());
-        if (detail != null && detail.size > 0) metaTooltip.add(Component.literal(Ui.size(detail.size)).getVisualOrderText());
-        // Small numbers are no social proof: downloads from 100 on, likes from 1 on. The line only
-        // exists when there is something on it (decided from the card, known before the details).
         StringBuilder stats = new StringBuilder();
-        if (card.downloads >= MIN_SHOWN_DOWNLOADS) {
-            stats.append(Component.translatable("packs.pack.downloads", Ui.number(card.downloads)).getString());
+        if (c.downloads > 0) {
+            stats.append(Component.translatable("packs.pack.downloads", Ui.number(c.downloads)).getString());
         }
-        if (card.likes > 0) {
+        if (c.likes > 0) {
             if (stats.length() > 0) stats.append(sep);
-            stats.append(Component.translatable(card.likes == 1 ? "packs.pack.likes.one" : "packs.pack.likes",
-                    Ui.number(card.likes)).getString());
+            stats.append(Component.translatable(c.likes == 1 ? "packs.pack.likes.one" : "packs.pack.likes",
+                    Ui.number(c.likes)).getString());
         }
-        statsLine = Ui.trim(font, stats.toString(), textW);
+        statsLine = stats.toString();
     }
 
-    private static String join(String sep, String[] parts) {
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p == null || p.isEmpty()) continue;
-            if (sb.length() > 0) sb.append(sep);
-            sb.append(p);
-        }
-        return sb.toString();
+    private void addStat(Component label, String value) {
+        if (statCount >= 4) return;
+        statLabels[statCount] = label.getString();
+        statValues[statCount] = value;
+        statCount++;
     }
 
-    /** The title in large type: one or two lines at 2x when it fits, else two lines at the plain size. */
+    /**
+     * Places the stat columns from the right column's left edge, one after the other: each a
+     * quarter of the column wide however many there are, texts cut to their column.
+     */
+    private void layoutStats() {
+        if (statCount == 0 || infoW <= 0) return;
+        int colW = infoW / 4;
+        int room = Math.max(8, colW - STAT_GAP);
+        for (int i = 0; i < statCount; i++) {
+            statX[i] = infoX + i * colW;
+            statLabels[i] = Ui.trim(font, statLabels[i], room);
+            statValues[i] = Ui.trim(font, statValues[i], room);
+        }
+    }
+
     private void layoutTitle(int w) {
         titleLines.clear();
         String text = bestCard().title;
         Component title = Component.literal(text);
-        if (font.width(title) * 2 <= w) {
-            titleScale = 2;
+        if (font.width(title) * 1.5f <= w) {
+            titleScale = 1.5f;
             titleLines.add(title.getVisualOrderText());
             return;
         }
-        List<FormattedCharSequence> two = font.split(title, Math.max(10, w / 2));
-        if (two.size() <= 2) {
-            titleScale = 2;
-            titleLines.addAll(two);
-            return;
-        }
-        titleScale = 1;
+        titleScale = 1.0f;
         List<FormattedCharSequence> one = font.split(title, Math.max(10, w));
         titleLines.add(one.get(0));
         if (one.size() == 2) {
@@ -424,29 +432,40 @@ public final class PackScreen extends PacksBaseScreen {
     }
 
     private int titleHeight() {
-        return titleLines.size() * 9 * titleScale + (titleLines.size() - 1) * titleScale;
+        return Math.round(titleLines.size() * 9 * titleScale + Math.max(0, titleLines.size() - 1) * 2);
     }
 
-    /** Recolor needs the server's colour list (and the feature on); until then it waits, greyed. */
     private void updateRecolor() {
         if (recolor == null) return;
         PacksCore core = PacksClient.coreOrNull();
         boolean on = core == null || core.config().features.recolor;
-        recolor.active = on && !bestCard().exclusive && detail != null && detail.recolors != null && !detail.recolors.site.isEmpty();
+        boolean avail = on && !bestCard().exclusive && detail != null && detail.recolors != null && !detail.recolors.site.isEmpty();
+        recolor.active = avail;
+        if (avail) {
+            recolor.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("packs.pack.recolor.tooltip")));
+        } else {
+            Component reason = detail == null
+                    ? Component.translatable("packs.discover.loading")
+                    : Component.literal("Recolors are not available for this pack");
+            recolor.setTooltip(net.minecraft.client.gui.components.Tooltip.create(reason));
+        }
     }
 
-    /** A screenshot left the gallery (its picture never loaded): the strip may no longer be needed. */
     private void onGalleryChange() {
-        if (gallery != null && laidStrip != wantsStrip()) repositionElements();
+        if (gallery != null && (laidStrip != wantsStrip() || laidCompact != noShots())) repositionElements();
     }
 
     private boolean wantsStrip() {
         return detail == null || gallery.count() > 1;
     }
 
+    /** The details are in and the pack has no screenshot: the left column is a small icon box. */
+    private boolean noShots() {
+        return detail != null && gallery.count() == 0;
+    }
+
     // ------------------------------------------------------------------ Get
 
-    /** The selected file of this pack as it is (not a recolor), or null when none is live. */
     private String appliedFile() {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return null;
@@ -457,7 +476,6 @@ public final class PackScreen extends PacksBaseScreen {
         return null;
     }
 
-    /** The selected recolor of this pack, or null. */
     private Library.Entry appliedRecolor() {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return null;
@@ -468,7 +486,6 @@ public final class PackScreen extends PacksBaseScreen {
         return null;
     }
 
-    /** The newest install of this pack for this game version (manifest only, no disk). */
     private Library.Entry installedEntry() {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return null;
@@ -479,20 +496,17 @@ public final class PackScreen extends PacksBaseScreen {
         return null;
     }
 
-    /** The installed file is older than the server's (the Get button then says Update). */
     private boolean outdated(Library.Entry installed) {
-        ModCard card = bestCard();
-        return installed != null && card.updated > 0 && installed.updated > 0 && card.updated > installed.updated;
+        ModCard c = bestCard();
+        return installed != null && c.updated > 0 && installed.updated > 0 && c.updated > installed.updated;
     }
 
     private void onGet() {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return;
         String applied = appliedFile();
-        ModCard card = bestCard();
-        GetFlow flow = GetFlow.of(card);
-        // The pack you play with is the most common update: Update is the main action even when
-        // it is applied (the new file swaps in for the old one in the same reload).
+        ModCard c = bestCard();
+        GetFlow flow = GetFlow.of(c);
         if (applied != null && !flow.running() && !outdated(installedEntry())) {
             removeApplied(applied);
             return;
@@ -514,7 +528,6 @@ public final class PackScreen extends PacksBaseScreen {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return;
         syncLike();
-        // Resting on Get for 300 ms asks the server to prepare again if the first ask did not find it ready.
         if (get.isHovered() && !get.busy()) {
             if (++getHoverTicks == HOVER_PREPARE_TICKS && appliedFile() == null && installedEntry() == null) Prepare.ask(card.slug, null);
         } else {
@@ -522,20 +535,17 @@ public final class PackScreen extends PacksBaseScreen {
         }
     }
 
-    /** The Get button and the status block from the flow, the install record and the game's stack. */
     private void refreshGet() {
         if (get == null) return;
         PacksCore core = PacksClient.coreOrNull();
         GetFlow flow = GetFlow.peek(card.slug);
         boolean running = flow != null && flow.running();
         if (running) {
-            // The label follows progress every tick; the status block below only on a change.
             switch (flow.stage()) {
                 case SIGNING_IN:
                     get.running(Component.translatable("packs.get.signing_in"), -1f);
                     break;
                 case STARTING:
-                    // A fast answer never flashes a word: the label stays "Get" for the first moment.
                     get.running(Component.translatable(flow.stageMillis() > 250 ? "packs.get.starting" : "packs.pack.get"), 0f);
                     break;
                 case PREPARING:
@@ -582,24 +592,32 @@ public final class PackScreen extends PacksBaseScreen {
         if (!running) {
             boolean outdated = outdated(installed);
             if (applied != null) {
-                get.idle(Component.translatable(outdated ? "packs.get.update" : "packs.get.remove"));
-                lines.add(Component.translatable("packs.get.applied"));
-                colors.add(Colors.SUCCESS);
+                // The status says "Applied" unless the main button already does (while Undo is offered).
+                if (outdated || !undo) {
+                    lines.add(Component.translatable("packs.get.applied"));
+                    colors.add(Theme.SUCCESS_TEXT);
+                }
                 if (outdated) {
-                    // Update took the button: Remove is the status row's action.
+                    // Green Update, and Remove as the small inline action.
+                    get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
+                    get.idle(Component.translatable("packs.get.update"));
                     final String file = applied;
                     action = Component.translatable("packs.get.remove");
                     inline = true;
                     actionRun = () -> removeApplied(file);
+                } else {
+                    // A plain vanilla Remove. While the Get's Undo is offered, Undo is the one way
+                    // to take it off: the main button rests as an inactive "Applied".
+                    get.setIdleStyle(Theme.Style.SECONDARY);
+                    get.idle(Component.translatable(undo ? "packs.get.applied" : "packs.get.remove"));
+                    if (undo) get.active = false;
                 }
             } else if (recolorEntry != null) {
-                // A recolor is on, not the pack as it is: the button keeps the plain pack's own
-                // action, and the status row says which colour is on, with its own Remove (or the
-                // Undo of the change that just put it on).
+                get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
                 get.idle(Component.translatable(installed == null ? "packs.pack.get" : outdated ? "packs.get.update" : "packs.get.apply"));
                 if (installed == null && bestCard().exclusive) get.active = false;
                 lines.add(Component.translatable("packs.get.recolor_applied", GetFlow.colorName(recolorEntry.color)));
-                colors.add(Colors.SUCCESS);
+                colors.add(Theme.SUCCESS_TEXT);
                 if (!undo) {
                     final String file = recolorEntry.file;
                     final String title = recolorTitle(recolorEntry);
@@ -612,23 +630,23 @@ public final class PackScreen extends PacksBaseScreen {
                     };
                 }
             } else if (undo) {
-                // Just removed: say so while Undo is offered.
+                get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
                 get.idle(Component.translatable(installed != null ? "packs.get.apply" : "packs.pack.get"));
                 lines.add(Component.translatable("packs.get.removed"));
-                colors.add(Colors.SECONDARY);
+                colors.add(Theme.TEXT_SECONDARY);
             } else if (installed != null) {
+                get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
                 get.idle(Component.translatable(outdated ? "packs.get.update" : "packs.get.apply"));
             } else {
+                get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
                 get.idle(Component.translatable("packs.pack.get"));
                 if (bestCard().exclusive) {
-                    // Exclusive packs are shown but never handed out: say so before a click.
                     get.active = false;
                     lines.add(Component.translatable("packs.get.exclusive"));
-                    colors.add(Colors.SECONDARY);
+                    colors.add(Theme.TEXT_SECONDARY);
                 }
             }
             if (undo) {
-                // The 8 second Undo after an apply or remove (SPEC: "Applied <Pack> · Undo").
                 action = Component.translatable("packs.snackbar.undo");
                 inline = true;
                 actionRun = () -> {
@@ -648,12 +666,12 @@ public final class PackScreen extends PacksBaseScreen {
                 colors.add(p.color);
                 for (Component extra : p.details) {
                     lines.add(extra);
-                    colors.add(Colors.SECONDARY);
+                    colors.add(Theme.TEXT_SECONDARY);
                 }
                 Component resets = p.resetsLine();
                 if (resets != null) {
                     lines.add(1, resets);
-                    colors.add(1, Colors.SECONDARY);
+                    colors.add(1, Theme.TEXT_SECONDARY);
                 }
                 action = p.action;
                 inline = false;
@@ -675,7 +693,6 @@ public final class PackScreen extends PacksBaseScreen {
             statusActionRun = actionRun;
             statusActionInline = inline;
             repositionElements();
-            // The narrator speaks a new status (Applied, an error, the cap) as it appears, not the clock.
             String first = lines.isEmpty() ? "" : lines.get(0).getString();
             if (!first.isEmpty() && !first.equals(narratedFirst)) Narration.say(statusNarration());
             narratedFirst = first;
@@ -686,10 +703,6 @@ public final class PackScreen extends PacksBaseScreen {
         return Component.translatable("packs.recolor.titled", card.title, GetFlow.colorName(entry.color)).getString();
     }
 
-    /**
-     * Wraps the status lines to the column ({@code firstW} for the first line, which may share its
-     * row with an inline button): an essential word ("not download") is never cut off.
-     */
     private void wrapStatus(int firstW, int restW) {
         statusDraw.clear();
         statusDrawColors.clear();
@@ -701,7 +714,6 @@ public final class PackScreen extends PacksBaseScreen {
         }
     }
 
-    /** The status lines as one narration ("Applied", or the error with its details). */
     private Component statusNarration() {
         if (statusLines.isEmpty()) return Component.empty();
         return CommonComponents.joinForNarration(statusLines.toArray(new Component[0]));
@@ -711,84 +723,134 @@ public final class PackScreen extends PacksBaseScreen {
 
     @Override
     protected void repositionElements() {
-        if (layout == null) return;
-        layout.arrangeElements();
-        int x0 = MARGIN;
-        int x1 = width - MARGIN;
-        if (x1 - x0 > MAX_CONTENT_W) {
-            // Very wide GUI spaces (GUI scale 1 on a big window): the page keeps its proportions,
-            // centred, instead of a giant picture next to a thin column of small text.
-            x0 = (width - MAX_CONTENT_W) / 2;
-            x1 = x0 + MAX_CONTENT_W;
-        }
-        int y0 = TOP;
-        int y1 = height - layout.getFooterHeight() - 8;
-        int contentW = x1 - x0;
-        int availH = Math.max(60, y1 - y0);
+        if (gallery == null) return;
+        resizeParent();
+
+        boolean overPacks = !standalone;
+        int top = modalTop(overPacks);
+        int maxModalW = modalMaxW(width);
+        int maxModalH = modalBottom(overPacks, height) - top;
+        int innerMaxW = Math.max(200, maxModalW - 2 * MODAL_PAD);
+        int innerMaxH = Math.max(140, maxModalH - 2 * MODAL_PAD);
+
         boolean strip = wantsStrip();
         laidStrip = strip;
-        boolean twoColumns = contentW >= 400;
+        boolean compact = noShots();
+        laidCompact = compact;
+        boolean hasItems = detail != null && detail.items != null && !detail.items.isEmpty();
+        boolean twoColumns = innerMaxW >= 420;
+
+        int leftW;
+        int rightW;
+        int innerH;
+        int leftTotalH;
+        boolean showItems = false;
+
+        if (twoColumns && compact) {
+            // No screenshot: a small icon box on the left, the right column gets the width.
+            leftW = COMPACT_W;
+            rightW = Math.min(RIGHT_MAX_COMPACT, innerMaxW - GAP - leftW);
+            int slotH = ItemSlots.heightFor(leftW);
+            showItems = hasItems && COMPACT_W + ITEM_GAP + slotH <= innerMaxH;
+            leftTotalH = COMPACT_W + (showItems ? ITEM_GAP + slotH : 0);
+            innerH = Math.min(innerMaxH, Math.max(leftTotalH, rightNeed(rightW)));
+            modalW = leftW + GAP + rightW + 2 * MODAL_PAD;
+            modalH = innerH + 2 * MODAL_PAD;
+        } else if (twoColumns) {
+            int rightPref = Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, innerMaxW * 41 / 100));
+            int room = innerMaxW - GAP - rightPref;
+            // Room under the gallery for the item row: plain slots first; double ones only when
+            // the gallery stays wide enough for them with their taller row reserved.
+            boolean reserve = hasItems && innerMaxH >= 200;
+            int gw = fitGallery(room, innerMaxH - (reserve ? ItemSlots.SLOT + ITEM_GAP : 0), strip);
+            if (reserve && gw >= ItemSlots.DOUBLE_W) {
+                int big = fitGallery(room, innerMaxH - 2 * ItemSlots.SLOT - ITEM_GAP, strip);
+                gw = big >= ItemSlots.DOUBLE_W ? big : Gallery.snap(Math.min(gw, ItemSlots.DOUBLE_W - 1), strip);
+            }
+            rightW = Math.min(RIGHT_MAX, innerMaxW - GAP - gw);
+            leftW = gw;
+            int gh = Gallery.heightFor(gw, strip);
+            int slotH = ItemSlots.heightFor(gw);
+            showItems = hasItems && gh + ITEM_GAP + slotH <= innerMaxH;
+            leftTotalH = gh + (showItems ? ITEM_GAP + slotH : 0);
+            innerH = Math.min(innerMaxH, Math.max(leftTotalH, rightNeed(rightW)));
+            modalW = leftW + GAP + rightW + 2 * MODAL_PAD;
+            modalH = innerH + 2 * MODAL_PAD;
+        } else {
+            // One column: the gallery on top (none without screenshots), the rest under it.
+            rightW = innerMaxW;
+            leftW = compact ? 0 : Gallery.snap(Math.min(innerMaxW, Gallery.widthFor(innerMaxH * 36 / 100, strip)), strip);
+            leftTotalH = compact ? 0 : Gallery.heightFor(leftW, strip);
+            innerH = innerMaxH;
+            modalW = innerMaxW + 2 * MODAL_PAD;
+            modalH = innerH + 2 * MODAL_PAD;
+        }
+
+        modalX = (width - modalW) / 2;
+        modalY = top + Math.max(0, (maxModalH - modalH) / 2);
+
+        int innerLeft = modalX + MODAL_PAD;
+        int innerTop = modalY + MODAL_PAD;
+        int innerBottom = modalY + modalH - MODAL_PAD;
 
         int rx;
-        int rw;
         int ry;
-        int rightBottom;
         if (twoColumns) {
-            // The gallery takes the full height; the right column takes the rest of the width.
-            int rightPref = Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, contentW * 34 / 100));
-            int gw = Gallery.snap(Math.min(contentW - GAP - rightPref, Gallery.widthFor(availH, strip)), strip);
-            rw = Math.min(RIGHT_MAX, contentW - GAP - gw);
-            // The block's top: where a pack with a full gallery and strip puts it, for every pack,
-            // so going from pack to pack never makes the title jump.
-            int refGw = Gallery.snap(Math.min(contentW - GAP - rightPref, Gallery.widthFor(availH, true)), true);
-            int refH = Math.min(availH, Math.max(Gallery.heightFor(refGw, true), rightNeed(Math.min(RIGHT_MAX, contentW - GAP - refGw))));
-            int top = y0 + Math.max(0, (availH - refH) / 2);
-            if (detail != null && gallery.count() == 0) {
-                // No screenshots: a plain picture box as tall as the column (at least 40% of the
-                // height) instead of a huge dark box beside a short column.
-                description.setWidth(rw);
-                int natural = rightNeed(rw) - DESCRIPTION_MIN + Math.min(description.lineCount(), DESCRIPTION_LINES) * LINE_H;
-                gw = Math.min(gw, Gallery.widthFor(Math.max(natural, availH * 2 / 5), false));
-                rw = Math.min(RIGHT_MAX, contentW - GAP - gw);
+            if (compact) gallery.layoutIconBox(innerLeft, innerTop, leftW);
+            else gallery.layout(innerLeft, innerTop, leftW, strip);
+            gallery.visible = true;
+            if (showItems) {
+                slots.layout(innerLeft, gallery.getY() + gallery.getHeight() + ITEM_GAP, leftW);
+                slots.visible = true;
+            } else {
+                slots.visible = false;
             }
-            int need = rightNeed(rw);
-            int gh = Gallery.heightFor(gw, strip);
-            int colH = Math.min(availH - (top - y0), Math.max(gh, need));
-            int total = gw + GAP + rw;
-            int left = x0 + (contentW - total) / 2;
-            gallery.layout(left, top, gw, strip);
-            rx = left + gw + GAP;
-            ry = top;
-            rightBottom = top + colH;
+            rx = innerLeft + leftW + GAP;
+            ry = innerTop;
         } else {
-            // Narrow windows: the gallery on top, the column under it.
-            int gw = Gallery.snap(Math.min(contentW, Gallery.widthFor(availH * 9 / 20, strip)), strip);
-            gallery.layout(x0 + (contentW - gw) / 2, y0, gw, strip);
-            rw = contentW;
-            rx = x0 + (contentW - rw) / 2;
-            ry = y0 + gallery.getHeight() + 6;
-            rightBottom = y1;
+            slots.visible = false;
+            rx = innerLeft;
+            if (compact) {
+                gallery.visible = false;
+                ry = innerTop;
+            } else {
+                gallery.layout(innerLeft + (innerMaxW - leftW) / 2, innerTop, leftW, strip);
+                gallery.visible = true;
+                ry = gallery.getY() + gallery.getHeight() + 8;
+            }
         }
+
+        // The close button (or Back link) in the panel's top right corner
+        closeBtn.setPosition(modalX + modalW - CLOSE_INSET - closeBtn.getWidth(), modalY + CLOSE_INSET);
 
         infoX = rx;
         infoY = ry;
-        infoW = rw;
+        infoW = rightW;
+        iconSize = rightW >= 200 ? ICON : 20;
+        titleX = rx + iconSize + 8;
         computeTexts();
-        layoutTitle(rw);
-        int y = ry + titleHeight() + 6;
-        authorY = authorLine.isEmpty() ? -1 : y;
-        if (!authorLine.isEmpty()) y += LINE;
-        metaY = y;
-        y += LINE;
-        statsY = statsLine.isEmpty() ? -1 : y;
-        if (!statsLine.isEmpty()) y += LINE;
-        y += 6;
+        layoutTitle(Math.max(40, rightW - iconSize - 8 - closeBtn.getWidth() - 4));
+
+        int headerTextH = titleHeight() + (authorLine.isEmpty() ? 0 : 12);
+        authorY = authorLine.isEmpty() ? -1 : ry + titleHeight() + 2;
+        int y = ry + Math.max(iconSize, headerTextH) + 8;
+
+        // The stats row
+        if (statCount > 0 && innerBottom - y > 100) {
+            statsTileY = y;
+            y += STAT_H + 8;
+        } else {
+            statsTileY = -1;
+        }
+
+        // Get, full width
         get.setPosition(rx, y);
-        get.setWidth(rw);
-        y += 20 + BUTTON_GAP;
-        // Recolor, Like and the site: three equal buttons on one row, edge to edge with Get.
-        int bw = (rw - 2 * BUTTON_GAP) / 3;
-        int last = rw - 2 * (bw + BUTTON_GAP);
+        get.setWidth(rightW);
+        y += get.getHeight() + BUTTON_GAP;
+
+        // Recolor, Like and Website: three equal vanilla buttons
+        int bw = (rightW - 2 * BUTTON_GAP) / 3;
+        int last = rightW - 2 * (bw + BUTTON_GAP);
         recolor.setPosition(rx, y);
         recolor.setWidth(bw);
         like.setPosition(rx + bw + BUTTON_GAP, y);
@@ -796,77 +858,61 @@ public final class PackScreen extends PacksBaseScreen {
         site.setPosition(rx + 2 * (bw + BUTTON_GAP), y);
         site.setWidth(last);
         Component siteFull = Component.translatable("packs.pack.site");
-        site.setMessage(font.width(siteFull) + 8 <= last ? siteFull : Component.translatable("packs.pack.site.short"));
-        y += 20 + BUTTON_GAP;
+        site.setMessage(font.width(siteFull) + 10 <= last ? siteFull : Component.translatable("packs.pack.site.short"));
+        y += BUTTON_H + BUTTON_GAP;
+
+        // Status: plain coloured text, its Undo or Remove inline on the right (as wide as Website),
+        // or an error's action as a button under it
         statusY = y;
-        // An inline action (Undo, Remove) is exactly the button above it: same width, same height.
-        int inlineW = Math.max(last, font.width(statusAction.getMessage()) + 16);
         boolean inline = statusAction.visible && statusActionInline;
-        wrapStatus(inline ? rw - inlineW - 4 : rw, rw);
-        // The status takes room only when there is one (no unexplained gap under the buttons).
-        // With an inline action (Undo, Remove) the first row is button-high.
+        wrapStatus(inline ? rightW - last - 6 : rightW, rightW);
         if (inline) {
             statusTextY = statusY + (STATUS_ROW - 8) / 2;
-            y += Math.max(STATUS_ROW, (STATUS_ROW - 8) / 2 + statusDraw.size() * 11) + 4;
-            statusAction.setWidth(inlineW);
-            statusAction.setHeight(20);
-            statusAction.setPosition(rx + rw - inlineW, statusY);
+            y += Math.max(STATUS_ROW, (STATUS_ROW - 8) / 2 + statusDraw.size() * 11) + BUTTON_GAP;
+            statusAction.setWidth(last);
+            statusAction.setHeight(BUTTON_H);
+            statusAction.setPosition(rx + rightW - last, statusY);
         } else {
-            statusTextY = statusY + 1;
-            if (!statusDraw.isEmpty()) y += statusDraw.size() * 11 + 3;
+            statusTextY = statusY;
+            if (!statusDraw.isEmpty()) y += statusDraw.size() * 11 + BUTTON_GAP;
             if (statusAction.visible) {
                 statusAction.setPosition(rx, y);
-                statusAction.setWidth(Math.min(rw, Math.max(100, font.width(statusAction.getMessage()) + 24)));
-                y += 24;
+                statusAction.setWidth(Math.min(rightW, Math.max(96, font.width(statusAction.getMessage()) + 22)));
+                statusAction.setHeight(BUTTON_H);
+                y += BUTTON_H + BUTTON_GAP;
             }
         }
-        int bottom = twoColumns ? Math.min(y1, Math.max(rightBottom, y + DESCRIPTION_MIN)) : y1;
-        layoutDescriptionAndRelated(rx, rw, y, bottom, twoColumns ? Math.min(bottom, gallery.getY() + gallery.getHeight()) : bottom);
+
+        // A failed load: one plain line where the description was (descriptions are hidden for now).
+        if (loadError != null && innerBottom - y >= LINE_H) {
+            loadErrorY = y;
+            loadErrorText = Ui.trim(font, loadError.getString(), rightW);
+            y += LINE_H + RELATED_SPACE;
+        } else {
+            loadErrorY = -1;
+        }
+        layoutRelated(rx, rightW, y, innerBottom);
     }
 
-    /**
-     * The column under the buttons: the description (at most {@link #DESCRIPTION_LINES} lines
-     * while collapsed, its last line ending in "... More"), then "More like this" right under it,
-     * as many whole rows as fit, the last one on {@code listBottom} (the strip's bottom edge).
-     * The description may run lower than the strip ({@code bottom}) when the column is short. Height short of one more row makes
-     * the rows (and their pictures) a little taller, never a band of empty space. Opened with More,
-     * the description takes the whole column and the related rows step aside until Less.
-     */
-    private void layoutDescriptionAndRelated(int rx, int rw, int y, int bottom, int listBottom) {
-        description.setWidth(rw);
-        int lines = description.lineCount();
+    /** "MORE LIKE THIS" right under the status, its rows filling the rest of the column. */
+    private void layoutRelated(int rx, int rw, int y, int listBottom) {
         int n = related.count();
-        boolean open = description.expanded() && lines > 0;
-        int descLines = Math.min(lines, DESCRIPTION_LINES);
         int rows = 0;
         int room = 0;
-        if (!open && n > 0) {
-            // Fewer description lines only when that buys another row (the largest cap wins a tie).
-            int best = -1;
-            for (int cap = DESCRIPTION_LINES; cap >= DESCRIPTION_LINES_MIN; cap--) {
-                int shown = Math.min(lines, cap);
-                int r = listBottom - y - (shown > 0 ? shown * LINE_H + RELATED_SPACE : RELATED_SPACE_ALONE) - RELATED_LABEL_H;
-                int k = Math.min(n, RelatedList.rowsFor(r));
-                // Not even one row at the usual height (small GUI spaces): one compact row.
-                if (k == 0 && r >= RelatedList.ROW_H_MIN) k = 1;
-                if (k > best) {
-                    best = k;
-                    descLines = shown;
-                    room = r;
-                }
-            }
-            rows = Math.max(0, best);
+        if (n > 0) {
+            room = listBottom - y - RELATED_SPACE_ALONE - RELATED_LABEL_H;
+            rows = Math.min(n, RelatedList.rowsFor(room));
+            if (rows == 0 && room >= RelatedList.ROW_H_MIN) rows = 1;
         }
         related.setRows(rows);
         related.setGap(RelatedList.ROW_GAP);
-        related.setRowHeight(rows > 0 ? (room - (rows - 1) * RelatedList.ROW_GAP) / rows : RelatedList.ROW_H);
+        related.setRowHeight(rows > 0 ? Math.min(44, (room - (rows - 1) * RelatedList.ROW_GAP) / rows) : RelatedList.ROW_H);
         if (rows > 0) {
             int listH = related.listHeight();
             int listY = listBottom - listH;
-            // Every related pack shows at full height and much more room is left (a huge GUI
-            // space): the rows stay under the description and the rest falls at the very bottom.
-            int under = y + (descLines > 0 ? descLines * LINE_H + RELATED_SPACE : RELATED_SPACE_ALONE) + RELATED_LABEL_H;
-            if (listY - under > 2 * LINE_H) listY = under;
+            int under = y + RELATED_SPACE_ALONE + RELATED_LABEL_H;
+            if (listY < under) listY = under;
+            if (listY - under > 18) listY = under;
             relatedX = rx;
             relatedLabelY = listY - RELATED_LABEL_H;
             related.setPosition(rx, listY);
@@ -877,27 +923,48 @@ public final class PackScreen extends PacksBaseScreen {
             related.visible = false;
             relatedLabelY = -1;
         }
-        description.setPosition(rx, y);
-        if (open) {
-            // The whole text, or the column's height in whole lines with "Less" on the last one.
-            int fit = Math.max(2, (bottom - y) / LINE_H);
-            description.setHeight(Math.min(lines + 1, fit) * LINE_H);
-        } else {
-            description.setHeight(Math.max(1, descLines) * LINE_H);
-        }
-        description.visible = lines > 0 && bottom - y >= LINE_H;
     }
 
-    /** Height the right column's fixed parts need at a width, plus a short description. */
     private int rightNeed(int w) {
-        int keep = infoW;
-        infoW = w;
-        computeTexts();
-        layoutTitle(w);
-        infoW = keep;
-        int status = statusLines.isEmpty() && !statusAction.visible ? 0 : STATUS_ROW + 4;
-        return titleHeight() + 6 + (authorLine.isEmpty() ? 1 : 2) * LINE + (statsLine.isEmpty() ? 0 : LINE) + 6
-                + 2 * (20 + BUTTON_GAP) + status + DESCRIPTION_MIN;
+        int h = ICON + 8 + STAT_H + 8 + BUTTON_H + BUTTON_GAP + BUTTON_H + BUTTON_GAP;
+        if (!statusLines.isEmpty() || statusAction.visible) {
+            h += (statusAction.visible && statusActionInline ? STATUS_ROW : statusLines.size() * 11) + BUTTON_GAP;
+            if (statusAction.visible && !statusActionInline) h += BUTTON_H + BUTTON_GAP;
+        }
+        if (loadError != null) h += LINE_H + RELATED_SPACE;
+        if (related != null && related.count() > 0) {
+            h += RELATED_SPACE_ALONE + RELATED_LABEL_H + RelatedList.ROW_H_MIN;
+        }
+        return h;
+    }
+
+    /** The widest gallery up to {@code room} whose height fits {@code h}. */
+    private static int fitGallery(int room, int h, boolean strip) {
+        return Gallery.snap(Math.min(room, Gallery.widthFor(h, strip)), strip);
+    }
+
+    /**
+     * The widest a popup over the Packs screen may be: the Discover content column plus 20 px on
+     * each side, and never closer than 10 px to the window's edges.
+     */
+    static int modalMaxW(int width) {
+        int contentW = Math.min(820, width - 2 * Math.max(26, width / 14));
+        return Math.max(100, Math.min(contentW + 40, width - 2 * EDGE_MARGIN));
+    }
+
+    /** A popup's highest top edge: under the Packs header with room to spare, else 10 px down. */
+    static int modalTop(boolean overPacks) {
+        return overPacks ? PacksScreen.HEADER_H + BAND_MARGIN : EDGE_MARGIN;
+    }
+
+    /** A popup's lowest bottom edge: above the Packs footer with room to spare, else 10 px up. */
+    static int modalBottom(boolean overPacks, int height) {
+        return overPacks ? height - PacksScreen.FOOTER_H - BAND_MARGIN : height - EDGE_MARGIN;
+    }
+
+    /** True when this page sits over the Packs screen (its header and footer stay clear). */
+    boolean overPacksScreen() {
+        return !standalone;
     }
 
     // ------------------------------------------------------------------ other actions
@@ -907,7 +974,6 @@ public final class PackScreen extends PacksBaseScreen {
         Screens.set(minecraft, new RecolorScreen(this, card, detail));
     }
 
-    /** The heart shows the kept likes of the signed-in account (empty when signed out). */
     private void syncLike() {
         if (like == null) return;
         PacksCore core = PacksClient.coreOrNull();
@@ -915,7 +981,6 @@ public final class PackScreen extends PacksBaseScreen {
         if (on != like.liked()) like.setLiked(on);
     }
 
-    /** The status lines under the buttons, joined (tests). */
     public String statusText() {
         StringBuilder sb = new StringBuilder();
         for (Component c : statusLines) {
@@ -926,52 +991,42 @@ public final class PackScreen extends PacksBaseScreen {
         return sb.toString();
     }
 
-    /** True when a status line wraps to a second row at the column's width (tests). */
     public boolean statusWrapsForTest() {
         return statusDraw.size() > statusLines.size();
     }
 
-    /** The inline status action (Undo, Remove) or null when none shows inline (tests). */
-    public Button inlineActionForTest() {
+    public SleekButton inlineActionForTest() {
         return statusAction.visible && statusActionInline ? statusAction : null;
     }
 
-    /** The downloads and likes line (tests): empty while the numbers are too small to show. */
     public String statsLine() {
         return statsLine;
     }
 
-    /** The gallery (tests). */
     public Gallery galleryForTest() {
         return gallery;
     }
 
-    /** The "More like this" list (tests). */
+    public ItemSlots slotsForTest() {
+        return slots;
+    }
+
     public RelatedList relatedForTest() {
         return related;
     }
 
-    /** The description box (tests). */
-    public ScrollText descriptionForTest() {
-        return description;
-    }
-
-    /** The Get button (tests). */
     public ProgressButton getButtonForTest() {
         return get;
     }
 
-    /** The Get button's label (tests). */
     public String getLabel() {
         return get.getMessage().getString();
     }
 
-    /** True when the heart is on (tests). */
     public boolean isLiked() {
         return like != null && like.liked();
     }
 
-    /** Presses the heart like a click (tests). */
     public void toggleLikeForTest() {
         onLike();
     }
@@ -996,9 +1051,7 @@ public final class PackScreen extends PacksBaseScreen {
         toggleLike(core);
     }
 
-    /** Optimistic; a refused like is put back by Likes and a toast says so (PacksClient). */
     private void toggleLike(final PacksCore core) {
-        // The account is still loading (a renewal in progress): nothing to change yet.
         if (!core.likes().signedIn()) return;
         boolean now = core.likes().toggle(card.slug, card);
         syncLike();
@@ -1039,59 +1092,70 @@ public final class PackScreen extends PacksBaseScreen {
 
     @Override
     public Component getNarrationMessage() {
-        Component base = CommonComponents.joinForNarration(getTitle(), Component.literal(authorLine), Component.literal(metaLine));
-        if (worksLine != null) base = CommonComponents.joinForNarration(base, worksLine);
+        Component base = CommonComponents.joinForNarration(getTitle(), Component.literal(authorLine));
+        if (loadError != null) base = CommonComponents.joinForNarration(base, loadError);
         return statusLines.isEmpty() ? base : CommonComponents.joinForNarration(base, statusNarration());
     }
 
     // ------------------------------------------------------------------ drawing
 
     @Override
-    protected void drawMenuBackground(Gfx g) {
-        menuBackground(0, 0, width, height);
-        if (layout == null) return;
-        int bottom = height - layout.getFooterHeight();
-        g.tiled(minecraft.level == null ? Ui.MENU_LIST_BACKGROUND : Ui.INWORLD_MENU_LIST_BACKGROUND,
-                0, 0, width, bottom, width, bottom, 32, 32);
-    }
-
-    @Override
     protected void drawAfter(Gfx g, int mouseX, int mouseY, float delta) {
-        if (layout == null) return;
-        int bottom = height - layout.getFooterHeight();
-        g.tiled(minecraft.level == null ? Screen.FOOTER_SEPARATOR : Screen.INWORLD_FOOTER_SEPARATOR, 0, bottom, 0f, 0f, width, 2, 32, 2);
-
+        if (gallery == null) return;
         long now = System.currentTimeMillis();
+
+        // Pack icon and title (1.5x when it fits)
+        Ui.packIcon(g, bestCard().icon, PacksExecutors.PRIORITY_VISIBLE, infoX, infoY, iconSize, now);
         int y = infoY;
         for (FormattedCharSequence line : titleLines) {
-            if (titleScale == 1) g.text(line, infoX, y, Colors.TEXT, true);
-            else g.scaledText(line, infoX, y, titleScale, Colors.TEXT);
-            y += 9 * titleScale + titleScale;
+            if (titleScale <= 1.01f) g.text(line, titleX, y, Theme.TEXT_PRIMARY, true);
+            else g.scaledText(line, titleX, y, titleScale, Theme.TEXT_PRIMARY);
+            y += Math.round(9 * titleScale) + 2;
         }
-        // The creator's flat face (8x8, like vanilla's player list) and name on one line.
+
+        // Creator face and name in gray (and the gold Enthusiast icon)
         if (authorY >= 0) {
-            gg.texturepacks.mod.gui.tex.Textures.Tex head = headUrl == null ? null
-                    : gg.texturepacks.mod.gui.tex.Textures.get().get(headUrl, PacksExecutors.PRIORITY_VISIBLE, false);
+            Textures.Tex head = headUrl == null ? null
+                    : Textures.get().get(headUrl, PacksExecutors.PRIORITY_VISIBLE, false);
             if (head != null && head.ready()) {
-                Ui.cover(g, head, infoX, authorY, 8, 8, now);
+                Ui.cover(g, head, titleX, authorY, 8, 8, now);
             } else if (head == null ? detail != null : head.failed()) {
-                // No face on record (or it failed): vanilla's default skin face, never an empty square.
-                g.texture(DEFAULT_FACE, infoX, authorY, 8, 8, 8 / 64f, 8 / 64f, 16 / 64f, 16 / 64f, 64, 64, 1f);
+                g.texture(DEFAULT_FACE, titleX, authorY, 8, 8, 8 / 64f, 8 / 64f, 16 / 64f, 16 / 64f, 64, 64, 1f);
             } else {
-                g.fill(infoX, authorY, infoX + 8, authorY + 8, Ui.PLACEHOLDER);
+                g.fill(titleX, authorY, titleX + 8, authorY + 8, Theme.PLACEHOLDER);
             }
-            g.text(authorLine, infoX + 12, authorY, Colors.SECONDARY, true);
+            g.text(authorLine, titleX + 11, authorY, Theme.TEXT_SECONDARY, true);
+            if (bestCard().enthusiast) {
+                int bx = titleX + 11 + font.width(authorLine) + 5;
+                if (bx + 12 < closeBtn.getX() - 4) {
+                    g.text(Badges.ENTHUSIAST_ICON, bx, authorY, Colors.GOLD, false);
+                }
+            }
         }
-        g.text(metaLine, infoX, metaY, Colors.SECONDARY, true);
-        if (statsY >= 0) g.text(statsLine, infoX, statsY, Colors.SECONDARY, true);
+
+        // Stats: gray label above, 1 px, white value below, no boxes
+        if (statsTileY >= 0) {
+            for (int i = 0; i < statCount; i++) {
+                g.text(statLabels[i], statX[i], statsTileY, Theme.TEXT_MUTED, true);
+                g.text(statValues[i], statX[i], statsTileY + 10, Theme.TEXT_PRIMARY, true);
+            }
+        }
+
+        // Status: plain coloured lines
         int sy = statusTextY;
         for (int i = 0; i < statusDraw.size(); i++) {
             g.text(statusDraw.get(i), infoX, sy, statusDrawColors.get(i), true);
             sy += 11;
         }
-        if (relatedLabelY >= 0 && related.visible) g.text(RELATED, relatedX, relatedLabelY, Colors.TEXT, true);
-        if (!metaTooltip.isEmpty() && mouseX >= infoX && mouseX < infoX + font.width(metaLine) && mouseY >= metaY - 1 && mouseY < metaY + 9) {
-            g.tooltip(metaTooltip, mouseX, mouseY);
+
+        // A failed load (descriptions are hidden for now)
+        if (loadErrorY >= 0 && loadError != null) {
+            g.text(loadErrorText, infoX, loadErrorY, loadErrorColor, true);
+        }
+
+        // "MORE LIKE THIS"
+        if (relatedLabelY >= 0 && related.visible) {
+            Theme.sectionTitle(g, relatedX, relatedLabelY + 1, relatedTitle);
         }
     }
 
@@ -1104,7 +1168,6 @@ public final class PackScreen extends PacksBaseScreen {
         public final List<Component> details = new ArrayList<Component>(2);
         public Component action;
         private String kind = "";
-        /** When the cap resets (0 when this is not a cap): the "Resets in" line follows the clock. */
         long resetsAt;
         private long resetsMinute = -1;
         private Component resetsLine;
@@ -1150,8 +1213,6 @@ public final class PackScreen extends PacksBaseScreen {
                         p.kind = "enthusiasts";
                         break;
                     }
-                    // A Pack Enthusiast who has not unlocked this private pack: never offer the
-                    // subscription they already pay for. The weekly pick unlocks it on the site.
                     p = new Problem(Component.translatable("packs.get.pick_needed"), Colors.GOLD);
                     long next = Iso.parseMillis(api.stringField("nextPickAt"), 0);
                     if (bool(api, "unlockable") || next <= 0) {
@@ -1205,7 +1266,6 @@ public final class PackScreen extends PacksBaseScreen {
                     p.kind = "browser";
                     break;
                 case "offline":
-                    // Offline mode: say so, and that what is installed keeps working (Retry below).
                     p = error("packs.error.offline");
                     p.details.add(Component.translatable("packs.get.offline_detail"));
                     break;
@@ -1240,7 +1300,6 @@ public final class PackScreen extends PacksBaseScreen {
                     p = error("packs.error.generic");
                     break;
             }
-            // A quota answer has nothing to retry until the reset (its time is shown instead).
             if (p.action == null && !"quota".equals(p.kind) && !"pick".equals(p.kind) && !"account".equals(p.kind)
                     && !GetFlow.OFFLINE_ACCOUNT.equals(c) && !"exclusive".equals(c)
                     && !"not-found".equals(c) && !"being-checked".equals(c) && !GetFlow.DISABLED.equals(c) && !"disabled".equals(c)) {
@@ -1254,12 +1313,10 @@ public final class PackScreen extends PacksBaseScreen {
             return api.body != null && api.body.has(key) && api.body.get(key).isJsonPrimitive() && api.body.get(key).getAsBoolean();
         }
 
-        /** The action's kind (tests): enthusiasts, browser, retry, pick, account, quota or empty. */
         public String kind() {
             return kind;
         }
 
-        /** "Resets in 6 h", rebuilt when the minute changes; null when this is not a cap. */
         Component resetsLine() {
             if (resetsAt <= 0) return null;
             long now = System.currentTimeMillis();
@@ -1275,7 +1332,6 @@ public final class PackScreen extends PacksBaseScreen {
             return actionRun(screen, flow, screen::refreshGet);
         }
 
-        /** The action's work: the Pack Enthusiasts page, the pack's page, or a new try of the Get. */
         public Runnable actionRun(final Screen screen, final GetFlow flow, final Runnable refresh) {
             switch (kind) {
                 case "enthusiasts":

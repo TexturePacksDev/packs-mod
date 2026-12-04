@@ -1,6 +1,6 @@
 package gg.texturepacks.mod.gui.pack;
 
-import gg.texturepacks.mod.gui.Colors;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
@@ -9,31 +9,47 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
 /**
- * A vanilla button whose face fills from the left while something runs: the done part is drawn
- * with the highlighted button sprite, the rest with the plain one, both from the GUI atlas (so a
- * resource pack restyles it). The label stays white while it runs, grey only when disabled.
+ * The page's main action (Get / Apply / Update / Remove / Get recolored). Idle it is a Packs
+ * button face in its style: Minecraft green for Get, Apply and Update, a plain vanilla button with
+ * a white label for Remove (and the inactive "Applied" while Undo is offered). While the pack is being fetched it is a disabled vanilla button whose inside
+ * fills with Minecraft green over a dark track (a short green segment glides while the length is
+ * unknown), with the stage as a white label.
  */
 public final class ProgressButton extends PacksWidget {
-    private static final int FILL = 0x38FFFFFF;
+    /** The progress fill's inset from the button sprite's edge. */
+    private static final int INSET = 2;
+
     private final Runnable onPress;
-    /** 0..1 while running, below 0 for a plain button. */
+    /** 0..1 while running, below 0 for indeterminate or idle. */
     private float progress = -1f;
+    private float displayProgress;
     private boolean busy;
+    private Theme.Style idleStyle = Theme.Style.PRIMARY_GREEN;
+    /** The running label cut to the width, rebuilt only when the label or the width changes. */
+    private String shown = "";
+    private Component shownFor;
+    private int shownW = -1;
 
     public ProgressButton(Component label, Runnable onPress) {
-        super(0, 0, 100, 20, label);
+        super(0, 0, 120, 20, label);
         this.onPress = onPress;
+    }
+
+    /** The face when idle: {@link Theme.Style#PRIMARY_GREEN} for Get, Apply and Update, {@link Theme.Style#SECONDARY} for Remove. */
+    public void setIdleStyle(Theme.Style style) {
+        this.idleStyle = style == null ? Theme.Style.PRIMARY_GREEN : style;
     }
 
     /** A plain clickable button with this label. */
     public void idle(Component label) {
         setMessage(label);
         progress = -1f;
+        displayProgress = 0f;
         busy = false;
         active = true;
     }
 
-    /** A running state: not clickable, the label white, the face filled to {@code fill} (below 0: none). */
+    /** A running state: not clickable, the inside filled to {@code fill} (below 0: indeterminate). */
     public void running(Component label, float fill) {
         setMessage(label);
         progress = fill;
@@ -54,25 +70,44 @@ public final class ProgressButton extends PacksWidget {
     protected void draw(Gfx g, int mouseX, int mouseY, float delta) {
         int x = getX();
         int y = getY();
-        boolean hot = active && isHoveredOrFocused();
-        g.sprite(busy ? Ui.BUTTON : (!active ? Ui.BUTTON_OFF : (hot ? Ui.BUTTON_HOT : Ui.BUTTON)), x, y, width, height);
-        if (busy && progress > 0f) {
-            int fill = Math.round(width * Math.min(1f, progress));
-            g.scissor(x, y, x + fill, y + height);
-            g.sprite(Ui.BUTTON_HOT, x, y, width, height);
-            g.endScissor();
-            // The done part reads lighter, like a filling bar, not only by its outline.
-            g.fill(x + 1, y + 1, x + Math.max(1, fill - 1), y + height - 1, FILL);
+
+        if (!busy) {
+            boolean hot = active && isHoveredOrFocused();
+            Theme.button(g, x, y, width, height, getMessage(), hot, active, idleStyle);
+            return;
+        }
+
+        g.sprite(Ui.BUTTON_OFF, x, y, width, height);
+        int ix = x + INSET;
+        int iy = y + INSET;
+        int iw = Math.max(0, width - 2 * INSET);
+        int ih = Math.max(0, height - 2 * INSET);
+        g.fill(ix, iy, ix + iw, iy + ih, Theme.TRACK);
+        if (progress >= 0f) {
+            displayProgress += (Math.min(1f, progress) - displayProgress) * (Ui.reduceMotion() ? 1f : 0.25f);
+            int fillW = Math.round(iw * Math.max(0f, Math.min(1f, displayProgress)));
+            if (fillW > 0) g.fill(ix, iy, ix + fillW, iy + ih, Theme.GREEN_FACE);
+        } else if (!Ui.reduceMotion()) {
+            // Length unknown (Preparing, Signing in): a green segment glides across the track.
+            float phase = (System.currentTimeMillis() % 1100L) / 1100f;
+            int segW = Math.max(16, iw / 3);
+            int sx = ix - segW + Math.round((iw + segW) * phase);
+            int x0 = Math.max(ix, sx);
+            int x1 = Math.min(ix + iw, sx + segW);
+            if (x1 > x0) g.fill(x0, iy, x1, iy + ih, Theme.GREEN_FACE);
         }
         Component label = getMessage();
-        int color = busy || active ? Colors.TEXT : Colors.SECONDARY;
-        String text = Ui.trim(g.font(), label.getString(), width - 8);
-        g.centeredText(Component.literal(text), x + width / 2, y + (height - 8) / 2, color);
+        if (label != shownFor || width != shownW) {
+            shownFor = label;
+            shownW = width;
+            shown = Ui.trim(g.font(), label.getString(), Math.max(8, width - 12));
+        }
+        g.text(shown, x + (width - g.font().width(shown)) / 2, y + (height - 8) / 2, Theme.TEXT_PRIMARY, true);
     }
 
     @Override
     protected boolean mouseDown(double x, double y, int button) {
-        if (button != 0 || busy) return false;
+        if (button != 0 || busy || !active) return false;
         click();
         onPress.run();
         return true;
@@ -80,7 +115,7 @@ public final class ProgressButton extends PacksWidget {
 
     @Override
     protected boolean key(int key, int modifiers) {
-        if (busy || !Keys.isActivate(key)) return false;
+        if (busy || !active || !Keys.isActivate(key)) return false;
         click();
         onPress.run();
         return true;

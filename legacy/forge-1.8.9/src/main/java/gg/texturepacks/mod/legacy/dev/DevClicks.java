@@ -13,7 +13,6 @@ import gg.texturepacks.mod.legacy.gui.PackScreen;
 import gg.texturepacks.mod.legacy.gui.PacksGui;
 import gg.texturepacks.mod.legacy.gui.PacksScreen;
 import gg.texturepacks.mod.legacy.gui.RecolorScreen;
-import gg.texturepacks.mod.legacy.gui.SendsScreen;
 import gg.texturepacks.mod.legacy.gui.SettingsScreen;
 import gg.texturepacks.mod.legacy.gui.SideButton;
 import gg.texturepacks.mod.legacy.gui.Ui;
@@ -526,18 +525,6 @@ final class DevClicks {
                 return !DiscoverState.tags.isEmpty();
             }
         });
-        Act v = add("Filters Made for my version toggles", null, id(FiltersScreen.class, 3), new Effect() {
-            @Override
-            public boolean ok(Minecraft mc, Object b) {
-                return DiscoverState.myVersion != (Boolean) b;
-            }
-        });
-        v.snap = new Snap() {
-            @Override
-            public Object take(Minecraft mc) {
-                return DiscoverState.myVersion;
-            }
-        };
         Act e = add("Filters Pack Enthusiasts cycles", null, id(FiltersScreen.class, 4), new Effect() {
             @Override
             public boolean ok(Minecraft mc, Object b) {
@@ -588,20 +575,6 @@ final class DevClicks {
             @Override
             public boolean ok(Minecraft mc, Object b) {
                 return pack(mc) != null && pack(mc).galleryIndex() == 2;
-            }
-        });
-        add("pack page More shows the whole description", null, pageButton("more"), new Effect() {
-            @Override
-            public boolean ok(Minecraft mc, Object b) {
-                PackScreen p = pack(mc);
-                return p != null && p.expanded() && p.descriptionShown() > 4;
-            }
-        });
-        add("pack page Less shortens it again", null, pageButton("more"), new Effect() {
-            @Override
-            public boolean ok(Minecraft mc, Object b) {
-                PackScreen p = pack(mc);
-                return p != null && !p.expanded() && p.descriptionShown() == 4;
             }
         });
         add("pack page Like likes it", null, pageButton("like"), new Effect() {
@@ -804,10 +777,18 @@ final class DevClicks {
                 return s.showIconsOnOthers;
             }
         };
+        Flag card = new Flag() {
+            @Override
+            public boolean get(Settings s) {
+                return s.lookAtCard;
+            }
+        };
         toggle("Account Share my pack toggles", show(PacksScreen.TAB_ACCOUNT), id(PacksScreen.class, 403), share).settle = 40;
         toggle("Account Share my pack back", null, id(PacksScreen.class, 403), share);
         toggle("Account Icons on players toggles", null, id(PacksScreen.class, 404), others);
         toggle("Account Icons on players back", null, id(PacksScreen.class, 404), others);
+        toggle("Account Look-at card toggles", null, id(PacksScreen.class, 405), card);
+        toggle("Account Look-at card back", null, id(PacksScreen.class, 405), card);
         add("Account Get Pack Enthusiasts asks before opening the link", null, id(PacksScreen.class, 401), new Effect() {
             @Override
             public boolean ok(Minecraft mc, Object b) {
@@ -825,12 +806,6 @@ final class DevClicks {
                 return tabIs(mc, PacksScreen.TAB_ACCOUNT) && !Ui.lastOpened().contains("enthusiasts");
             }
         }).settle = 2;
-        add("Account Settings opens Settings", null, id(PacksScreen.class, 406), new Effect() {
-            @Override
-            public boolean ok(Minecraft mc, Object b) {
-                return on(mc, SettingsScreen.class);
-            }
-        });
     }
 
     private void settings() {
@@ -856,8 +831,16 @@ final class DevClicks {
                     }
                 },
         };
+        // Account no longer opens the popup (its toggles are inline there), so the walk opens it
+        // directly over the Account tab.
+        Runnable open = new Runnable() {
+            @Override
+            public void run() {
+                Minecraft.getMinecraft().displayGuiScreen(new SettingsScreen(new PacksScreen(new GuiMainMenu(), PacksScreen.TAB_ACCOUNT)));
+            }
+        };
         for (int i = 0; i < flags.length; i++) {
-            toggle("Settings " + names[i] + " toggles", null, id(SettingsScreen.class, ids[i]), flags[i]).settle = 5;
+            toggle("Settings " + names[i] + " toggles", i == 0 ? open : null, id(SettingsScreen.class, ids[i]), flags[i]).settle = 5;
             toggle("Settings " + names[i] + " back", null, id(SettingsScreen.class, ids[i]), flags[i]).settle = 5;
         }
         add("Settings Done goes back to Account", null, id(SettingsScreen.class, 0), new Effect() {

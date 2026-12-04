@@ -15,17 +15,23 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Discover's filters as a vanilla options screen: resolutions and tags as ON/OFF buttons, Made
- * for My Version, Pack Enthusiasts (All, Only, Hide), Reset and Done. Applied when it closes.
+ * Discover's filters as a popup: resolutions and tags as chips (gray when off, white with a white
+ * frame when on) under upper-case group titles, Pack Enthusiasts (All, Only, Hide) as a row with
+ * a vanilla button, Reset and Done. Never a game version filter (Packs works on every version).
+ * Applied when it closes.
  */
 public final class FiltersScreen extends OptionsGui {
     private static final int ID_DONE = 1;
     private static final int ID_RESET = 2;
-    private static final int ID_VERSION = 3;
     private static final int ID_ENTHUSIASTS = 4;
     private static final int ID_RES = 100;
     private static final int ID_TAG = 200;
     private static final List<Integer> DEFAULT_RES = Arrays.asList(8, 16, 32, 64, 128, 256, 512);
+    private static final int WIDTH = 330;
+    private static final int RES_PER_ROW = 4;
+    private static final int TAGS_PER_ROW = 3;
+    /** A group title's row above its chips. */
+    private static final int GROUP_H = 13;
 
     private final Runnable onClose;
     private Catalog.Filters filters;
@@ -33,6 +39,8 @@ public final class FiltersScreen extends OptionsGui {
     private final List<Catalog.Tag> tags = new ArrayList<Catalog.Tag>();
     private int resY;
     private int tagY;
+    private int enthusiastsY;
+    private String enthusiastsLabel = "";
 
     public FiltersScreen(GuiScreen parent, Runnable onClose) {
         super(parent, Ui.tr("packs.filters.title"));
@@ -63,57 +71,63 @@ public final class FiltersScreen extends OptionsGui {
         tags.clear();
         if (filters != null) tags.addAll(filters.tags);
 
-        int y = 40;
+        // The panel's height: the fixed rows, plus as many rows of tags as the window holds.
+        int resRows = (resolutions.size() + RES_PER_ROW - 1) / RES_PER_ROW;
+        int fixed = GROUP_H + resRows * 24 + 6 + GROUP_H + 6 + 24 + 8 + 20;
+        int maxTagRows = Math.max(1, (maxPanelHeight() - TITLE_H - PAD - fixed) / 24);
+        int shown = Math.min(tags.size(), maxTagRows * TAGS_PER_ROW);
+        int tagRows = shown > 0 ? (shown + TAGS_PER_ROW - 1) / TAGS_PER_ROW : 0;
+        panel(WIDTH, fixed + (tagRows > 0 ? tagRows * 24 : 10));
+
+        int y = contentTop();
         resY = y;
-        y += 12;
-        int perRow = 4;
+        y += GROUP_H;
         for (int i = 0; i < resolutions.size(); i++) {
             int r = resolutions.get(i);
-            int c = i % perRow;
-            buttonList.add(new GuiButton(ID_RES + i, cellX(c, perRow), y + (i / perRow) * 24, cellW(c, perRow), 20,
-                    onOff(r + "x", DiscoverState.resolutions.contains(r))));
+            int c = i % RES_PER_ROW;
+            buttonList.add(new ChipButton(ID_RES + i, cellX(c, RES_PER_ROW), y + (i / RES_PER_ROW) * 24, cellW(c, RES_PER_ROW), 20,
+                    r + "x", DiscoverState.resolutions.contains(r)));
         }
-        y += ((resolutions.size() + perRow - 1) / perRow) * 24 + 6;
+        y += resRows * 24 + 6;
         tagY = y;
-        y += 12;
-        // Tags, three to a row: as many rows as fit above the bottom buttons.
-        int tagsPerRow = 3;
-        int maxRows = Math.max(1, (height - 80 - y) / 24 - 1);
-        int shown = Math.min(tags.size(), maxRows * tagsPerRow);
-        String off = ": " + Ui.tr("options.off");
+        y += GROUP_H;
         for (int i = 0; i < shown; i++) {
             Catalog.Tag t = tags.get(i);
-            int c = i % tagsPerRow;
-            int w = cellW(c, tagsPerRow);
-            buttonList.add(new GuiButton(ID_TAG + i, cellX(c, tagsPerRow), y + (i / tagsPerRow) * 24, w, 20,
-                    onOff(Ui.trim(t.label, w - 8 - Ui.width(off)), DiscoverState.tags.contains(t.id))));
+            int c = i % TAGS_PER_ROW;
+            int w = cellW(c, TAGS_PER_ROW);
+            buttonList.add(new ChipButton(ID_TAG + i, cellX(c, TAGS_PER_ROW), y + (i / TAGS_PER_ROW) * 24, w, 20,
+                    Ui.trim(t.label, w - 8), DiscoverState.tags.contains(t.id)));
         }
-        if (shown > 0) y += ((shown + tagsPerRow - 1) / tagsPerRow) * 24 + 6;
-        else y += 16;
-        GuiButton version = new GuiButton(ID_VERSION, col(0), y, 150, 20, onOff(Ui.tr("packs.filters.my_version"), DiscoverState.myVersion));
-        tooltip(version, Ui.tr("packs.filters.my_version.tooltip"));
-        buttonList.add(version);
-        buttonList.add(new GuiButton(ID_ENTHUSIASTS, col(1), y, 150, 20,
-                Ui.tr("packs.filters.enthusiasts") + ": " + Ui.tr("packs.filters.enthusiasts." + DiscoverState.enthusiasts)));
-        // Where vanilla options screens put Done, or lower when the tags need the room.
-        int bottom = Math.min(height - 28, Math.max(y + 30, height / 6 + 168));
-        buttonList.add(new GuiButton(ID_RESET, col(0), bottom, 150, 20, Ui.tr("packs.filters.reset")));
-        buttonList.add(new GuiButton(ID_DONE, col(1), bottom, 150, 20, Ui.tr("gui.done")));
+        y += tagRows > 0 ? tagRows * 24 + 6 : 16;
+        // Pack Enthusiasts: All or Only on a vanilla button that switches. Never hidden.
+        enthusiastsY = y;
+        int ew = 0;
+        String[] modes = {DiscoverState.ENTHUSIASTS_ALL, DiscoverState.ENTHUSIASTS_ONLY};
+        for (String m : modes) ew = Math.max(ew, Ui.width(Ui.tr("packs.filters.enthusiasts." + m)));
+        ew = Math.max(TOGGLE_W, ew + 16);
+        enthusiastsLabel = Ui.trim(Ui.tr("packs.filters.enthusiasts"), contentWidth() - ew - 8);
+        buttonList.add(new GuiButton(ID_ENTHUSIASTS, contentLeft() + contentWidth() - ew, y, ew, 20,
+                Ui.tr("packs.filters.enthusiasts." + DiscoverState.enthusiasts)));
+        y += 24 + 8;
+        int half = (contentWidth() - 8) / 2;
+        buttonList.add(new GuiButton(ID_RESET, contentLeft(), y, half, 20, Ui.tr("packs.filters.reset")));
+        buttonList.add(new GuiButton(ID_DONE, contentLeft() + contentWidth() - half, y, half, 20, Ui.tr("gui.done")));
     }
 
-    /** Cells of a row that spans the vanilla 310 px option grid exactly, 4 px apart. */
+    /** Cells of a row that spans the content area exactly, 4 px apart. */
     private int cellX(int column, int perRow) {
-        return width / 2 - 155 + column * (310 + 4) / perRow;
+        return contentLeft() + column * (contentWidth() + 4) / perRow;
     }
 
     private int cellW(int column, int perRow) {
-        return (column + 1) * (310 + 4) / perRow - column * (310 + 4) / perRow - 4;
+        return (column + 1) * (contentWidth() + 4) / perRow - column * (contentWidth() + 4) / perRow - 4;
     }
 
     @Override
     protected void drawContent(int mouseX, int mouseY) {
-        Ui.text(Ui.tr("packs.filters.resolution"), width / 2 - 155, resY, Ui.GREY);
-        Ui.text(Ui.tr("packs.filters.tags"), width / 2 - 155, tagY, Ui.GREY);
+        Ui.sectionTitle(Ui.tr("packs.filters.resolution"), contentLeft(), resY + 1, Ui.WHITE);
+        Ui.sectionTitle(Ui.tr("packs.filters.tags"), contentLeft(), tagY + 1, Ui.WHITE);
+        rowLabel(enthusiastsLabel, enthusiastsY);
     }
 
     @Override
@@ -124,12 +138,9 @@ public final class FiltersScreen extends OptionsGui {
         }
         if (b.id == ID_RESET) {
             DiscoverState.clearFilters();
-        } else if (b.id == ID_VERSION) {
-            DiscoverState.myVersion = !DiscoverState.myVersion;
         } else if (b.id == ID_ENTHUSIASTS) {
             String e = DiscoverState.enthusiasts;
-            DiscoverState.enthusiasts = DiscoverState.ENTHUSIASTS_ALL.equals(e) ? DiscoverState.ENTHUSIASTS_ONLY
-                    : DiscoverState.ENTHUSIASTS_ONLY.equals(e) ? DiscoverState.ENTHUSIASTS_HIDE : DiscoverState.ENTHUSIASTS_ALL;
+            DiscoverState.enthusiasts = DiscoverState.ENTHUSIASTS_ALL.equals(e) ? DiscoverState.ENTHUSIASTS_ONLY : DiscoverState.ENTHUSIASTS_ALL;
         } else if (b.id >= ID_RES && b.id < ID_RES + resolutions.size()) {
             Integer r = resolutions.get(b.id - ID_RES);
             if (!DiscoverState.resolutions.remove(r)) DiscoverState.resolutions.add(r);

@@ -1,5 +1,6 @@
 package gg.texturepacks.mod.apply;
 
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.compat.Gfx;
 
 /**
@@ -12,9 +13,7 @@ import gg.texturepacks.mod.gui.compat.Gfx;
  */
 public final class SeamlessReload {
     /** Bar height in GUI pixels. */
-    private static final int BAR_H = 2;
-    private static final int TRACK = 0x66000000;
-    private static final int FILL = 0xFFFFFFFF;
+    private static final int BAR_H = 3;
 
     private static boolean armed;
     /** Overlays taken over (tests, diagnostics). */
@@ -46,10 +45,8 @@ public final class SeamlessReload {
         return true;
     }
 
-    /** The slim bar along the top edge: a dark track and a white fill, like vanilla's loading bar. */
+    /** Flat square progress bar along the top edge: dark track, Minecraft green fill. */
     public static void drawBar(Gfx g, int width, float progress) {
-        g.fill(0, 0, width, BAR_H, TRACK);
-        int w = Math.round(width * Math.max(0f, Math.min(1f, progress)));
-        if (w > 0) g.fill(0, 0, w, BAR_H, FILL);
+        Theme.progress(g, 0, 0, width, BAR_H, progress, Theme.GREEN);
     }
 }

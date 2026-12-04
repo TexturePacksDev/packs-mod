@@ -18,9 +18,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * (no thread exists until the first task). Never block the render thread on any of them.
  *
  * <ul>
- *   <li>net: 4 threads, priority queue. API calls run at {@link #PRIORITY_API} and jump ahead of
- *       queued image fetches so paging never starves behind thumbnails.</li>
- *   <li>decode: 2 low priority threads, priority queue, image decoding.</li>
+ *   <li>api: 3 dedicated threads at normal priority so API calls never wait behind in-flight
+ *       image downloads.</li>
+ *   <li>net: 8 threads, priority queue, image fetches.</li>
+ *   <li>decode: 2-4 low priority threads (scaled to CPU cores), priority queue, image decoding.</li>
  *   <li>io: 1 thread, disk writes of state files and cache trimming.</li>
  *   <li>install: 2 threads, long running install and download jobs only.</li>
  *   <li>auth: up to 3 threads for sign-in (the Mojang handshake, the link long poll of up to 10
@@ -37,6 +38,7 @@ public final class PacksExecutors implements Scheduler {
 
     private static final AtomicLong SEQUENCE = new AtomicLong();
 
+    private final ThreadPoolExecutor apiPool;
     private final ThreadPoolExecutor net;
     private final ThreadPoolExecutor decode;
     private final ExecutorService io;
@@ -46,8 +48,10 @@ public final class PacksExecutors implements Scheduler {
     private final ScheduledExecutorService timer;
 
     public PacksExecutors() {
-        net = priorityPool("Packs-Net", 4, Thread.NORM_PRIORITY - 1);
-        decode = priorityPool("Packs-Decode", 2, Thread.MIN_PRIORITY);
+        apiPool = priorityPool("Packs-API", 3, Thread.NORM_PRIORITY);
+        net = priorityPool("Packs-Net", 8, Thread.NORM_PRIORITY - 1);
+        int decodeThreads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+        decode = priorityPool("Packs-Decode", decodeThreads, Thread.NORM_PRIORITY - 2);
         io = Executors.newSingleThreadExecutor(factory("Packs-IO", Thread.NORM_PRIORITY - 1));
         install = Executors.newFixedThreadPool(2, factory("Packs-Install", Thread.NORM_PRIORITY - 1));
         auth = new ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<Runnable>(),
@@ -62,9 +66,9 @@ public final class PacksExecutors implements Scheduler {
         return submit(net, priority, task);
     }
 
-    /** Runs an API call ahead of queued image work. */
+    /** Runs an API call on the dedicated API pool so thumbnails never block it. */
     public <T> CompletableFuture<T> api(Callable<T> task) {
-        return submit(net, PRIORITY_API, task);
+        return submit(apiPool, PRIORITY_API, task);
     }
 
     /** Runs a decode task with the given priority (lower runs first). */
@@ -124,6 +128,7 @@ public final class PacksExecutors implements Scheduler {
     }
 
     public void shutdown() {
+        apiPool.shutdownNow();
         net.shutdownNow();
         decode.shutdownNow();
         io.shutdown();

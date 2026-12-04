@@ -22,7 +22,6 @@ import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.PacksSettingsScreen;
 import gg.texturepacks.mod.gui.QuickSwitcher;
 import gg.texturepacks.mod.gui.Screens;
-import gg.texturepacks.mod.gui.WhatPacksSendsScreen;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
@@ -190,12 +189,8 @@ public final class ButtonWalk {
             d.ticks(3);
         }, "packs.filters.reset");
         walk("Pack page", () -> openPack(dewier), back("gui.back", "PacksScreen", "gui.done", "TitleScreen"));
-        walkOnly("Pack page, long description", () -> openPack(longText), "description more");
-        walkOnly("Pack page, description open", () -> {
-            openPack(longText);
-            clickSpot(spotByLabel("description more"));
-            d.ticks(3);
-        }, "description less");
+        // Pack descriptions are hidden for now, so the page has no More or Less to walk
+        // (restore the "Pack page, long description" walks on longText with them).
         packPageStates();
         walk("Recolor", () -> {
             openPack(recolorPack);
@@ -1098,7 +1093,6 @@ public final class ButtonWalk {
         BUTTONS.put("packs.library.order", "screen:PackSelectionScreen");
         BUTTONS.put("packs.library.profile", "profile");
         BUTTONS.put("packs.account.sign_in", "signin");
-        BUTTONS.put("packs.sends.title", "screen:WhatPacksSendsScreen");
         BUTTONS.put("packs.settings.title", "screen:PacksSettingsScreen");
         BUTTONS.put("packs.account.sign_out", "signout");
         BUTTONS.put("packs.settings.clear_cache", "label");

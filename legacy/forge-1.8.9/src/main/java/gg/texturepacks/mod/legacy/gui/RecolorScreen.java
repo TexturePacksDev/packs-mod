@@ -19,10 +19,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Recolor on 1.8.9, the same content as the modern popup in the 1.8.9 options-screen language
- * (1.8.9 has no popups): the site's colour swatches as vanilla buttons with the colour inside, a
- * hex box, a live preview of eight item textures in vanilla inventory slots (the server's recolor
- * preview strip, no cost), "4 of 5 left today", Cancel and Get recolored (counts one recolor; its
+ * Recolor on 1.8.9, the same content as the modern popup, as a Packs popup over the pack page:
+ * the site's colour swatches as vanilla buttons with the colour inside, a hex box, a live preview
+ * of eight item textures in vanilla inventory slots (the server's recolor preview strip, no cost),
+ * Cancel and Get recolored (counts one recolor; its
  * progress fills the button like Get). A colour shown for 300 ms, or a rest on Get recolored, asks
  * the server to prepare it ({@link Prepare}). When the recolored pack is live the screen goes back
  * to the pack page.
@@ -63,6 +63,7 @@ public final class RecolorScreen extends OptionsGui {
     private int stripX;
     private int stripY;
     private int statusY;
+    private int packTitleY;
     private String packTitle = "";
 
     public RecolorScreen(PackScreen page, ModCard card, Catalog.Detail detail) {
@@ -93,10 +94,12 @@ public final class RecolorScreen extends OptionsGui {
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
         swatches.clear();
-        packTitle = Ui.trim(card.title, width - 40);
+        packTitle = Ui.trim(card.title, CONTENT_W);
         int rows = Math.max(1, (colors.size() + COLUMNS - 1) / COLUMNS);
-        int contentH = rows * (SWATCH + 4) - 4 + 8 + 20 + 8 + 18 + 6 + 10 + 8 + 20;
-        int top = Math.max(40, (height - contentH) / 2 + 6);
+        int contentH = 14 + rows * (SWATCH + 4) - 4 + 8 + 20 + 8 + 18 + 6 + 10 + 8 + 20;
+        panel(CONTENT_W + 2 * PAD, contentH);
+        packTitleY = contentTop();
+        int top = contentTop() + 14;
         int gridW = COLUMNS * (SWATCH + 4) - 4;
         int gx = width / 2 - gridW / 2;
         for (int i = 0; i < colors.size(); i++) {
@@ -250,7 +253,7 @@ public final class RecolorScreen extends OptionsGui {
             status = "";
             statusColor = Ui.GREY;
         }
-        status = Ui.trim(status, Math.max(CONTENT_W, width - 40));
+        status = Ui.trim(status, CONTENT_W);
     }
 
     private static boolean offline() {
@@ -274,10 +277,10 @@ public final class RecolorScreen extends OptionsGui {
 
     @Override
     protected void drawContent(int mouseX, int mouseY) {
-        Ui.centered(packTitle, width / 2, 27, card.enthusiast ? Ui.GOLD : Ui.GREY);
+        Ui.centered(packTitle, width / 2, packTitleY, card.enthusiast ? Ui.GOLD : Ui.GREY);
         hex.drawTextBox();
         if (hex.getText().isEmpty() && !hex.isFocused()) {
-            fontRendererObj.drawStringWithShadow(Ui.tr("packs.recolor.hex"), hex.xPosition + 4, hex.yPosition + 5, 0x808080);
+            fontRendererObj.drawStringWithShadow(Ui.tr("packs.recolor.hex"), hex.xPosition + 4, hex.yPosition + 5, Ui.DARK_GREY);
         }
         Tex.Image strip = null;
         if (previewUrl != null) {

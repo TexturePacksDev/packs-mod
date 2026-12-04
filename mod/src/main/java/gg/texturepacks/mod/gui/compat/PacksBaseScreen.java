@@ -19,6 +19,12 @@ import net.minecraft.client.input.KeyEvent;
  * version-neutral hooks. Every frame starts the texture upload budget ({@link Textures#beginFrame}).
  */
 public abstract class PacksBaseScreen extends Screen {
+    /**
+     * Flat dim over vanilla's menu background inside a world, where a bright sky behind the blur
+     * would leave gray text unreadable.
+     */
+    private static final int IN_WORLD_DIM = 0x66000000;
+
     //? if >=26.1 {
     private GuiGraphicsExtractor raw;
     //?} else {
@@ -55,13 +61,17 @@ public abstract class PacksBaseScreen extends Screen {
         menuBackground(0, 0, width, height);
     }
 
-    /** Vanilla's menu background texture (in-world variant inside a world) for an area. */
+    /**
+     * Vanilla's menu background texture (in-world variant inside a world) for an area; inside a
+     * world a flat {@link #IN_WORLD_DIM} goes over it so text stays readable over a bright sky.
+     */
     protected final void menuBackground(int x, int y, int w, int h) {
         //? if >=26.1 {
         super.extractMenuBackground(raw, x, y, w, h);
         //?} else {
         /*super.renderMenuBackground(raw, x, y, w, h);
         *///?}
+        if (Minecraft.getInstance().level != null) Gfx.wrap(raw).fill(x, y, x + w, y + h, IN_WORLD_DIM);
     }
 
     /**

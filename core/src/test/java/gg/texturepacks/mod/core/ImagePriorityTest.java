@@ -48,15 +48,21 @@ class ImagePriorityTest {
 
     @Test
     void aPrefetchThatBecomesVisibleJumpsTheQueue() throws Exception {
-        final CountDownLatch release = new CountDownLatch(1);
+        final CountDownLatch releaseFirst = new CountDownLatch(1);
+        final CountDownLatch releaseRest = new CountDownLatch(1);
         final List<String> order = Collections.synchronizedList(new ArrayList<String>());
         final byte[] png = png();
         Http transport = new Http() {
             @Override
             public HttpResponse send(HttpRequest request) throws IOException {
-                order.add(request.url.substring(IMG.length()));
+                String name = request.url.substring(IMG.length());
+                order.add(name);
                 try {
-                    release.await(10, TimeUnit.SECONDS);
+                    if ("busy0.png".equals(name)) {
+                        releaseFirst.await(10, TimeUnit.SECONDS);
+                    } else if (name.startsWith("busy")) {
+                        releaseRest.await(10, TimeUnit.SECONDS);
+                    }
                 } catch (InterruptedException e) {
                     throw new IOException(e);
                 }
@@ -70,12 +76,13 @@ class ImagePriorityTest {
         File cache = Files.createTempDirectory("imgprio").toFile();
         ImageService images = new ImageService(http, new DiskCache(cache, 1 << 20), new ImageIoDecoder(), executors,
                 MainThread.DIRECT, clock, 1 << 20);
-        // Four prefetches take the four net threads and wait; ten more queue behind them; then the
+        // Eight prefetches take the eight net threads and wait; ten more queue behind them; then the
         // next screenshot is prefetched last.
-        for (int i = 0; i < 4; i++) images.prefetch(IMG + "busy" + i + ".png");
+        final int netThreads = 8;
+        for (int i = 0; i < netThreads; i++) images.prefetch(IMG + "busy" + i + ".png");
         long deadline = System.currentTimeMillis() + 5000;
-        while (order.size() < 4 && System.currentTimeMillis() < deadline) Thread.sleep(5);
-        assertEquals(4, order.size(), "four fetches running");
+        while (order.size() < netThreads && System.currentTimeMillis() < deadline) Thread.sleep(5);
+        assertEquals(netThreads, order.size(), "eight fetches running");
         for (int i = 0; i < 10; i++) images.prefetch(IMG + "queued" + i + ".png");
         images.prefetch(IMG + "next.png");
         // The player clicks it: now it is on screen.
@@ -91,17 +98,48 @@ class ImagePriorityTest {
                 shown.completeExceptionally(error);
             }
         });
-        release.countDown();
+        // Release one busy slot first so only one thread dequeues the highest-priority task.
+        releaseFirst.countDown();
         assertEquals(2, shown.get(10, TimeUnit.SECONDS).width);
+        assertEquals("next.png", order.get(netThreads), "the visible image is the first fetch after the busy ones: " + order);
+        releaseRest.countDown();
+        int expectedTotal = netThreads + 10 + 1;
         deadline = System.currentTimeMillis() + 5000;
-        while (order.size() < 15 && System.currentTimeMillis() < deadline) Thread.sleep(5);
+        while (order.size() < expectedTotal && System.currentTimeMillis() < deadline) Thread.sleep(5);
         Thread.sleep(100);
-        assertEquals("next.png", order.get(4), "the visible image is the first fetch after the busy ones: " + order);
         int fetches = 0;
         for (String u : order) if (u.equals("next.png")) fetches++;
         assertEquals(1, fetches, "fetched once although it was queued twice: " + order);
-        assertEquals(15, order.size(), "every prefetch still ran: " + order);
-        assertTrue(images.pendingJobs() == 0 || order.size() == 15);
+        assertEquals(expectedTotal, order.size(), "every prefetch still ran: " + order);
+        assertTrue(images.pendingJobs() == 0 || order.size() == expectedTotal);
+    }
+
+    @Test
+    void apiCallsNeverBlockBehindSaturatedImageDownloads() throws Exception {
+        final CountDownLatch allNetStarted = new CountDownLatch(8);
+        final CountDownLatch releaseNet = new CountDownLatch(1);
+        for (int i = 0; i < 8; i++) {
+            executors.net(PacksExecutors.PRIORITY_VISIBLE, new java.util.concurrent.Callable<Void>() {
+                @Override
+                public Void call() throws Exception {
+                    allNetStarted.countDown();
+                    releaseNet.await(10, TimeUnit.SECONDS);
+                    return null;
+                }
+            });
+        }
+        assertTrue(allNetStarted.await(5, TimeUnit.SECONDS), "all 8 net threads should be busy");
+        CompletableFuture<String> apiResult = executors.api(new java.util.concurrent.Callable<String>() {
+            @Override
+            public String call() {
+                return "ok";
+            }
+        });
+        try {
+            assertEquals("ok", apiResult.get(2, TimeUnit.SECONDS), "API call must not wait on saturated net pool");
+        } finally {
+            releaseNet.countDown();
+        }
     }
 
     private static byte[] png() throws IOException {

@@ -134,15 +134,16 @@ class P2CoreTest {
         ImageService images = new ImageService(http, new DiskCache(cache, 1 << 20), new ImageIoDecoder(), executors,
                 MainThread.DIRECT, clock, 1 << 20);
         String base = "https://api.texturepacks.gg/mod/v1/img/480/published/1/";
-        // Four slow images take every net thread.
+        // Eight slow images take every net thread.
+        int netThreads = 8;
         List<CountDownLatch> latches = new ArrayList<CountDownLatch>();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < netThreads; i++) {
             CountDownLatch l = new CountDownLatch(1);
             latches.add(l);
             holds.put(base + "busy" + i + ".jpg", l);
             images.load(base + "busy" + i + ".jpg", PacksExecutors.PRIORITY_VISIBLE, NOOP);
         }
-        waitFor(() -> order.size() == 4);
+        waitFor(() -> order.size() == netThreads);
         // The thumbnail was warmed first (prefetch priority), then a screenful of nearby images queued.
         String thumb = base + "thumb2.jpg";
         images.warm(thumb);
@@ -150,8 +151,8 @@ class P2CoreTest {
         // Now the strip draws it.
         images.load(thumb, PacksExecutors.PRIORITY_VISIBLE, NOOP);
         latches.get(0).countDown();
-        waitFor(() -> order.size() >= 5);
-        assertEquals(thumb, order.get(4), "the visible thumbnail is fetched next, not after the nearby images");
+        waitFor(() -> order.size() >= netThreads + 1);
+        assertEquals(thumb, order.get(netThreads), "the visible thumbnail is fetched next, not after the nearby images");
         for (CountDownLatch l : latches) l.countDown();
         waitFor(() -> images.pendingJobs() == 0);
         int fetches = 0;

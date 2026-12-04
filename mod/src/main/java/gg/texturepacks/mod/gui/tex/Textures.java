@@ -10,12 +10,13 @@ import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.compat.TexCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 
 /**
  * Remote images as GPU textures (SPEC section 5):
@@ -32,13 +33,13 @@ import java.util.Map;
  * Render thread only.
  */
 public final class Textures {
-    public static final int UPLOADS_PER_FRAME = 2;
-    public static final long UPLOAD_BUDGET_NANOS = 1_000_000L;
-    public static final int MAX_TEXTURES = 128;
-    public static final long MAX_BYTES = 32L << 20;
-    public static final int KEEP_ON_CLOSE = 32;
+    public static final int UPLOADS_PER_FRAME = 8;
+    public static final long UPLOAD_BUDGET_NANOS = 2_500_000L;
+    public static final int MAX_TEXTURES = 256;
+    public static final long MAX_BYTES = 64L << 20;
+    public static final int KEEP_ON_CLOSE = 96;
     /** Frames after which an unused, still loading request is cancelled. */
-    private static final int STALE_REQUEST_FRAMES = 30;
+    private static final int STALE_REQUEST_FRAMES = 45;
     /**
      * A failed image is tried again, sooner at first (a cold render, a dropped packet, a slow
      * link): 2.5 s, 5 s, 10 s, then every 15 s while it is on screen. Only a lasting failure
@@ -47,7 +48,7 @@ public final class Textures {
     private static final long RETRY_MS = 15_000L;
     private static final long FIRST_RETRY_MS = 2_500L;
     /** How long a fresh texture fades in (0 with reduce motion). */
-    public static final long FADE_MS = 120L;
+    public static final long FADE_MS = 90L;
 
     private static final Textures INSTANCE = new Textures();
 
@@ -74,6 +75,7 @@ public final class Textures {
         long requestedAt;
         /** The priority the pending request was made at (lower is sooner). */
         int priority = Integer.MAX_VALUE;
+        long uploadSeq;
         int lastFrame;
         ImageService.Request request;
         DecodedImage pending;
@@ -136,6 +138,7 @@ public final class Textures {
             request = null;
             if (state != LOADING) return;
             pending = image;
+            uploadSeq = ++INSTANCE.uploadCounter;
             INSTANCE.uploads.add(this);
         }
 
@@ -151,10 +154,18 @@ public final class Textures {
     }
 
     private final Map<String, Tex> byUrl = new HashMap<String, Tex>();
-    private final ArrayDeque<Tex> uploads = new ArrayDeque<Tex>();
+    /** Priority-ordered upload queue: visible cards always upload before offscreen prefetches. */
+    private final PriorityQueue<Tex> uploads = new PriorityQueue<Tex>(64, new Comparator<Tex>() {
+        @Override
+        public int compare(Tex a, Tex b) {
+            int cmp = Integer.compare(a.priority, b.priority);
+            return cmp != 0 ? cmp : Long.compare(a.uploadSeq, b.uploadSeq);
+        }
+    });
     private final List<Tex> scratch = new ArrayList<Tex>();
     private int frame;
     private int counter;
+    private long uploadCounter;
     private boolean closeCheck;
     private int liveTextures;
     private long liveBytes;
@@ -182,11 +193,21 @@ public final class Textures {
             byUrl.put(url, tex);
         }
         tex.lastFrame = frame;
-        if (tex.state == Tex.LOADING && priority < tex.priority && tex.request != null && tex.pending == null) {
-            // Asked for ahead of time (the next screenful, a neighbour) and now on screen: ask again
-            // at the new priority so it does not wait behind the other prefetches.
-            tex.request.cancel();
-            request(tex, priority);
+        if (tex.state == Tex.LOADING && priority < tex.priority) {
+            if (tex.pending != null) {
+                // Already decoded and waiting to upload: promote in the upload queue immediately.
+                if (uploads.remove(tex)) {
+                    tex.priority = priority;
+                    uploads.add(tex);
+                } else {
+                    tex.priority = priority;
+                }
+            } else if (tex.request != null) {
+                // Asked for ahead of time (the next screenful, a neighbour) and now on screen: ask again
+                // at the new priority so it does not wait behind the other prefetches.
+                tex.request.cancel();
+                request(tex, priority);
+            }
         } else if (tex.state == Tex.NONE
                 || (tex.state == Tex.FAILED && !tex.lasting && System.currentTimeMillis() - tex.failedAt > retryDelay(tex.failures))) {
             request(tex, priority);
@@ -213,6 +234,19 @@ public final class Textures {
         tex.state = Tex.LOADING;
         tex.priority = priority;
         if (tex.requestedAt == 0) tex.requestedAt = System.currentTimeMillis();
+        // Fast path: decoded pixels already in core's RAM cache -> enqueue directly (or upload right now if small & visible).
+        DecodedImage cached = core.images().peek(tex.url);
+        if (cached != null) {
+            tex.pending = cached;
+            tex.request = null;
+            if (priority <= PacksExecutors.PRIORITY_VISIBLE && cached.width <= 128 && cached.height <= 128) {
+                upload(tex);
+                return;
+            }
+            tex.uploadSeq = ++uploadCounter;
+            uploads.add(tex);
+            return;
+        }
         tex.request = core.images().load(tex.url, priority, tex);
     }
 

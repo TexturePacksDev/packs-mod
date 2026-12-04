@@ -2,7 +2,6 @@ package gg.texturepacks.mod.gui;
 
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.PacksBaseScreen;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,9 +14,10 @@ import java.util.List;
 
 /**
  * "What Packs sends" (SPEC section 2, Privacy): the complete list of what the mod sends to
- * texturepacks.gg, and what it never sends. Plain text in the vanilla options-screen frame, with
- * the privacy policy one click away. Keep this list in step with the code: anything not here is
- * not sent.
+ * texturepacks.gg, and what it never sends. Plain text in the vanilla options-screen frame (menu
+ * background, centred white title, header and footer separators, vanilla buttons), with the
+ * privacy policy one click away. Keep this list in step with the code: anything not here is not
+ * sent.
  */
 public final class WhatPacksSendsScreen extends PacksBaseScreen {
     private static final String[] SENT = {
@@ -35,6 +35,8 @@ public final class WhatPacksSendsScreen extends PacksBaseScreen {
     private final List<Boolean> markers = new ArrayList<Boolean>();
     private static final String MARKER = "- ";
     private static final int ITEM_GAP = 3;
+    /** Space above the list and between the sent list and the notes. */
+    private static final int GAP = 8;
     private int textX;
     private int textW;
     /** The list scrolls (wheel) when it is taller than the space between header and footer. */
@@ -51,10 +53,20 @@ public final class WhatPacksSendsScreen extends PacksBaseScreen {
         layout = new HeaderAndFooterLayout(this);
         layout.addTitleHeader(getTitle(), font);
         LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
-        footer.addChild(Button.builder(Component.translatable("packs.sends.privacy"), b -> Links.confirm(this, Links.privacy())).width(150).build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(150).build());
+        footer.addChild(new SleekButton(150, 20, Component.translatable("packs.sends.privacy"), Theme.Style.SECONDARY,
+                () -> Links.confirm(this, Links.privacy())));
+        footer.addChild(new SleekButton(150, 20, CommonComponents.GUI_DONE, Theme.Style.SECONDARY, this::onClose));
         layout.visitWidgets(this::addRenderableWidget);
         repositionElements();
+    }
+
+    @Override
+    protected void drawMenuBackground(Gfx g) {
+        menuBackground(0, 0, width, height);
+        if (layout != null) {
+            Theme.headerBar(g, width, layout.getHeaderHeight());
+            Theme.footerBar(g, height - layout.getFooterHeight(), width, layout.getFooterHeight());
+        }
     }
 
     @Override
@@ -89,13 +101,13 @@ public final class WhatPacksSendsScreen extends PacksBaseScreen {
                 lines.add(line);
                 offsets.add(0);
                 markers.add(false);
-                gaps.add(firstLine ? (firstNote ? 11 : ITEM_GAP + 3) : 0);
+                gaps.add(firstLine ? (firstNote ? GAP : ITEM_GAP + 3) : 0);
                 colors.add(Colors.SECONDARY);
                 firstLine = false;
                 firstNote = false;
             }
         }
-        contentH = 10;
+        contentH = GAP;
         for (int g : gaps) contentH += g;
         contentH += lines.size() * 11 + 4;
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
@@ -134,7 +146,7 @@ public final class WhatPacksSendsScreen extends PacksBaseScreen {
         if (layout == null) return;
         int top = layout.getHeaderHeight();
         int bottom = height - layout.getFooterHeight();
-        int y = top + 10 - (int) Math.round(scroll);
+        int y = top + GAP - (int) Math.round(scroll);
         g.scissor(0, top, width, bottom);
         for (int i = 0; i < lines.size(); i++) {
             y += gaps.get(i);

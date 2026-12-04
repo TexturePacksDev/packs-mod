@@ -63,12 +63,141 @@ public final class Gfx {
         g.fill(x0, y0, x1, y1, argb);
     }
 
+    /** Vertical linear gradient inside [x0, y0, x1, y1). */
+    public void fillGradient(int x0, int y0, int x1, int y1, int topArgb, int bottomArgb) {
+        if (x1 <= x0 || y1 <= y0) return;
+        g.fillGradient(x0, y0, x1, y1, topArgb, bottomArgb);
+    }
+
     /** A 1 px frame inside the rectangle. */
     public void outline(int x, int y, int w, int h, int argb) {
+        if (w <= 0 || h <= 0) return;
         g.fill(x, y, x + w, y + 1, argb);
         g.fill(x, y + h - 1, x + w, y + h, argb);
         g.fill(x, y + 1, x + 1, y + h - 1, argb);
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, argb);
+    }
+
+    /**
+     * Crisp pixel-aligned rounded fill (zero allocation, razor sharp at every GUI scale).
+     * Radius is clamped to [0, min(w, h)/2] and uses clean chamfer/circle pixel insets.
+     */
+    public void roundedFill(int x, int y, int w, int h, int radius, int argb) {
+        if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) {
+            g.fill(x, y, x + w, y + h, argb);
+            return;
+        }
+        if (r == 1) {
+            g.fill(x + 1, y, x + w - 1, y + 1, argb);
+            g.fill(x, y + 1, x + w, y + h - 1, argb);
+            g.fill(x + 1, y + h - 1, x + w - 1, y + h, argb);
+            return;
+        }
+        if (r == 2) {
+            g.fill(x + 2, y, x + w - 2, y + 1, argb);
+            g.fill(x + 1, y + 1, x + w - 1, y + 2, argb);
+            g.fill(x, y + 2, x + w, y + h - 2, argb);
+            g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, argb);
+            g.fill(x + 2, y + h - 1, x + w - 2, y + h, argb);
+            return;
+        }
+        // General crisp circle-stepped corners (r >= 3)
+        for (int dy = 0; dy < r; dy++) {
+            int inset = cornerInset(r, dy);
+            g.fill(x + inset, y + dy, x + w - inset, y + dy + 1, argb);
+            g.fill(x + inset, y + h - 1 - dy, x + w - inset, y + h - dy, argb);
+        }
+        if (h > 2 * r) g.fill(x, y + r, x + w, y + h - r, argb);
+    }
+
+    /** Crisp pixel-aligned vertical gradient inside a rounded rectangle. */
+    public void roundedGradient(int x, int y, int w, int h, int radius, int topArgb, int bottomArgb) {
+        if (w <= 0 || h <= 0) return;
+        if (topArgb == bottomArgb) {
+            roundedFill(x, y, w, h, radius, topArgb);
+            return;
+        }
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) {
+            g.fillGradient(x, y, x + w, y + h, topArgb, bottomArgb);
+            return;
+        }
+        float invH = 1f / Math.max(1, h - 1);
+        for (int dy = 0; dy < r; dy++) {
+            int inset = cornerInset(r, dy);
+            int topC = lerpArgb(topArgb, bottomArgb, dy * invH);
+            int botC = lerpArgb(topArgb, bottomArgb, (h - 1 - dy) * invH);
+            g.fill(x + inset, y + dy, x + w - inset, y + dy + 1, topC);
+            g.fill(x + inset, y + h - 1 - dy, x + w - inset, y + h - dy, botC);
+        }
+        if (h > 2 * r) {
+            int midTop = lerpArgb(topArgb, bottomArgb, r * invH);
+            int midBot = lerpArgb(topArgb, bottomArgb, (h - r) * invH);
+            g.fillGradient(x, y + r, x + w, y + h - r, midTop, midBot);
+        }
+    }
+
+    /** Crisp 1 px rounded outline matching {@link #roundedFill}. */
+    public void roundedOutline(int x, int y, int w, int h, int radius, int argb) {
+        if (w <= 1 || h <= 1 || (argb >>> 24) == 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) {
+            outline(x, y, w, h, argb);
+            return;
+        }
+        int topInset = cornerInset(r, 0);
+        // Top and bottom straight spans
+        g.fill(x + topInset, y, x + w - topInset, y + 1, argb);
+        g.fill(x + topInset, y + h - 1, x + w - topInset, y + h, argb);
+        // Left and right straight spans
+        if (h > 2 * r) {
+            g.fill(x, y + r, x + 1, y + h - r, argb);
+            g.fill(x + w - 1, y + r, x + w, y + h - r, argb);
+        }
+        // Corner pixels connecting consecutive insets cleanly
+        int prevInset = topInset;
+        for (int dy = 1; dy < r; dy++) {
+            int inset = cornerInset(r, dy);
+            int span = Math.max(1, prevInset - inset);
+            g.fill(x + inset, y + dy, x + inset + span, y + dy + 1, argb);
+            g.fill(x + w - inset - span, y + dy, x + w - inset, y + dy + 1, argb);
+            g.fill(x + inset, y + h - 1 - dy, x + inset + span, y + h - dy, argb);
+            g.fill(x + w - inset - span, y + h - 1 - dy, x + w - inset, y + h - dy, argb);
+            prevInset = inset;
+        }
+    }
+
+    /** Layered obsidian glass panel: rounded fill/gradient, hairline border, and subtle top specular edge. */
+    public void roundedPanel(int x, int y, int w, int h, int radius, int topArgb, int bottomArgb,
+                             int borderArgb, int topHighlightArgb) {
+        roundedGradient(x, y, w, h, radius, topArgb, bottomArgb);
+        if ((topHighlightArgb >>> 24) != 0 && w > 2 * radius + 2 && h > 3) {
+            int inset = Math.max(1, cornerInset(Math.min(radius, Math.min(w, h) / 2), 1));
+            g.fill(x + inset, y + 1, x + w - inset, y + 2, topHighlightArgb);
+        }
+        roundedOutline(x, y, w, h, radius, borderArgb);
+    }
+
+    private static int cornerInset(int r, int dy) {
+        if (r <= 1) return dy == 0 ? 1 : 0;
+        if (r == 2) return dy == 0 ? 2 : 1;
+        if (r == 3) return dy == 0 ? 3 : dy == 1 ? 1 : 1;
+        if (r == 4) return dy == 0 ? 3 : dy == 1 ? 2 : dy == 2 ? 1 : 1;
+        double d = r - dy - 0.5;
+        return Math.max(0, (int) Math.floor(r - Math.sqrt(Math.max(0.0, (double) r * r - d * d))));
+    }
+
+    private static int lerpArgb(int a, int b, float t) {
+        if (t <= 0f) return a;
+        if (t >= 1f) return b;
+        int aa = (a >>> 24) & 0xFF, ar = (a >>> 16) & 0xFF, ag = (a >>> 8) & 0xFF, ab = a & 0xFF;
+        int ba = (b >>> 24) & 0xFF, br = (b >>> 16) & 0xFF, bg = (b >>> 8) & 0xFF, bb = b & 0xFF;
+        return (Math.round(aa + (ba - aa) * t) << 24)
+                | (Math.round(ar + (br - ar) * t) << 16)
+                | (Math.round(ag + (bg - ag) * t) << 8)
+                | Math.round(ab + (bb - ab) * t);
     }
 
     /** A GUI atlas sprite (nine-sliced or stretched as its .mcmeta says), so resource packs restyle it. */
@@ -162,6 +291,28 @@ public final class Gfx {
 
     /** Text drawn {@code scale} times larger (the link code), top left at (x, y). */
     public void scaledText(String text, int x, int y, int scale, int color) {
+        scaledText(text, (float) x, (float) y, (float) scale, color);
+    }
+
+    /** Text drawn at fractional scale, top left at (x, y). */
+    public void scaledText(String text, float x, float y, float scale, int color) {
+        //? if >=1.21.6 {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        text(text, 0, 0, color, true);
+        g.pose().popMatrix();
+        //?} else {
+        /*g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        text(text, 0, 0, color, true);
+        g.pose().popPose();
+        *///?}
+    }
+
+    /** Component drawn at fractional scale, top left at (x, y). */
+    public void scaledText(Component text, float x, float y, float scale, int color) {
         //? if >=1.21.6 {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
@@ -179,6 +330,11 @@ public final class Gfx {
 
     /** A line drawn {@code scale} times larger (the pack page title), top left at (x, y). */
     public void scaledText(FormattedCharSequence text, int x, int y, int scale, int color) {
+        scaledText(text, (float) x, (float) y, (float) scale, color);
+    }
+
+    /** A line drawn at fractional scale, top left at (x, y). */
+    public void scaledText(FormattedCharSequence text, float x, float y, float scale, int color) {
         //? if >=1.21.6 {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
@@ -191,6 +347,29 @@ public final class Gfx {
         g.pose().scale(scale, scale, 1);
         text(text, 0, 0, color, true);
         g.pose().popPose();
+        *///?}
+    }
+
+    /** Scales subsequent draws around (cx, cy) — used for smooth modal open animations. */
+    public void pushScaleAround(float cx, float cy, float scale) {
+        //? if >=1.21.6 {
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(scale, scale);
+        g.pose().translate(-cx, -cy);
+        //?} else {
+        /*g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(scale, scale, 1);
+        g.pose().translate(-cx, -cy, 0);
+        *///?}
+    }
+
+    public void popScale() {
+        //? if >=1.21.6 {
+        g.pose().popMatrix();
+        //?} else {
+        /*g.pose().popPose();
         *///?}
     }
 

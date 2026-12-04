@@ -5,9 +5,9 @@ import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.api.dto.PresenceDtos;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
-import gg.texturepacks.mod.gui.Colors;
 import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Mc;
@@ -27,9 +27,11 @@ import java.util.UUID;
 
 /**
  * The look-at card (SPEC section 4, "Social"): resting the crosshair on a Packs player who shares
- * their pack for 300 ms shows a small card under the crosshair in vanilla's tooltip style: the
- * pack's icon, its title and "Press B to view". B then opens that pack's page. Never with the HUD
- * hidden (F1), never over a screen, and off with the Look-at Card setting.
+ * their pack for 300 ms shows a small card to the right of the crosshair (above the hotbar when the
+ * window is too narrow), so it never covers the player: a dark panel with a 1 px gray border, the
+ * pack's square icon, its title in white and "Press [B] to view" in gray with the key in white on a
+ * vanilla-looking key box. B then opens that pack's page. Never with the HUD hidden (F1), never
+ * over a screen, and off with the Look-at Card setting.
  * <p>
  * It stays out of fights (most of the catalog is PvP packs, and in a fight you aim at the other
  * player all the time): hidden for 5 s after attacking or taking damage, while sprinting or using
@@ -50,8 +52,23 @@ public final class LookAtCard {
     private static long combatUntil;
     /** Why the card is hidden right now (tests), or null. */
     private static String hiddenBy;
-    private static final int GAP = 4;
+    private static final int GAP = 6;
     private static final int ICON = 16;
+    private static final int PAD_X = 6;
+    private static final int PAD_Y = 5;
+    /** Card fill and border. */
+    private static final int CARD_FILL = 0xE0101010;
+    private static final int CARD_BORDER = 0xFF3F3F3F;
+    /** Distance from the crosshair to the card's left edge. */
+    private static final int CROSSHAIR_GAP = 14;
+    /** Distance from the crosshair down to the card's top edge. */
+    private static final int CROSSHAIR_BELOW = 12;
+    /** The key box: 12 px tall, its text on the hint line's baseline. */
+    private static final int KEY_H = 12;
+    /** Title line to hint line. */
+    private static final int HINT_DY = 14;
+    /** The hotbar, hearts and armour rows the fallback place stays above. */
+    private static final int HOTBAR_ROOM = 64;
 
     private static KeyMapping key;
     private static UUID target;
@@ -60,8 +77,18 @@ public final class LookAtCard {
     private static Component title;
     private static Component hint;
     private static String hintKey = "";
-    private static int width;
     private static boolean showHint = true;
+
+    // The card's layout, prepared each tick so a frame only draws (no allocation)
+    private static String keyLabel = "B";
+    /** The hint split around the key name; {@code hintSplit} false draws {@link #hint} whole. */
+    private static boolean hintSplit;
+    private static String hintBefore = "";
+    private static String hintAfter = "";
+    private static int hintBeforeW;
+    private static int keyCapW;
+    private static int keyLabelW;
+    private static int textW;
 
     private LookAtCard() {
     }
@@ -117,7 +144,27 @@ public final class LookAtCard {
         }
         // Key Hints off: the card shows the pack only.
         showHint = core.settings().keybindHint;
-        width = ICON + GAP + Math.max(mc.font.width(title), showHint ? mc.font.width(hint) : 0);
+        layout(mc);
+    }
+
+    /** Splits the hint around the key name ("Press ", key cap, " to view") and sizes the card. */
+    private static void layout(Minecraft mc) {
+        keyLabel = hintKey.isEmpty() ? "B" : hintKey;
+        String hintStr = showHint && hint != null ? hint.getString() : "";
+        int keyIdx = showHint ? hintStr.indexOf(keyLabel) : -1;
+        hintSplit = keyIdx >= 0;
+        keyLabelW = mc.font.width(keyLabel);
+        keyCapW = Math.max(12, keyLabelW + 6);
+        int hintW = 0;
+        if (hintSplit) {
+            hintBefore = hintStr.substring(0, keyIdx);
+            hintAfter = hintStr.substring(keyIdx + keyLabel.length());
+            hintBeforeW = mc.font.width(hintBefore);
+            hintW = hintBeforeW + keyCapW + mc.font.width(hintAfter);
+        } else if (showHint && hint != null) {
+            hintW = mc.font.width(hint);
+        }
+        textW = Math.max(mc.font.width(title), hintW);
     }
 
     /** The local player attacked something (the loaders' attack events): no card for 5 s. */
@@ -213,24 +260,53 @@ public final class LookAtCard {
         return true;
     }
 
-    /** Draws the card under the crosshair (HUD layer, after the crosshair). */
+    /** Draws the card beside the crosshair: dark panel, square icon, white title, gray hint with a key box. */
     public static void render(Gfx g) {
         if (!showing()) return;
         Minecraft mc = Minecraft.getInstance();
-        // No Packs screen is open (the card hides then), so the HUD drives the texture uploads.
         Textures.get().beginFrame();
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-        int h = showHint ? 18 : ICON;
-        int x = (sw - width) / 2;
-        int y = sh / 2 + 16;
-        g.tooltipBackground(x, y, width, h);
-        Ui.packIcon(g, pack.icon, PacksExecutors.PRIORITY_VISIBLE, x, y + (h - ICON) / 2, ICON, System.currentTimeMillis());
-        if (showHint) {
-            g.text(title, x + ICON + GAP, y, Colors.TEXT, true);
-            g.text(hint, x + ICON + GAP, y + 10, Colors.SECONDARY, true);
-        } else {
-            g.text(title, x + ICON + GAP, y + 4, Colors.TEXT, true);
+        int contentH = showHint ? HINT_DY + KEY_H - 2 : ICON;
+        int boxW = PAD_X + ICON + GAP + textW + PAD_X;
+        int boxH = contentH + 2 * PAD_Y;
+        // Right of and just below the crosshair, as on 1.8.9: a player's name tag is always above
+        // the point aimed at, so the card never covers it. Above the hotbar when that would leave
+        // the window.
+        int bx = sw / 2 + CROSSHAIR_GAP;
+        int by = sh / 2 + CROSSHAIR_BELOW;
+        if (bx + boxW > sw - 4 || by + boxH > sh - HOTBAR_ROOM) {
+            bx = (sw - boxW) / 2;
+            by = sh - HOTBAR_ROOM - boxH;
         }
+        g.fill(bx, by, bx + boxW, by + boxH, CARD_FILL);
+        g.outline(bx, by, boxW, boxH, CARD_BORDER);
+        int ix = bx + PAD_X;
+        int iy = by + (boxH - ICON) / 2;
+        Ui.packIcon(g, pack.icon, PacksExecutors.PRIORITY_VISIBLE, ix, iy, ICON, System.currentTimeMillis());
+        int tx = ix + ICON + GAP;
+        if (!showHint) {
+            g.text(title, tx, by + (boxH - 8) / 2, Theme.TEXT_PRIMARY, true);
+            return;
+        }
+        g.text(title, tx, by + PAD_Y, Theme.TEXT_PRIMARY, true);
+        // Every piece of the hint line shares this text top, so the baselines line up.
+        int hy = by + PAD_Y + HINT_DY;
+        if (!hintSplit) {
+            g.text(hint, tx, hy, Theme.TEXT_SECONDARY, true);
+            return;
+        }
+        int cx = tx;
+        if (!hintBefore.isEmpty()) {
+            g.text(hintBefore, cx, hy, Theme.TEXT_SECONDARY, true);
+            cx += hintBeforeW;
+        }
+        // Vanilla-looking key: dark face in a lighter frame, the key name white with shadow
+        int ky = hy - 2;
+        g.fill(cx + 1, ky + 1, cx + keyCapW - 1, ky + KEY_H - 1, Theme.TAG);
+        g.outline(cx, ky, keyCapW, KEY_H, CARD_BORDER);
+        g.text(keyLabel, cx + (keyCapW - keyLabelW) / 2, hy, Theme.TEXT_PRIMARY, true);
+        cx += keyCapW;
+        if (!hintAfter.isEmpty()) g.text(hintAfter, cx, hy, Theme.TEXT_SECONDARY, true);
     }
 }

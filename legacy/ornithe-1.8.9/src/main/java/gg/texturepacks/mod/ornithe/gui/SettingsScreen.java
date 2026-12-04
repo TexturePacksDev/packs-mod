@@ -7,12 +7,17 @@ import gg.texturepacks.mod.ornithe.social.Sharing;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 
-/** Packs settings screen: Icons on Players, Look-at Card, Share My Pack, and Done. */
+/** Packs settings popup: ON/OFF rows for Icons on Players, Look-at Card and Share My Pack, then Done. */
 public final class SettingsScreen extends OptionsGui {
     private static final int ID_DONE = 0;
     private static final int ID_ICONS = 1;
     private static final int ID_CARD = 2;
     private static final int ID_SHARE = 4;
+    private static final int MAX_ROWS = 3;
+
+    private final String[] rowLabels = new String[MAX_ROWS];
+    private final int[] rowY = new int[MAX_ROWS];
+    private int rows;
 
     public SettingsScreen(Screen parent) {
         super(parent, Ui.tr("packs.settings.title"));
@@ -21,6 +26,7 @@ public final class SettingsScreen extends OptionsGui {
     @Override
     public void init() {
         buttons.clear();
+        rows = 0;
         PacksCore core = OrnitheClient.coreOrNull();
         if (core == null) {
             OrnitheClient.whenReady(new Runnable() {
@@ -33,18 +39,28 @@ public final class SettingsScreen extends OptionsGui {
             return;
         }
         Settings s = core.settings();
-        int y = height / 6 - 12;
-        add(ID_ICONS, 0, y, onOff(Ui.tr("packs.settings.show_icons"), s.showIconsOnOthers), "packs.settings.show_icons.tooltip");
-        add(ID_CARD, 1, y, onOff(Ui.tr("packs.settings.look_card"), s.lookAtCard), "packs.settings.look_card.tooltip");
-        y += 24;
-        add(ID_SHARE, 0, y, onOff(Ui.tr("packs.settings.share_pack"), s.sharePack), "packs.settings.share_pack.tooltip");
+        int y = Math.max(36, height / 6 - 12);
+        y = row(ID_ICONS, y, "packs.settings.show_icons", s.showIconsOnOthers);
+        y = row(ID_CARD, y, "packs.settings.look_card", s.lookAtCard);
+        row(ID_SHARE, y, "packs.settings.share_pack", s.sharePack);
         buttons.add(new ButtonWidget(ID_DONE, width / 2 - 100, height / 6 + 168, 200, 20, Ui.tr("gui.done")));
     }
 
-    private void add(int id, int column, int y, String label, String tooltipKey) {
-        ButtonWidget b = new ButtonWidget(id, col(column), y, 150, 20, label);
-        tooltip(b, Ui.tr(tooltipKey));
+    private int row(int id, int y, String key, boolean on) {
+        int x = width / 2 - COLUMN_W / 2;
+        ToggleButton b = new ToggleButton(id, x + COLUMN_W - ToggleButton.W, y, on);
+        tooltip(b, Ui.tr(key + ".tooltip"));
         buttons.add(b);
+        rowLabels[rows] = Ui.trim(Ui.tr(key), COLUMN_W - ToggleButton.W - 8);
+        rowY[rows] = y + 6;
+        rows++;
+        return y + 24;
+    }
+
+    @Override
+    protected void drawContent(int mouseX, int mouseY) {
+        int x = width / 2 - COLUMN_W / 2;
+        for (int i = 0; i < rows; i++) Ui.text(rowLabels[i], x, rowY[i], Ui.WHITE);
     }
 
     @Override

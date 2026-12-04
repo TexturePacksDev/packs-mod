@@ -11,15 +11,12 @@ import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.PacksBaseScreen;
 import gg.texturepacks.mod.gui.pack.TextLine;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,12 +27,20 @@ import java.util.List;
  * off when it is the one on); a liked pack that is not installed for this version is fetched with
  * a normal Get. Opened by its own key, which is unbound until the player picks one in Key Binds.
  * Built from memory only (likes, recently applied, the library manifest, recently viewed cards): no disk, no
- * network on open.
+ * network on open. Drawn like the other popups: a flat scrim, a flat {@link Theme#MODAL} panel with a
+ * 1 px border and the {@link Theme#modalTitle} at its top left, vanilla buttons; the pack that is on
+ * says "Applied" in green.
  */
 public final class QuickSwitcher extends PacksBaseScreen {
-    private static final Identifier POPUP = Identifier.withDefaultNamespace("popup/background");
     public static final int MAX = 9;
     private static final int ROW_W = 220;
+    /** Panel padding around the layout. */
+    private static final int PAD_X = 16;
+    private static final int PAD_Y = 14;
+    /** The title's inset from the panel's top left corner. */
+    private static final int TITLE_INSET = 10;
+    /** Panel top to the layout: the title inset, the 1.5x title (12 px) and a gap. */
+    private static final int TOP = TITLE_INSET + 12 + 8;
 
     /** One pack in the list. */
     static final class Entry {
@@ -62,7 +67,6 @@ public final class QuickSwitcher extends PacksBaseScreen {
         collect();
         layout = LinearLayout.vertical();
         layout.spacing(4).defaultCellSetting().alignHorizontallyCenter();
-        layout.addChild(new StringWidget(getTitle().copy().withStyle(ChatFormatting.BOLD), font));
         if (entries.isEmpty()) {
             TextLine none = new TextLine(ROW_W);
             PacksCore core = PacksClient.coreOrNull();
@@ -75,7 +79,7 @@ public final class QuickSwitcher extends PacksBaseScreen {
         }
         for (int i = 0; i < entries.size(); i++) {
             final int index = i;
-            layout.addChild(Button.builder(label(i), b -> choose(index)).width(ROW_W).build());
+            layout.addChild(new SleekButton(ROW_W, 20, label(i), Theme.Style.SECONDARY, () -> choose(index)));
         }
         if (!entries.isEmpty()) {
             TextLine hint = new TextLine(ROW_W);
@@ -83,7 +87,7 @@ public final class QuickSwitcher extends PacksBaseScreen {
                     : Component.translatable("packs.switcher.hint", entries.size()), Colors.SECONDARY);
             layout.addChild(hint);
         }
-        layout.addChild(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).width(ROW_W).build());
+        layout.addChild(new SleekButton(ROW_W, 20, CommonComponents.GUI_CANCEL, Theme.Style.SECONDARY, this::onClose));
         layout.visitWidgets(this::addRenderableWidget);
         repositionElements();
     }
@@ -177,7 +181,8 @@ public final class QuickSwitcher extends PacksBaseScreen {
     @Override
     protected void repositionElements() {
         layout.arrangeElements();
-        FrameLayout.centerInRectangle(layout, getRectangle());
+        // The panel (title space above the layout, padding below) is what sits centred
+        FrameLayout.centerInRectangle(layout, new ScreenRectangle(0, (TOP - PAD_Y) / 2, width, height));
     }
 
     @Override
@@ -192,7 +197,10 @@ public final class QuickSwitcher extends PacksBaseScreen {
 
     @Override
     protected void drawMenuBackground(Gfx g) {
-        menuBackground(0, 0, width, height);
-        g.sprite(POPUP, layout.getX() - 14, layout.getY() - 12, layout.getWidth() + 28, layout.getHeight() + 24);
+        g.fill(0, 0, width, height, Theme.MODAL_SCRIM);
+        int px = layout.getX() - PAD_X;
+        int py = layout.getY() - TOP;
+        Theme.modalSurface(g, px, py, layout.getWidth() + 2 * PAD_X, layout.getHeight() + TOP + PAD_Y, 0);
+        Theme.modalTitle(g, px + TITLE_INSET, py + TITLE_INSET, getTitle());
     }
 }

@@ -1,6 +1,6 @@
 package gg.texturepacks.mod.gui.pack;
 
-import gg.texturepacks.mod.gui.Ui;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
@@ -12,11 +12,11 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Consumer;
 
 /**
- * One colour of the recolor popup: a vanilla button face (so a GUI pack restyles it) with the
- * colour inside, the colour's name as tooltip and narration, a white frame when chosen.
+ * One colour of the recolor popup: a flat square of the colour with a black edge. The chosen one
+ * has a 1 px white frame around it, a hovered one a gray frame.
  */
 public final class Swatch extends PacksWidget {
-    public static final int SIZE = 20;
+    public static final int SIZE = 22;
 
     final String name;
     private final int rgb;
@@ -35,9 +35,11 @@ public final class Swatch extends PacksWidget {
     protected void draw(Gfx g, int mouseX, int mouseY, float delta) {
         int x = getX();
         int y = getY();
-        g.sprite(isHoveredOrFocused() || selected ? Ui.BUTTON_HOT : Ui.BUTTON, x, y, SIZE, SIZE);
-        g.fill(x + 4, y + 4, x + SIZE - 4, y + SIZE - 4, 0xFF000000 | rgb);
-        if (selected) g.outline(x + 2, y + 2, SIZE - 4, SIZE - 4, 0xFFFFFFFF);
+        boolean hot = isHoveredOrFocused();
+        g.fill(x, y, x + SIZE, y + SIZE, 0xFF000000);
+        g.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, 0xFF000000 | rgb);
+        if (selected) Theme.hoverFrame(g, x, y, SIZE, SIZE);
+        else if (hot) g.outline(x - 1, y - 1, SIZE + 2, SIZE + 2, Theme.TEXT_SECONDARY);
     }
 
     @Override

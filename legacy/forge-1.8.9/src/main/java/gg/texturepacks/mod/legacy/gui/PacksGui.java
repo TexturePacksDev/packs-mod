@@ -19,10 +19,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Base of every Packs screen on 1.8.9: the vanilla GuiSlot screen language (dirt header and
- * footer bands over a darker scrolling list background), button tooltips after a short hover,
- * buttons that live inside the scrolling area (drawn under the bands, clicked only inside the
- * list), Esc goes back one level, and the texture budget per frame.
+ * Base of every Packs screen on 1.8.9: the vanilla default background (dirt on the title screen,
+ * the dimmed world in game) with thin header and footer separators, a scrolling list area clipped
+ * between them, button tooltips after a short hover, buttons that live inside the scrolling area
+ * (clipped with it, clicked only inside the list), and Esc goes back one level.
  */
 public abstract class PacksGui extends GuiScreen {
     protected final GuiScreen parent;
@@ -42,19 +42,14 @@ public abstract class PacksGui extends GuiScreen {
 
     // ------------------------------------------------------------------ layout hooks
 
-    /** Top of the scrolling area (the header band ends here). */
+    /** Top of the scrolling area (the header separator ends here). */
     protected int listTop() {
         return 32;
     }
 
-    /** Bottom of the scrolling area (the footer band starts here). */
+    /** Bottom of the scrolling area (the footer separator starts here). */
     protected int listBottom() {
         return height - 32;
-    }
-
-    /** Current scroll of the list area (for the background texture offset). */
-    protected float listScroll() {
-        return 0;
     }
 
     // ------------------------------------------------------------------ tooltips
@@ -87,17 +82,24 @@ public abstract class PacksGui extends GuiScreen {
         int bottom = listBottom();
         GlStateManager.disableLighting();
         GlStateManager.disableFog();
-        Ui.dirt(0, top, width, bottom, 32, listScroll());
+        drawDefaultBackground();
+        Ui.beginClip(top, bottom);
         drawList(mouseX, mouseY, partialTicks);
         boolean inList = mouseY >= top && mouseY < bottom;
+        // Buttons draw their texture with the current colour: never with a fill's tint.
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         for (GuiButton b : listButtons) {
             if (!b.visible) continue;
-            // Hover only inside the visible list (a button under a band is not hovered).
+            // Hover only inside the visible list (a button scrolled out of it is not hovered).
             b.drawButton(mc, inList ? mouseX : -1, inList ? mouseY : -1);
         }
         drawListOverlay(mouseX, mouseY, partialTicks);
-        Ui.bands(width, height, top, bottom);
+        Ui.endClip();
+        // A screen without a header (the pack page) has no header separator.
+        if (top >= 20) Ui.headerSeparator(0, top, width);
+        if (bottom < height) Ui.footerSeparator(0, bottom, width);
         drawFrameContent(mouseX, mouseY, partialTicks);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         super.drawScreen(mouseX, mouseY, partialTicks);
         drawAfter(mouseX, mouseY, partialTicks);
         buttonTooltips(mouseX, mouseY, inList);
@@ -107,14 +109,14 @@ public abstract class PacksGui extends GuiScreen {
         }
     }
 
-    /** The scrolling content, drawn before the bands (which clip it like vanilla). */
+    /** The scrolling content, clipped to the list area. */
     protected abstract void drawList(int mouseX, int mouseY, float partialTicks);
 
-    /** Drawn over the list but under the bands (scrollbars). */
+    /** Drawn over the list, clipped with it (scrollbars). */
     protected void drawListOverlay(int mouseX, int mouseY, float partialTicks) {
     }
 
-    /** Header and footer content (titles), drawn over the bands and under the buttons. */
+    /** Header and footer content (titles), drawn outside the list and under the buttons. */
     protected void drawFrameContent(int mouseX, int mouseY, float partialTicks) {
     }
 

@@ -252,7 +252,7 @@ public final class RecolorScreen extends OptionsGui {
 
     @Override
     protected void drawContent(int mouseX, int mouseY) {
-        Ui.centered(packTitle, width / 2, 27, card.enthusiast ? Ui.GOLD : Ui.GREY);
+        Ui.centered(packTitle, width / 2, 31, card.enthusiast ? Ui.GOLD : Ui.GREY);
         hex.render();
         if (hex.getText().isEmpty() && !hex.isFocused()) {
             textRenderer.drawWithShadow(Ui.tr("packs.recolor.hex"), hex.x + 4, hex.y + 5, 0x808080);

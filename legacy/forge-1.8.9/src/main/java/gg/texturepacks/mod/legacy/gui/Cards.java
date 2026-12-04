@@ -2,28 +2,44 @@ package gg.texturepacks.mod.legacy.gui;
 
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.GlStateManager;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * A pack card in the 1.8.9 look: the 16:9 screenshot in a 1 px frame (black; gold for Pack
- * Enthusiasts packs; white on hover or keyboard focus), a flat dark tile while it loads (never a
- * spinner, never a layout shift), then the pack icon, title, author and "16x · 1.8.9".
- * The three text lines are cut to the card's width once per card and width, not every frame.
+ * A pack card in the Vanilla+ look on 1.8.9: square corners and no border, one size everywhere.
+ * The full 16:9 picture on top (sharp through {@link CardArt}) on a flat placeholder tile while it
+ * loads (never a spinner, never a layout shift), a dark info strip under it with the 16 px pack
+ * icon, the white title, the gray author and, right-aligned on the author's line, the downloads
+ * after a small pixel down-arrow. Small flat tags on the picture: the rank on the first home row,
+ * the resolution, the gold Pack Enthusiasts emblem. Hover or keyboard focus draws a 1 px white
+ * frame outside the card; nothing else changes. The text is cut to the card's width once per card
+ * and width, not every frame.
  */
 public final class Cards {
-    public static final int PLACEHOLDER = 0xFF181818;
-    public static final int FRAME = 0xFF000000;
-    public static final int TEXT_H = 34;
+    /** The flat tile under a picture while it loads. */
+    public static final int PLACEHOLDER = Ui.PLACEHOLDER;
+    /** Info strip height. */
+    public static final int STRIP_H = 26;
+    private static final int ICON = 16;
+    /** The download icon (the website's arrow into a tray): 7 px wide and tall, then a 2 px gap to the count. */
+    private static final int ARROW_W = 7;
+    private static final int ARROW_GAP = 2;
+    private static final int MUTED = 0xFF000000 | Ui.DARK_GREY;
+    /** The font's own shadow colour for the muted gray. */
+    private static final int MUTED_SHADOW = 0xFF000000 | (Ui.DARK_GREY & 0xFCFCFC) >> 2;
     private static final int MAX_LABELS = 512;
+    private static final String[] RANKS = {"#1", "#2", "#3"};
 
     /** A card's lines cut to one width. */
     private static final class Labels {
         int width = -1;
         String title;
         String author;
-        String meta;
+        String downloads;
+        int downloadsW;
+        String res;
         boolean titleCut;
     }
 
@@ -32,38 +48,80 @@ public final class Cards {
     private Cards() {
     }
 
+    /** Picture height: the full 16:9 picture. */
     public static int thumbHeight(int w) {
         return w * 9 / 16;
     }
 
+    /** Height of a card. */
     public static int height(int w) {
-        return thumbHeight(w) + TEXT_H;
+        return thumbHeight(w) + STRIP_H;
     }
 
     /** Draws a card; {@code card} null draws the loading skeleton with the same geometry. */
     public static void draw(ModCard card, int x, int y, int w, boolean hovered) {
+        draw(card, x, y, w, -1, hovered);
+    }
+
+    /**
+     * Draws a card with its rank tag ({@code rank} 0 to 2 for "#1" to "#3", -1 for none);
+     * {@code card} null draws the loading skeleton.
+     */
+    public static void draw(ModCard card, int x, int y, int w, int rank, boolean hovered) {
         int th = thumbHeight(w);
-        int frame = hovered ? 0xFFFFFFFF : FRAME;
-        Gui.drawRect(x - 1, y - 1, x + w + 1, y + th + 1, frame);
+        int h = th + STRIP_H;
+        if (hovered) Ui.hoverFrame(x, y, w, h);
         Gui.drawRect(x, y, x + w, y + th, PLACEHOLDER);
+        Gui.drawRect(x, y + th, x + w, y + h, Ui.STRIP);
         if (card == null) {
-            Gui.drawRect(x, y + th + 5, x + 24, y + th + 29, PLACEHOLDER);
-            Gui.drawRect(x + 28, y + th + 5, x + 28 + Math.min(80, w - 32), y + th + 12, PLACEHOLDER);
-            Gui.drawRect(x + 28, y + th + 16, x + 28 + Math.min(50, w - 32), y + th + 22, PLACEHOLDER);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             return;
         }
-        Tex.get().draw(Tex.get().image(card.thumb, true), x, y, w, th);
-        if (card.enthusiast) Ui.enthusiastBadge(x + w - 14, y + 2);
-        Tex.Image icon = Tex.get().image(card.icon, false);
-        if (!Tex.get().draw(icon, x, y + th + 5, 24, 24)) {
-            if (card.icon == null || (icon != null && icon.failed())) Ui.image(Ui.UNKNOWN_PACK, x, y + th + 5, 24, 24, 64, 64, 1f);
-            else Gui.drawRect(x, y + th + 5, x + 24, y + th + 29, PLACEHOLDER);
-        }
-        int tx = x + 28;
+        CardArt.draw(card, x, y, w, th);
+
         Labels l = labels(card, w);
-        Ui.text(l.title, tx, y + th + 4, Ui.WHITE);
-        Ui.text(l.author, tx, y + th + 14, Ui.GREY);
-        Ui.text(l.meta, tx, y + th + 24, Ui.GREY);
+        // Tags on the picture: the rank, then the resolution; the gold emblem at the right.
+        int tx = x + 3;
+        if (rank >= 0 && rank < RANKS.length) tx += Ui.tag(RANKS[rank], tx, y + 3, Ui.YELLOW) + 2;
+        if (!l.res.isEmpty()) Ui.tag(l.res, tx, y + 3, Ui.WHITE);
+        if (card.enthusiast) Ui.enthusiastBadge(x + w - 15, y + 3);
+
+        // The strip: icon, title, author with the downloads right-aligned on its line.
+        int sy = y + th;
+        int iconX = x + 4;
+        int iconY = sy + (STRIP_H - ICON) / 2;
+        Tex.Image icon = Tex.get().image(card.icon, false);
+        if (!Tex.get().draw(icon, iconX, iconY, ICON, ICON)) {
+            if (card.icon == null || (icon != null && icon.failed())) Ui.image(Ui.UNKNOWN_PACK, iconX, iconY, ICON, ICON, 64, 64, 1f);
+            else Gui.drawRect(iconX, iconY, iconX + ICON, iconY + ICON, PLACEHOLDER);
+        }
+        int textX = iconX + ICON + 4;
+        int top = sy + (STRIP_H - 18) / 2;
+        Ui.text(l.title, textX, top, Ui.WHITE);
+        Ui.text(l.author, textX, top + 10, Ui.GREY);
+        if (l.downloadsW > 0) {
+            int dx = x + w - 4 - l.downloadsW;
+            downloadArrow(dx - ARROW_GAP - ARROW_W, top + 10);
+            Ui.text(l.downloads, dx, top + 10, Ui.DARK_GREY);
+        }
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** The 7 x 7 pixel download icon in muted gray with the font's shadow, lined up with the digits at y. */
+    private static void downloadArrow(int x, int y) {
+        arrow(x + 1, y + 1, MUTED_SHADOW);
+        arrow(x, y, MUTED);
+    }
+
+    private static void arrow(int x, int y, int c) {
+        Gui.drawRect(x + 3, y, x + 4, y + 5, c);
+        Gui.drawRect(x + 1, y + 2, x + 2, y + 3, c);
+        Gui.drawRect(x + 5, y + 2, x + 6, y + 3, c);
+        Gui.drawRect(x + 2, y + 3, x + 3, y + 4, c);
+        Gui.drawRect(x + 4, y + 3, x + 5, y + 4, c);
+        Gui.drawRect(x, y + 4, x + 1, y + 6, c);
+        Gui.drawRect(x + 6, y + 4, x + 7, y + 6, c);
+        Gui.drawRect(x + 1, y + 6, x + 6, y + 7, c);
     }
 
     private static Labels labels(ModCard card, int w) {
@@ -75,12 +133,21 @@ public final class Cards {
             LABELS.put(card, l);
         }
         if (l.width != w) {
-            int tw = w - 28;
+            int tw = Math.max(8, w - 4 - ICON - 4 - 4);
             l.width = w;
             l.title = Ui.trim(card.title, tw);
-            l.author = Ui.trim(card.authorName(), tw);
-            l.meta = Ui.trim(meta(card), tw);
             l.titleCut = Ui.width(card.title) > tw;
+            l.downloads = card.downloads > 0 ? Ui.count(card.downloads) : "";
+            l.downloadsW = l.downloads.isEmpty() ? 0 : Ui.width(l.downloads);
+            int aw = l.downloadsW > 0 ? tw - l.downloadsW - ARROW_GAP - ARROW_W - 6 : tw;
+            if (aw < 24) {
+                // Too narrow for both: the author keeps the line.
+                l.downloads = "";
+                l.downloadsW = 0;
+                aw = tw;
+            }
+            l.author = Ui.trim(card.authorName(), aw);
+            l.res = card.res > 0 ? card.res + "x" : "";
         }
         return l;
     }
@@ -90,18 +157,7 @@ public final class Cards {
         LABELS.clear();
     }
 
-    /** "16x · 1.8.9" */
-    public static String meta(ModCard card) {
-        StringBuilder sb = new StringBuilder();
-        if (card.res > 0) sb.append(card.res).append('x');
-        if (card.ver != null && !card.ver.isEmpty()) {
-            if (sb.length() > 0) sb.append(Ui.tr("packs.separator"));
-            sb.append(card.ver);
-        }
-        return sb.toString();
-    }
-
-    /** True when the full title does not fit (the card shows a tooltip then). */
+    /** True when the full title does not fit the card (the card shows a tooltip then). */
     public static boolean titleCut(ModCard card, int w) {
         return card != null && labels(card, w).titleCut;
     }

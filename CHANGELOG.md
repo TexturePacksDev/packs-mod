@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+A cleaner Packs that looks and feels like Minecraft.
+
+- **New look:** vanilla menu background, buttons and fonts, simple Discover and Account tabs, and a plain footer with Open Pack Folder, Resource Packs and Done.
+- **Bigger, sharper cards:** full 16:9 pictures in high resolution, with download counts.
+- **Pack pages:** Resolution, Downloads, Likes and Size at a glance, a green Get button, and More like this right under the actions.
+- **Settings in one place:** Share My Pack, Icons on Players and Look-at Card are on the Account tab.
+- **Simpler filters:** resolution, tags and Pack Enthusiasts (All or Only).
+- **Faster:** pictures load sooner and pack pages opened from a card show up instantly.
+- **Minecraft 1.8.9:** Forge and Ornithe get the same new look.
+
 ## 1.0.0
 
 Production release.

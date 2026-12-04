@@ -45,6 +45,11 @@ public abstract class PacksWidget extends AbstractWidget {
         return false;
     }
 
+    /** Scroll with both axes (trackpad horizontal gestures + vertical mouse wheel). */
+    protected boolean wheel(double x, double y, double scrollX, double scrollY) {
+        return wheel(x, y, scrollY);
+    }
+
     /** A key press while focused. {@code key} compares against {@link Keys}. */
     protected boolean key(int key, int modifiers) {
         return false;
@@ -100,7 +105,9 @@ public abstract class PacksWidget extends AbstractWidget {
     private static final ClassValue<Boolean> POINTER = new ClassValue<Boolean>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            return CLICKS.get(type) || declares(type, "wheel", double.class, double.class, double.class);
+            return CLICKS.get(type)
+                    || declares(type, "wheel", double.class, double.class, double.class)
+                    || declares(type, "wheel", double.class, double.class, double.class, double.class);
         }
     };
 
@@ -176,7 +183,7 @@ public abstract class PacksWidget extends AbstractWidget {
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (!visible || !isMouseOver(x, y)) return false;
-        return wheel(x, y, scrollY);
+        return wheel(x, y, scrollX, scrollY);
     }
 
     //? if >=1.21.9 {

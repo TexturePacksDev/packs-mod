@@ -3,6 +3,7 @@ package gg.texturepacks.mod.gui.players;
 import gg.texturepacks.mod.core.api.dto.PresenceDtos;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.gui.Colors;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
@@ -20,9 +21,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Packs players around you as a list in the Library's language: the player's face, their
- * name (with the gold mark for Pack Enthusiasts), the pack they share with its icon, and Get and
- * Page as vanilla button faces. Up/Down between rows, Left/Right between buttons, Enter presses.
+ * The Packs players around you as a list in the Library's language: each row a dark strip with
+ * the player's face, their name (with the gold mark for Pack Enthusiasts), the pack they share
+ * with its icon, and Get and Page as vanilla button faces; a 1 px white frame on hover or focus.
+ * Up/Down between rows, Left/Right between buttons, Enter presses.
  */
 public final class PlayersPanel extends PacksWidget {
     /** What a row's buttons do; the tab implements it. */
@@ -36,6 +38,8 @@ public final class PlayersPanel extends PacksWidget {
     private static final int GAP = 4;
     private static final int GET_W = 70;
     private static final int PAGE_W = 40;
+    /** Space between a row's strip edge and its right-hand button. */
+    private static final int INSET = 4;
 
     /** One Packs player. Fields are prepared by the tab; a frame only draws them. */
     public static final class Row {
@@ -62,6 +66,7 @@ public final class PlayersPanel extends PacksWidget {
     private final Font font;
     private final Actions actions;
     private final List<Row> rows = new ArrayList<Row>();
+    private final Component pageLabel = Component.translatable("packs.library.page");
     private Component empty = Component.empty();
     private double scroll;
     private int focusRow = -1;
@@ -105,7 +110,7 @@ public final class PlayersPanel extends PacksWidget {
     public List<TestTarget> clickTargetsForTest() {
         List<TestTarget> out = new ArrayList<TestTarget>();
         int x0 = getX() + listX();
-        int pageX = x0 + listW() - PAGE_W;
+        int pageX = x0 + listW() - PAGE_W - INSET;
         for (Row r : rows) {
             if (!r.hasPack) continue;
             int fy = getY() + r.y - (int) scroll + (ROW_H - 20) / 2;
@@ -122,7 +127,7 @@ public final class PlayersPanel extends PacksWidget {
         Row r = rows.get(focusRow);
         if (!r.hasPack) return null;
         int x0 = getX() + listX();
-        int pageX = x0 + listW() - PAGE_W;
+        int pageX = x0 + listW() - PAGE_W - INSET;
         int fy = getY() + r.y - (int) scroll + (ROW_H - 20) / 2;
         if (focusFace == 0) {
             return r.getActive ? new TestTarget(r.name + ": " + r.getLabel.getString(), pageX - GAP - r.getW, fy, r.getW, 20, getExpect(r)) : null;
@@ -181,7 +186,7 @@ public final class PlayersPanel extends PacksWidget {
             r.getW = Math.max(GET_W, Math.min(maxGet, labelW + 16));
             r.getShown = r.getLabel == null ? Component.empty()
                     : labelW + 8 > r.getW ? Component.literal(Ui.trim(font, r.getLabel.getString(), r.getW - 8)) : r.getLabel;
-            int textW = Math.max(40, listW() - 38 - r.getW - PAGE_W - 2 * GAP - 6);
+            int textW = Math.max(40, listW() - 38 - r.getW - PAGE_W - INSET - 2 * GAP - 6);
             r.nameShown = Ui.trim(font, r.name, textW - 12);
             r.packShown = Ui.trim(font, r.packLine.getString(), textW - (r.hasPack ? 12 : 0));
         }
@@ -198,22 +203,27 @@ public final class PlayersPanel extends PacksWidget {
         int x0 = getX() + listX();
         int y0 = getY();
         if (rows.isEmpty()) {
-            g.centeredText(empty, getX() + width / 2, y0 + Math.max(8, height / 6), Colors.SECONDARY);
+            g.centeredText(empty, getX() + width / 2, y0 + Math.max(8, height / 6), Theme.TEXT_SECONDARY);
             return;
         }
         long now = System.currentTimeMillis();
         int w = listW();
+        boolean inside = isMouseOver(mouseX, mouseY);
         g.scissor(getX(), y0, getX() + width, y0 + height);
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             int ry = y0 + r.y - (int) scroll;
             if (ry + ROW_H < y0) continue;
             if (ry > y0 + height) break;
-            if (r.skin != null) Mc.face(g, r.skin, x0 + 4, ry + 6, 24);
+            boolean rowHot = (inside && mouseX >= x0 && mouseX < x0 + w && mouseY >= ry && mouseY < ry + ROW_H)
+                    || (isFocused() && focusRow == i);
+            g.fill(x0, ry, x0 + w, ry + ROW_H, Theme.STRIP);
+            if (rowHot) Theme.hoverFrame(g, x0, ry, w, ROW_H);
+            if (r.skin != null) Mc.face(g, r.skin, x0 + 6, ry + 6, 24);
             int tx = x0 + 38;
             // The same icon as in the name tag: green, gold for Pack Enthusiasts.
-            g.text(Badges.icon(r.user), tx, ry + 7, Colors.TEXT, true);
-            g.text(r.nameShown, tx + 12, ry + 7, Colors.TEXT, true);
+            g.text(Badges.icon(r.user), tx, ry + 7, Theme.TEXT_PRIMARY, true);
+            g.text(r.nameShown, tx + 12, ry + 7, Theme.TEXT_PRIMARY, true);
             int px = tx;
             if (r.hasPack) {
                 Ui.packIcon(g, r.user.pack.icon, PacksExecutors.PRIORITY_VISIBLE, tx, ry + 18, 9, now);
@@ -221,19 +231,19 @@ public final class PlayersPanel extends PacksWidget {
             }
             g.text(r.packShown, px, ry + 19, r.packColor, true);
             int fy = ry + (ROW_H - 20) / 2;
-            int pageX = x0 + w - PAGE_W;
+            int pageX = x0 + w - PAGE_W - INSET;
             int getX = pageX - GAP - r.getW;
             if (r.hasPack) {
-                face(g, getX, fy, r.getW, r.getShown, r.getActive, mouseX, mouseY, i, 0);
-                face(g, pageX, fy, PAGE_W, Component.translatable("packs.library.page"), true, mouseX, mouseY, i, 1);
+                face(g, getX, fy, r.getW, r.getShown, r.getActive, inside, mouseX, mouseY, i, 0);
+                face(g, pageX, fy, PAGE_W, pageLabel, true, inside, mouseX, mouseY, i, 1);
             }
         }
         g.endScissor();
         Ui.scrollbar(g, x0 + w + 6, y0, height, scroll, contentH());
     }
 
-    private void face(Gfx g, int x, int y, int w, Component label, boolean active, int mouseX, int mouseY, int row, int index) {
-        boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 20 && isMouseOver(mouseX, mouseY);
+    private void face(Gfx g, int x, int y, int w, Component label, boolean active, boolean inside, int mouseX, int mouseY, int row, int index) {
+        boolean over = inside && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 20;
         boolean focused = isFocused() && focusRow == row && focusFace == index;
         Ui.buttonFace(g, x, y, w, 20, label, over || focused, active);
     }
@@ -259,7 +269,7 @@ public final class PlayersPanel extends PacksWidget {
         }
         int x0 = getX() + listX();
         int w = listW();
-        int pageX = x0 + w - PAGE_W;
+        int pageX = x0 + w - PAGE_W - INSET;
         for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
             if (!r.hasPack) continue;

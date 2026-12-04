@@ -25,6 +25,7 @@ public final class Keys {
     public static final int END = InputConstants.KEY_END;
     public static final int ESCAPE = InputConstants.KEY_ESCAPE;
     public static final int F = InputConstants.KEY_F;
+    public static final int SLASH = InputConstants.KEY_SLASH;
     public static final int TAB = InputConstants.KEY_TAB;
     public static final int MOD_CONTROL = InputConstants.MOD_CONTROL;
     /**

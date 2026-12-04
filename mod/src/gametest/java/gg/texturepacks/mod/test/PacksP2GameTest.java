@@ -7,11 +7,9 @@ import gg.texturepacks.mod.core.api.dto.Catalog;
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.Screens;
-import gg.texturepacks.mod.gui.compat.PacksWidget;
 import gg.texturepacks.mod.gui.discover.DiscoverState;
 import gg.texturepacks.mod.gui.pack.Gallery;
 import gg.texturepacks.mod.gui.pack.PackScreen;
-import gg.texturepacks.mod.gui.pack.ScrollText;
 import gg.texturepacks.mod.gui.tex.Textures;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -39,7 +37,7 @@ import java.util.List;
  * the window and none overlapping, no cut button label, the strip's thumbnails equal and evenly
  * spaced from the picture's left edge to its right edge, the related row lined up under both
  * columns, no arrow buttons, every thumbnail drawn (no empty tile) with nothing left out. Then
- * real mouse clicks on a thumbnail and on More, Left and Right keys on the focused gallery, and a
+ * real mouse clicks on a thumbnail, Left and Right keys on the focused gallery, and a
  * seven-picture strip that scrolls with the wheel and a drag.
  * <p>
  * Live mode ({@code -Ppacks.gametest.live -Ppacks.gametest.only=p2}): the real API, anonymous, an
@@ -143,38 +141,10 @@ public class PacksP2GameTest implements FabricClientGameTest {
         context.waitTicks(2);
         check(context.computeOnClient(client -> ((PackScreen) Screens.current(client)).galleryForTest().index()) == 0, "Right wraps to the first");
 
-        // The description cleaner on a recorded description: the release video URL line goes.
-        openPack(context, PacksP1GameTest.card(core, "dewier-190k", fmt));
-        String d190 = context.computeOnClient(client -> ((PackScreen) Screens.current(client)).descriptionForTest().textForTest());
-        check(d190.equals("Dewier's 190k subscriber pack, made by Cassepeia."), "dewier-190k shows its sentence without the bare URL line (" + d190 + ")");
-
+        // Pack descriptions are hidden for now: the description cleaner (dewier-190k) and the
+        // More/Less clicks (flxme-50k) come back here when the page shows descriptions again.
         flaky(context, many, fmt);
 
-        // More opens the description in place (a long text: Flxme's).
-        ModCard flxme = PacksP1GameTest.card(core, "flxme-50k", fmt);
-        context.getInput().resizeWindow(1280, 720);
-        context.runOnClient(client -> setGuiScale(client, 2));
-        openPack(context, flxme);
-        String desc = context.computeOnClient(client -> {
-            ScrollText d = ((PackScreen) Screens.current(client)).descriptionForTest();
-            return d.overflows() + " " + d.stateForTest();
-        });
-        System.out.println("[packs-gametest] flxme description at 640x360: " + desc);
-        if (desc.startsWith("true")) {
-            shot(context, "1280x720-gui2-pack-description-collapsed");
-            int[] more = context.computeOnClient(client -> target(((PackScreen) Screens.current(client)).descriptionForTest(), "description more"));
-            click(context, more);
-            check(context.computeOnClient(client -> ((PackScreen) Screens.current(client)).descriptionForTest().expanded()), "a real click on More opens the description");
-            shot(context, "1280x720-gui2-pack-description-expanded");
-            String problems = context.computeOnClient(client -> problems((PackScreen) Screens.current(client)));
-            check(problems.isEmpty(), "nothing overlaps when the description opens" + (problems.isEmpty() ? "" : ": " + problems));
-            // Less is in view right away (no scrolling to the end first) and closes it again.
-            int[] less = context.computeOnClient(client -> target(((PackScreen) Screens.current(client)).descriptionForTest(), "description less"));
-            check(less != null, "the opened description shows Less without scrolling");
-            click(context, less);
-            check(!context.computeOnClient(client -> ((PackScreen) Screens.current(client)).descriptionForTest().expanded()), "a real click on Less closes the description");
-            check(context.computeOnClient(client -> ((PackScreen) Screens.current(client)).relatedForTest().visible), "More like this is back after Less");
-        }
         context.getInput().resizeWindow(1920, 1080);
         context.runOnClient(client -> setGuiScale(client, 2));
         context.waitTicks(3);
@@ -414,23 +384,16 @@ public class PacksP2GameTest implements FabricClientGameTest {
         }
         gg.texturepacks.mod.gui.pack.RelatedList related = screen.relatedForTest();
         boolean twoColumns = get.getX() > g.getX() + g.getWidth();
-        ScrollText d = screen.descriptionForTest();
         if (related.visible) {
             if (related.getX() != get.getX() || related.getX() + related.getWidth() != getRight) {
                 sb.append("related list spans ").append(related.getX()).append("..").append(related.getX() + related.getWidth())
                         .append(" not ").append(get.getX()).append("..").append(getRight).append("; ");
             }
             // The last row ends on the strip's bottom edge, unless every related pack already shows
-            // at full height (then the rows stay under the description).
+            // at full height (then the rows stay under the buttons and status).
             boolean allShown = related.rows() == related.count() && related.rowHeight() == gg.texturepacks.mod.gui.pack.RelatedList.ROW_H_MAX;
             if (twoColumns && !allShown && related.bottomForTest() != g.getY() + g.getHeight()) {
                 sb.append("related list ends at ").append(related.bottomForTest()).append(" not the gallery's ").append(g.getY() + g.getHeight()).append("; ");
-            }
-            // Round 3: no band between the description and the heading (at most one small leftover).
-            int textEnd = d.visible ? d.getY() + d.getHeight() : d.getY() - 6;
-            int heading = related.getY() - 12;
-            if (!allShown && heading - textEnd > 6 + 12) {
-                sb.append("band of ").append(heading - textEnd).append(" px above More like this; ");
             }
             // No line that only repeats the title's resolution, none without a creator.
             List<String> lines = related.linesForTest();
@@ -443,15 +406,9 @@ public class PacksP2GameTest implements FabricClientGameTest {
                     sb.append("related '").append(c.title).append("' repeats its resolution ('").append(l).append("'); ");
                 }
             }
-        } else if (twoColumns && !d.expanded() && related.count() > 0
-                && g.getY() + g.getHeight() - d.getY() - 12 >= gg.texturepacks.mod.gui.pack.RelatedList.ROW_H_MIN) {
+        } else if (twoColumns && related.count() > 0 && screen.statusText().isEmpty()
+                && g.getY() + g.getHeight() - (get.getY() + 2 * 24) - 12 >= gg.texturepacks.mod.gui.pack.RelatedList.ROW_H_MIN) {
             sb.append("More like this left out although ").append(related.count()).append(" related packs are known; ");
-        }
-        // Round 3: a collapsed description is at most four lines, its last cut with "...".
-        if (d.visible && !d.expanded()) {
-            if (d.getHeight() > 40) sb.append("collapsed description ").append(d.getHeight() / 10).append(" lines; ");
-            String lastLine = d.lastLineForTest();
-            if (d.overflows() && !lastLine.endsWith("...")) sb.append("cut description without '...' ('").append(lastLine).append("'); ");
         }
         // Round 3: a status line never leaves one word on a row of its own (the offline notice).
         if (screen.statusWrapsForTest()) sb.append("status '").append(screen.statusText()).append("' wraps; ");
@@ -466,10 +423,8 @@ public class PacksP2GameTest implements FabricClientGameTest {
                 sb.append("inline ").append(describe(inline)).append(" differs from ").append(describe(siteButton)).append("; ");
             }
         }
-        // No status: nothing reserved between the buttons and the description.
-        if (screen.statusText().isEmpty() && d.getY() != get.getY() + 2 * 24) {
-            sb.append("gap under the buttons without a status (description at ").append(d.getY()).append(", buttons end ").append(get.getY() + 44).append("); ");
-        }
+        // Descriptions are hidden for now: the description checks (band above More like this, collapsed
+        // lines, no gap under the buttons) come back with them.
         return sb.toString();
     }
 
@@ -490,13 +445,6 @@ public class PacksP2GameTest implements FabricClientGameTest {
             if (w instanceof Button && (label.equals("<") || label.equals(">"))) return false;
         }
         return true;
-    }
-
-    private static int[] target(PacksWidget widget, String label) {
-        for (PacksWidget.TestTarget t : widget.clickTargetsForTest()) {
-            if (t.label().equals(label)) return new int[]{t.x(), t.y(), t.w(), t.h()};
-        }
-        return null;
     }
 
     private static void collect(List<? extends GuiEventListener> children, List<AbstractWidget> out) {

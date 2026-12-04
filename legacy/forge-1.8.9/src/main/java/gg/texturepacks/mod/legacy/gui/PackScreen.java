@@ -26,19 +26,20 @@ import org.lwjgl.input.Keyboard;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Callable;
 
 /**
  * A pack's page on 1.8.9: Back and Done in the footer; on the left one large screenshot (click
  * for the next, Left and Right keys) over a full-width strip of equal clickable thumbnails (the
- * shown one outlined, no arrow buttons), related packs under it; on the right the title, the
- * creator with their face, one meta line ("16x · Made for 1.8.9 · 13.6 MB · 140k downloads",
- * with the honest "Works on 1.8.9 (converted)" when the pack is converted), the full-width Get
- * with its progress inside the button and a status row (Applied with Undo, the cap, errors with
- * one action), one row of equal secondary buttons (Recolor, Like, Website), the eight
- * item textures in vanilla inventory slots, and a short description with More. Opening the page
- * calls prepare (no cap cost) so Get is fast. The whole page scrolls when the window is small.
+ * shown one in a white frame, no arrow buttons); on the right the pack icon, the title (larger
+ * when it fits) and the creator in gray, a row of stats without boxes in equal columns (a small
+ * dark gray label over a white value: Resolution, Downloads, Likes, Size; never a game version),
+ * the full-width green Get with its progress along its bottom edge and a status line (Applied with
+ * Undo, the cap, errors with one action), one row of equal vanilla buttons (Recolor, the heart
+ * with Like, Website), then "MORE LIKE THIS" as one row of compact entries (the full 16:9 picture,
+ * the name and the creator). In one column (a narrow window) the right column's content follows
+ * the gallery. Pack descriptions are hidden for now (the detail still carries them). Opening the
+ * page calls prepare (no cap cost) so Get is fast. The whole page scrolls when the window is small.
  * <p>
  * Text is prepared when its inputs change (the card, the detail, the width, the Get flow, the
  * stack, the library, the sign-in), not on every frame.
@@ -50,15 +51,25 @@ public final class PackScreen extends PacksGui {
     private static final int ID_STATUS = 11;
     private static final int ID_LIKE = 12;
     private static final int ID_SITE = 13;
-    private static final int ID_MORE = 14;
     private static final int ID_RECOLOR = 16;
     private static final int GAP = 12;
     /** Most thumbnails in the strip (the strip is never narrower than four of them). */
     private static final int MAX_THUMBS = 6;
-    /** Description lines shown before More. */
-    private static final int DESCRIPTION_LINES = 4;
-    /** Download counts under this are not shown (a new pack's "3 downloads" reads as weak, not as new). */
-    static final int MIN_DOWNLOADS_SHOWN = 100;
+    /** The pack icon beside the title, and the title's size when it fits. */
+    private static final int ICON = 24;
+    private static final float TITLE_SCALE = 1.5f;
+    /** Stat columns: four equal columns across the right column, never closer than this. */
+    private static final int MAX_STATS = 4;
+    private static final int STAT_GAP = 6;
+    /** Which stat a column is (the order they are shown in). */
+    private static final int STAT_RES = 0;
+    private static final int STAT_DOWNLOADS = 1;
+    private static final int STAT_LIKES = 2;
+    private static final int STAT_SIZE = 3;
+    /** A related entry: its picture's width (16:9), and the gap between entries. */
+    private static final int RELATED_PIC = 48;
+    private static final int RELATED_GAP = 6;
+    private static final int MAX_RELATED = 3;
 
     private ModCard card;
     private Catalog.Detail detail;
@@ -84,8 +95,6 @@ public final class PackScreen extends PacksGui {
     private SideButton recolor;
     private Boolean likeShown;
     private SideButton site;
-    private GuiButton more;
-    private boolean expanded;
     private SideButton[] sideRow = new SideButton[0];
     private Runnable statusRun;
     private final List<String> statusLines = new ArrayList<String>();
@@ -110,15 +119,23 @@ public final class PackScreen extends PacksGui {
     private ModCard sigCard;
     private boolean sigReady;
     private long sigMinute;
-    /** The info block (author, meta, Works on, stats) for one card, detail and width. */
+    /** The info block (title, author, stats) for one card, detail and width. */
     private ModCard infoCard;
     private Catalog.Detail infoDetail;
     private int infoWidth = -1;
     private String infoAuthor = "";
+    /** The stats as one line (smoke checks), and as the drawn columns. */
     private final List<String> infoLines = new ArrayList<String>();
-    /** The title in the column: at twice the size when it fits, else up to two plain lines. */
+    private final String[] statLabels = new String[MAX_STATS];
+    private final String[] statValues = new String[MAX_STATS];
+    /** Each stat as words for the one-line form ("12k downloads"), and which stat it is. */
+    private final String[] statWords = new String[MAX_STATS];
+    private final int[] statKinds = new int[MAX_STATS];
+    private final int[] statX = new int[MAX_STATS];
+    private int statCount;
+    /** The title beside the icon: one line at 1.5x when it fits, else up to two plain lines. */
     private final List<String> titleLines = new ArrayList<String>();
-    private int titleScale = 1;
+    private float titleScale = 1f;
 
     // layout
     private int left;
@@ -128,14 +145,22 @@ public final class PackScreen extends PacksGui {
     private int rightX;
     private int rightW;
 
+    /** The related entries drawn this frame: their packs and boxes (no allocation per frame). */
     private final List<ModCard> relatedShown = new ArrayList<ModCard>();
-    private final List<int[]> relatedBoxes = new ArrayList<int[]>();
+    private final int[] relatedX = new int[MAX_RELATED];
+    private final int[] relatedY = new int[MAX_RELATED];
     private int relatedW;
+    private int relatedH;
+    /** The related entries' lines, cut when the detail or the width changes. */
+    private Catalog.Detail relatedFor;
+    private int relatedFitW = -1;
+    private final String[] relatedTitle = new String[MAX_RELATED];
+    private final String[] relatedAuthor = new String[MAX_RELATED];
+    private final boolean[] relatedCut = new boolean[MAX_RELATED];
     private final int[] mainImage = new int[4];
-    private final List<int[]> thumbBoxes = new ArrayList<int[]>();
-    private final List<String> description = new ArrayList<String>();
-    private String descriptionSource;
-    private int descriptionWidth;
+    /** The strip's thumbnail boxes as x, y, w, h (no allocation per frame). */
+    private final int[][] thumbBoxes = new int[MAX_THUMBS][4];
+    private int thumbCount;
 
     public PackScreen(GuiScreen parent, ModCard card) {
         super(parent);
@@ -161,37 +186,30 @@ public final class PackScreen extends PacksGui {
         contentW = Math.min(width - 28, 760);
         left = (width - contentW) / 2 - 3;
         twoCol = contentW >= 380;
-        galleryW = twoCol ? contentW * 56 / 100 : contentW;
+        // The gallery keeps a little over half: its strip fits a 270 px tall window, and the right
+        // column (info, buttons and the related row) fits beside it.
+        galleryW = twoCol ? contentW * 52 / 100 : contentW;
         rightX = twoCol ? left + galleryW + GAP : left;
         rightW = twoCol ? contentW - galleryW - GAP : contentW;
         get = new ProgressButton(ID_GET, rightX, 0, rightW, 20, Ui.tr("packs.pack.get"));
         statusAction = new GuiButton(ID_STATUS, rightX, 0, 80, 20, "");
         statusAction.visible = false;
-        // One row of three equal buttons under Get; labels when all fit, else glyphs.
+        // One row of three equal buttons under Get: Recolor, the heart with Like, Website.
         int bw = (rightW - 2 * 4) / 3;
-        recolor = new SideButton(ID_RECOLOR, SideButton.DROP, Ui.tr("packs.pack.recolor"));
+        recolor = new SideButton(ID_RECOLOR, SideButton.TEXT, Ui.tr("packs.pack.recolor"));
         tooltip(recolor, Ui.tr("packs.pack.recolor.tooltip"));
         recolor.enabled = false;
         like = new SideButton(ID_LIKE, SideButton.HEART, Ui.tr("packs.pack.like"));
         likeShown = null;
-        site = new SideButton(ID_SITE, SideButton.GLOBE, Ui.tr("packs.pack.website"));
+        site = new SideButton(ID_SITE, SideButton.TEXT, Ui.tr("packs.pack.website"));
         tooltip(site, Ui.tr("packs.pack.site.tooltip"));
         sideRow = new SideButton[]{recolor, like, site};
-        // Labels for the whole row or for none of it (mixed rows look untidy).
-        int need = Math.max(SideButton.need(Ui.tr("packs.pack.liked")), SideButton.need(Ui.tr("packs.pack.like")));
-        for (SideButton sb : sideRow) need = Math.max(need, SideButton.need(sb.displayString));
-        for (SideButton sb : sideRow) {
-            sb.width = bw;
-            sb.labels = need <= bw;
-        }
-        more = new GuiButton(ID_MORE, rightX, 0, 50, 20, Ui.tr("packs.pack.more"));
-        more.visible = false;
+        for (SideButton sb : sideRow) sb.width = bw;
         listButtons.add(get);
         listButtons.add(statusAction);
         listButtons.add(recolor);
         listButtons.add(like);
         listButtons.add(site);
-        listButtons.add(more);
         statusKey = "";
         sigReady = false;
         sigCard = null;
@@ -276,11 +294,6 @@ public final class PackScreen extends PacksGui {
     // ------------------------------------------------------------------ drawing
 
     @Override
-    protected float listScroll() {
-        return scroll.value;
-    }
-
-    @Override
     protected void drawList(int mouseX, int mouseY, float partialTicks) {
         int top = listTop();
         int bottom = listBottom();
@@ -291,13 +304,9 @@ public final class PackScreen extends PacksGui {
         int leftBottom = drawGallery(y0, mx, my);
         int rightTop = twoCol ? y0 : leftBottom + 10;
         int rightBottom = drawInfo(rightTop, mx, my);
-        int end = Math.max(leftBottom, rightBottom);
-        if (twoCol) {
-            int relEnd = drawRelated(leftBottom + 10, mx, my, galleryW, left);
-            end = Math.max(end, relEnd);
-        } else {
-            end = drawRelated(end + 10, mx, my, contentW, left);
-        }
+        // "MORE LIKE THIS" follows the buttons in the right column (where the description was),
+        // or the whole info block in one column.
+        int end = Math.max(leftBottom, drawRelated(rightBottom + 10, mx, my, rightW, rightX));
         scroll.set(end - y0 + 10, bottom - top);
     }
 
@@ -317,7 +326,6 @@ public final class PackScreen extends PacksGui {
 
     private int drawGallery(int y, int mx, int my) {
         int h = galleryW * 9 / 16;
-        Gui.drawRect(left - 1, y - 1, left + galleryW + 1, y + h + 1, Cards.FRAME);
         Gui.drawRect(left, y, left + galleryW, y + h, Cards.PLACEHOLDER);
         mainImage[0] = left;
         mainImage[1] = y;
@@ -337,9 +345,9 @@ public final class PackScreen extends PacksGui {
         if (!drawn && (detail == null || n == 0)) Tex.get().draw(Tex.get().image(card.thumb, true), left, y, galleryW, h);
         y += h;
         // The strip: equal thumbnails across the gallery's width (at least four columns, so two
-        // screenshots do not make two huge tiles), the shown one outlined in white, the others
-        // dimmed until hovered. A thumbnail on its way shows the flat placeholder.
-        thumbBoxes.clear();
+        // screenshots do not make two huge tiles), the shown one in a white frame, a hovered one in
+        // a gray frame. A thumbnail on its way shows the flat placeholder.
+        thumbCount = 0;
         if (n < 2) return y;
         int gap = 4;
         int cols = Math.max(4, n);
@@ -351,37 +359,71 @@ public final class PackScreen extends PacksGui {
             int x = left + i * (galleryW - tw) / (cols - 1);
             boolean sel = i == gallery;
             boolean hover = mx >= x && mx < x + tw && my >= ty && my < ty + th;
-            Gui.drawRect(x - 1, ty - 1, x + tw + 1, ty + th + 1, sel ? 0xFFFFFFFF : hover ? 0xFFA0A0A0 : Cards.FRAME);
+            if (sel) Ui.hoverFrame(x, ty, tw, th);
+            else if (hover) Ui.outline(x - 1, ty - 1, tw + 2, th + 2, 0xFF000000 | Ui.GREY);
             Gui.drawRect(x, ty, x + tw, ty + th, Cards.PLACEHOLDER);
             Tex.get().draw(Tex.get().image(shots.get(i).small(), true), x, ty, tw, th);
-            if (!sel && !hover) Gui.drawRect(x, ty, x + tw, ty + th, 0x50000000);
-            thumbBoxes.add(new int[]{x, ty, tw, th});
+            int[] box = thumbBoxes[thumbCount++];
+            box[0] = x;
+            box[1] = ty;
+            box[2] = tw;
+            box[3] = th;
         }
         return ty + th + 1;
     }
 
+    /**
+     * "MORE LIKE THIS": one row of compact entries across {@code w} (three when there is room, else
+     * two), each the full 16:9 picture with the name and the creator beside it on a dark strip,
+     * a white frame on hover. Returns the y under the row.
+     */
     private int drawRelated(int y, int mx, int my, int w, int x0) {
         relatedShown.clear();
-        relatedBoxes.clear();
         if (detail == null || detail.related.isEmpty()) return y;
         int per = w >= 330 ? 3 : 2;
-        relatedW = (w - (per - 1) * 8) / per;
-        Ui.text(Ui.tr("packs.pack.related"), x0, y, Ui.GREY);
-        y += 12;
+        relatedW = (w - (per - 1) * RELATED_GAP) / per;
+        int picH = RELATED_PIC * 9 / 16;
+        relatedH = picH + 4;
         int n = Math.min(per, detail.related.size());
+        fitRelated(n);
+        Ui.sectionTitle(Ui.tr("packs.pack.more_like_this"), x0, y, Ui.WHITE);
+        y += 11;
         for (int i = 0; i < n; i++) {
             ModCard c = detail.related.get(i);
-            int x = x0 + i * (relatedW + 8);
-            boolean hover = mx >= x && mx < x + relatedW && my >= y && my < y + Cards.height(relatedW);
-            Cards.draw(c, x, y, relatedW, hover);
-            if (hover && Cards.titleCut(c, relatedW)) showTooltip(c.title, mx, my);
+            // Spread so the last entry ends exactly at the column's right edge.
+            int x = per == 1 ? x0 : x0 + i * (w - relatedW) / (per - 1);
+            boolean hover = mx >= x && mx < x + relatedW && my >= y && my < y + relatedH;
+            if (hover) Ui.hoverFrame(x, y, relatedW, relatedH);
+            Gui.drawRect(x, y, x + relatedW, y + relatedH, Ui.STRIP);
+            Gui.drawRect(x + 2, y + 2, x + 2 + RELATED_PIC, y + 2 + picH, Cards.PLACEHOLDER);
+            CardArt.draw(c, x + 2, y + 2, RELATED_PIC, picH);
+            int tx = x + 2 + RELATED_PIC + 4;
+            int ty = y + (relatedH - 18) / 2;
+            Ui.text(relatedTitle[i], tx, ty, Ui.WHITE);
+            Ui.text(relatedAuthor[i], tx, ty + 10, Ui.GREY);
+            if (hover && relatedCut[i]) showTooltip(c.title, mx, my);
             relatedShown.add(c);
-            relatedBoxes.add(new int[]{x, y});
+            relatedX[i] = x;
+            relatedY[i] = y;
         }
-        return y + Cards.height(relatedW);
+        return y + relatedH;
     }
 
-    /** The title, author and the one meta line, fitted to the column (when card, detail or width change). */
+    /** The related entries' names and creators cut to their width (when the detail or width change). */
+    private void fitRelated(int n) {
+        if (relatedFor == detail && relatedFitW == relatedW) return;
+        relatedFor = detail;
+        relatedFitW = relatedW;
+        int room = Math.max(8, relatedW - 2 - RELATED_PIC - 4 - 4);
+        for (int i = 0; i < MAX_RELATED; i++) {
+            ModCard c = i < detail.related.size() ? detail.related.get(i) : null;
+            relatedTitle[i] = c == null ? "" : Ui.trim(c.title, room);
+            relatedAuthor[i] = c == null ? "" : Ui.trim(c.authorName(), room);
+            relatedCut[i] = c != null && Ui.width(c.title) > room;
+        }
+    }
+
+    /** The title, author and stats, fitted to the column (when card, detail or width change). */
     private void computeInfo(ModCard c) {
         if (c == infoCard && detail == infoDetail && rightW == infoWidth) return;
         infoCard = c;
@@ -389,91 +431,118 @@ public final class PackScreen extends PacksGui {
         infoWidth = rightW;
         titleLines.clear();
         String title = c.title == null ? c.slug : c.title;
-        if (Ui.width(title) * 2 <= rightW) {
-            titleScale = 2;
+        int room = Math.max(8, rightW - ICON - 4);
+        if (Math.ceil(Ui.width(title) * TITLE_SCALE) <= room) {
+            titleScale = TITLE_SCALE;
             titleLines.add(title);
         } else {
-            titleScale = 1;
-            List<String> wrapped = Ui.font().listFormattedStringToWidth(title, rightW);
+            titleScale = 1f;
+            List<String> wrapped = Ui.font().listFormattedStringToWidth(title, room);
             for (int i = 0; i < Math.min(2, wrapped.size()); i++) {
                 String line = wrapped.get(i);
-                if (i == 1 && wrapped.size() > 2) line = Ui.trim(line + " " + wrapped.get(2), rightW);
+                if (i == 1 && wrapped.size() > 2) line = Ui.trim(line + " " + wrapped.get(2), room);
                 titleLines.add(line);
             }
         }
-        infoAuthor = Ui.trim(c.authorName(), rightW - 16);
+        infoAuthor = Ui.trim(c.authorName(), room);
+        // The stats, never a game version (Packs works on every version). Social proof only when
+        // it says something: no "0 likes", no "0 downloads".
+        statCount = 0;
+        if (c.res > 0) addStat(STAT_RES, Ui.trOr("packs.pack.stat.resolution", Ui.tr("packs.filters.resolution")), c.res + "x", c.res + "x");
+        if (c.downloads > 0) {
+            String n = Ui.count(c.downloads);
+            addStat(STAT_DOWNLOADS, Ui.trOr("packs.pack.stat.downloads", "Downloads"), n, Ui.tr("packs.pack.downloads", n));
+        }
+        if (c.likes > 0) {
+            String n = Ui.count(c.likes);
+            addStat(STAT_LIKES, Ui.trOr("packs.pack.stat.likes", "Likes"), n, c.likes == 1 ? Ui.tr("packs.pack.likes.one") : Ui.tr("packs.pack.likes", n));
+        }
+        if (detail != null && detail.size > 0) {
+            String n = Ui.size(detail.size);
+            addStat(STAT_SIZE, Ui.trOr("packs.pack.stat.size", "Size"), n, n);
+        }
+        // Equal columns, a quarter of the right column each (wider when a label needs it), packed
+        // to the left. When they do not all fit, Likes go first, then Resolution (the pictures'
+        // tags show it), so Downloads stay next to Size.
+        int widest = 0;
+        for (int i = 0; i < statCount; i++) widest = Math.max(widest, Math.max(Ui.width(statLabels[i]), Ui.width(statValues[i])));
+        int colW = Math.max(rightW / MAX_STATS, widest + STAT_GAP);
+        int fit = Math.max(1, (rightW + STAT_GAP) / colW);
+        if (statCount > fit) dropStat(STAT_LIKES);
+        if (statCount > fit) dropStat(STAT_RES);
+        if (statCount > fit) dropStat(STAT_DOWNLOADS);
+        statCount = Math.min(statCount, fit);
+        for (int i = 0; i < statCount; i++) statX[i] = i * colW;
         infoLines.clear();
-        // One meta line; the least needed parts go first when it does not fit (likes, size,
-        // downloads), the resolution and the version always stay.
-        String sep = Ui.tr("packs.separator");
-        List<String> parts = new ArrayList<String>(6);
-        if (c.res > 0) parts.add(c.res + "x");
-        String works = worksOn(c);
-        if (c.ver != null && !c.ver.isEmpty()) parts.add(Ui.tr("packs.pack.made_for", c.ver));
-        if (works != null) parts.add(works);
-        int keep = parts.size();
-        // Social proof only when it says something: no "0 likes", no download count under 100.
-        if (c.downloads >= MIN_DOWNLOADS_SHOWN) parts.add(Ui.tr("packs.pack.downloads", Ui.count(c.downloads)));
-        if (detail != null && detail.size > 0) parts.add(Ui.size(detail.size));
-        if (c.likes > 0) parts.add(c.likes == 1 ? Ui.tr("packs.pack.likes.one") : Ui.tr("packs.pack.likes", Ui.count(c.likes)));
-        String line = join(parts, sep);
-        while (parts.size() > keep && Ui.width(line) > rightW) {
-            parts.remove(parts.size() - 1);
-            line = join(parts, sep);
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < statCount; i++) {
+            if (i > 0) line.append(Ui.tr("packs.separator"));
+            line.append(statWords[i]);
         }
-        // Still too wide on a narrow column: "Works on 1.8.9 (converted)" says more than "Made for".
-        if (works != null && Ui.width(line) > rightW && c.ver != null && !c.ver.isEmpty()) {
-            parts.remove(Ui.tr("packs.pack.made_for", c.ver));
-            line = join(parts, sep);
-        }
-        if (works != null && Ui.width(line) > rightW && "convert".equals(detail.install.mode)) {
-            parts.set(parts.indexOf(works), Ui.tr("packs.pack.converted_short", "1.8.9"));
-            line = join(parts, sep);
-        }
-        // One line always: whatever still does not fit is cut.
-        if (Ui.width(line) > rightW) line = Ui.trim(line, rightW);
-        if (!line.isEmpty()) infoLines.add(line);
+        if (line.length() > 0) infoLines.add(line.toString());
     }
 
-    private static String join(List<String> parts, String sep) {
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (sb.length() > 0) sb.append(sep);
-            sb.append(p);
+    private void addStat(int kind, String label, String value, String words) {
+        if (statCount >= MAX_STATS) return;
+        statKinds[statCount] = kind;
+        statLabels[statCount] = label;
+        statValues[statCount] = value;
+        statWords[statCount] = words;
+        statCount++;
+    }
+
+    /** Takes one stat out of the row, keeping the others in order. */
+    private void dropStat(int kind) {
+        for (int i = 0; i < statCount; i++) {
+            if (statKinds[i] != kind) continue;
+            for (int j = i; j < statCount - 1; j++) {
+                statKinds[j] = statKinds[j + 1];
+                statLabels[j] = statLabels[j + 1];
+                statValues[j] = statValues[j + 1];
+                statWords[j] = statWords[j + 1];
+            }
+            statCount--;
+            return;
         }
-        return sb.toString();
     }
 
     private int drawInfo(int y, int mx, int my) {
         ModCard c = bestCard();
         int x = rightX;
         computeInfo(c);
+        // The pack icon, the title (gold for Pack Enthusiasts packs) and the creator in gray.
+        Tex.Image icon = Tex.get().image(c.icon, false);
+        if (!Tex.get().draw(icon, x, y, ICON, ICON)) {
+            if (c.icon == null || (icon != null && icon.failed())) Ui.image(Ui.UNKNOWN_PACK, x, y, ICON, ICON, 64, 64, 1f);
+            else Gui.drawRect(x, y, x + ICON, y + ICON, Cards.PLACEHOLDER);
+        }
+        int tx = x + ICON + 4;
+        int ty = y;
         int titleColor = c.enthusiast ? Ui.GOLD : Ui.WHITE;
-        if (titleScale == 2) {
+        if (titleScale > 1f) {
             GlStateManager.pushMatrix();
-            GlStateManager.translate(x, y, 0);
-            GlStateManager.scale(2f, 2f, 1f);
+            GlStateManager.translate(tx, ty + 1, 0);
+            GlStateManager.scale(titleScale, titleScale, 1f);
             Ui.text(titleLines.get(0), 0, 0, titleColor);
             GlStateManager.popMatrix();
-            y += 22;
+            ty += 15;
         } else {
-            for (String t : titleLines) {
-                Ui.text(t, x, y, titleColor);
-                y += 10;
+            for (int i = 0; i < titleLines.size(); i++) {
+                Ui.text(titleLines.get(i), tx, ty, titleColor);
+                ty += 10;
             }
-            y += 3;
+            ty += 1;
         }
-        // Creator with face.
-        String head = detail != null && !detail.authors.isEmpty() ? detail.authors.get(0).head : null;
-        Tex.Image face = Tex.get().image(head, false);
-        if (!Tex.get().draw(face, x, y, 12, 12)) Gui.drawRect(x, y, x + 12, y + 12, Cards.PLACEHOLDER);
-        Ui.text(infoAuthor, x + 16, y + 2, Ui.WHITE);
-        y += 16;
-        for (int i = 0; i < infoLines.size(); i++) {
-            Ui.text(infoLines.get(i), x, y, Ui.GREY);
-            y += 10;
+        Ui.text(infoAuthor, tx, ty, Ui.GREY);
+        y = Math.max(y + ICON, ty + 9) + 8;
+        // Stats without boxes: a small dark gray label over a white value.
+        if (statCount > 0) {
+            for (int i = 0; i < statCount; i++) {
+                Ui.text(statLabels[i], x + statX[i], y, Ui.DARK_GREY);
+                Ui.text(statValues[i], x + statX[i], y + 11, Ui.WHITE);
+            }
+            y += 28;
         }
-        y += 6;
         // Get and its status row.
         refreshGet();
         get.xPosition = x;
@@ -504,48 +573,10 @@ public final class PackScreen extends PacksGui {
             b.xPosition = x + (n == 1 ? 0 : i * (rightW - b.width) / (n - 1));
             b.yPosition = y;
         }
-        y += 28;
-        // A short description; More shows the rest.
-        more.visible = false;
-        String text = detail == null ? null : detail.description;
-        if (detail != null) {
-            if (text == null || text.trim().isEmpty()) {
-                Ui.text(Ui.tr("packs.pack.no_description"), x, y, Ui.DARK_GREY);
-                y += 10;
-            } else {
-                if (!text.equals(descriptionSource) || descriptionWidth != rightW) {
-                    descriptionSource = text;
-                    descriptionWidth = rightW;
-                    description.clear();
-                    for (String para : text.split("\n")) {
-                        if (para.trim().isEmpty()) {
-                            // One blank line between paragraphs, never two.
-                            if (!description.isEmpty() && !description.get(description.size() - 1).isEmpty()) description.add("");
-                            continue;
-                        }
-                        description.addAll(Ui.font().listFormattedStringToWidth(strip(para), rightW));
-                    }
-                    while (!description.isEmpty() && description.get(description.size() - 1).isEmpty()) {
-                        description.remove(description.size() - 1);
-                    }
-                }
-                // More only when it shows at least two more lines.
-                boolean cut = description.size() > DESCRIPTION_LINES + 1;
-                int shown = cut && !expanded ? DESCRIPTION_LINES : description.size();
-                for (int i = 0; i < shown; i++) {
-                    Ui.text(description.get(i), x, y, Ui.WHITE);
-                    y += 10;
-                }
-                if (cut) {
-                    more.displayString = Ui.tr(expanded ? "packs.pack.less" : "packs.pack.more");
-                    more.width = Math.max(50, Ui.width(more.displayString) + 16);
-                    more.xPosition = x;
-                    more.yPosition = y + 4;
-                    more.visible = true;
-                    y += 28;
-                }
-            }
-        } else if (detailError != null) {
+        y += 20;
+        // Pack descriptions are hidden for now (restore: draw detail.description here, with More).
+        if (detail == null && detailError != null) {
+            y += 8;
             Ui.text(Ui.trim(Problems.list(detailError), rightW), x, y, Ui.RED);
             y += 10;
         }
@@ -554,24 +585,6 @@ public final class PackScreen extends PacksGui {
 
     private boolean inlineFits() {
         return statusLines.isEmpty() || Ui.width(statusLines.get(0)) + statusAction.width + 8 <= rightW;
-    }
-
-    /** Server text without formatting codes (the section sign would recolour our text). */
-    private static String strip(String s) {
-        return s.replace('§', ' ');
-    }
-
-    /**
-     * "Works on 1.8.9 (converted)" once the detail is known (no default flash). Left out for a pack
-     * made for 1.8.9 itself: "Made for 1.8.9" already says it.
-     */
-    private String worksOn(ModCard c) {
-        if (detail == null || detail.install == null) return null;
-        String mode = detail.install.mode;
-        if ("convert".equals(mode)) return Ui.tr("packs.pack.works_on.converted", "1.8.9");
-        if ("creator-build".equals(mode)) return Ui.tr("packs.pack.works_on.creator", "1.8.9");
-        if ("1.8.9".equals(c.ver)) return null;
-        return Ui.tr("packs.pack.works_on", "1.8.9");
     }
 
     @Override
@@ -620,7 +633,7 @@ public final class PackScreen extends PacksGui {
             likeShown = on;
             like.on = on;
             like.displayString = Ui.tr(on ? "packs.pack.liked" : "packs.pack.like");
-            tooltip(like, Ui.tr(on ? "packs.pack.unlike" : "packs.pack.like"));
+            tooltip(like, on ? Ui.tr("packs.pack.unlike") : null);
         }
         recolor.enabled = core != null && core.config().features.recolor && !bestCard().exclusive && detail != null
                 && detail.recolors != null && detail.recolors.site != null && !detail.recolors.site.isEmpty();
@@ -853,9 +866,6 @@ public final class PackScreen extends PacksGui {
             case ID_RECOLOR:
                 if (recolor.enabled) mc.displayGuiScreen(new RecolorScreen(this, bestCard(), detail));
                 break;
-            case ID_MORE:
-                expanded = !expanded;
-                break;
             default:
                 break;
         }
@@ -927,17 +937,16 @@ public final class PackScreen extends PacksGui {
             step(1);
             return;
         }
-        for (int i = 0; i < thumbBoxes.size(); i++) {
-            int[] t = thumbBoxes.get(i);
+        for (int i = 0; i < thumbCount; i++) {
+            int[] t = thumbBoxes[i];
             if (mouseX >= t[0] && mouseX < t[0] + t[2] && mouseY >= t[1] && mouseY < t[1] + t[3]) {
                 Ui.click();
                 gallery = i;
                 return;
             }
         }
-        for (int i = 0; i < relatedBoxes.size(); i++) {
-            int[] r = relatedBoxes.get(i);
-            if (mouseX >= r[0] && mouseX < r[0] + relatedW && mouseY >= r[1] && mouseY < r[1] + Cards.height(relatedW)) {
+        for (int i = 0; i < relatedShown.size(); i++) {
+            if (mouseX >= relatedX[i] && mouseX < relatedX[i] + relatedW && mouseY >= relatedY[i] && mouseY < relatedY[i] + relatedH) {
                 Ui.click();
                 mc.displayGuiScreen(new PackScreen(this, relatedShown.get(i)));
                 return;
@@ -1011,14 +1020,14 @@ public final class PackScreen extends PacksGui {
 
     /** Smoke: the number of strip thumbnails (at most six). */
     public int stripCountForSmoke() {
-        return thumbBoxes.size();
+        return thumbCount;
     }
 
     public GetFlow flow() {
         return GetFlow.peek(card.slug);
     }
 
-    /** The info lines under the author (smoke checks: no "0 likes"). */
+    /** The stats as one line (smoke checks: no "0 likes", no small download count). */
     public List<String> infoLines() {
         return new ArrayList<String>(infoLines);
     }
@@ -1040,7 +1049,9 @@ public final class PackScreen extends PacksGui {
 
     /** The thumbnail boxes as x, y, w, h (smoke clicks). */
     public List<int[]> thumbBoxes() {
-        return new ArrayList<int[]>(thumbBoxes);
+        List<int[]> boxes = new ArrayList<int[]>(thumbCount);
+        for (int i = 0; i < thumbCount; i++) boxes.add(thumbBoxes[i].clone());
+        return boxes;
     }
 
     /** The large screenshot's box (smoke clicks). */
@@ -1050,9 +1061,8 @@ public final class PackScreen extends PacksGui {
 
     /** The first related card's box as x, y, w, h, or null (smoke clicks). */
     public int[] relatedBox(int i) {
-        if (i >= relatedBoxes.size()) return null;
-        int[] r = relatedBoxes.get(i);
-        return new int[]{r[0], r[1], relatedW, Cards.height(relatedW)};
+        if (i >= relatedShown.size()) return null;
+        return new int[]{relatedX[i], relatedY[i], relatedW, relatedH};
     }
 
     public ModCard related(int i) {
@@ -1064,16 +1074,6 @@ public final class PackScreen extends PacksGui {
         return core != null && core.likes().contains(card.slug);
     }
 
-    public boolean expanded() {
-        return expanded;
-    }
-
-    /** Description lines drawn now (smoke checks: short, then all after More). */
-    public int descriptionShown() {
-        boolean cut = description.size() > DESCRIPTION_LINES + 1;
-        return cut && !expanded ? DESCRIPTION_LINES : description.size();
-    }
-
     /** The page's list-area buttons by name (smoke clicks). */
     public GuiButton buttonForSmoke(String which) {
         if ("get".equals(which)) return get;
@@ -1081,7 +1081,6 @@ public final class PackScreen extends PacksGui {
         if ("recolor".equals(which)) return recolor;
         if ("like".equals(which)) return like;
         if ("site".equals(which)) return site;
-        if ("more".equals(which)) return more;
         return null;
     }
 

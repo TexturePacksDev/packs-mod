@@ -14,11 +14,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** Discover filters screen (resolutions, tags, Made for My Version, Pack Enthusiasts). */
+/** Discover filters popup: resolution and tag chips, Pack Enthusiasts, Reset and Done. */
 public final class FiltersScreen extends OptionsGui {
     private static final int ID_DONE = 1;
     private static final int ID_RESET = 2;
-    private static final int ID_VERSION = 3;
     private static final int ID_ENTHUSIASTS = 4;
     private static final int ID_RES = 100;
     private static final int ID_TAG = 200;
@@ -30,6 +29,8 @@ public final class FiltersScreen extends OptionsGui {
     private final List<Catalog.Tag> tags = new ArrayList<Catalog.Tag>();
     private int resY;
     private int tagY;
+    private String resLabel = "";
+    private String tagLabel = "";
 
     public FiltersScreen(Screen parent, Runnable onClose) {
         super(parent, Ui.tr("packs.filters.title"));
@@ -67,8 +68,8 @@ public final class FiltersScreen extends OptionsGui {
         for (int i = 0; i < resolutions.size(); i++) {
             int r = resolutions.get(i);
             int c = i % perRow;
-            buttons.add(new ButtonWidget(ID_RES + i, cellX(c, perRow), y + (i / perRow) * 24, cellW(c, perRow), 20,
-                    onOff(r + "x", DiscoverState.resolutions.contains(r))));
+            buttons.add(new ChipButton(ID_RES + i, cellX(c, perRow), y + (i / perRow) * 24, cellW(c, perRow), 20,
+                    r + "x", DiscoverState.resolutions.contains(r)));
         }
         y += ((resolutions.size() + perRow - 1) / perRow) * 24 + 6;
         tagY = y;
@@ -76,21 +77,19 @@ public final class FiltersScreen extends OptionsGui {
         int tagsPerRow = 3;
         int maxRows = Math.max(1, (height - 80 - y) / 24 - 1);
         int shown = Math.min(tags.size(), maxRows * tagsPerRow);
-        String off = ": " + Ui.tr("options.off");
         for (int i = 0; i < shown; i++) {
             Catalog.Tag t = tags.get(i);
             int c = i % tagsPerRow;
             int w = cellW(c, tagsPerRow);
-            buttons.add(new ButtonWidget(ID_TAG + i, cellX(c, tagsPerRow), y + (i / tagsPerRow) * 24, w, 20,
-                    onOff(Ui.trim(t.label, w - 8 - Ui.width(off)), DiscoverState.tags.contains(t.id))));
+            buttons.add(new ChipButton(ID_TAG + i, cellX(c, tagsPerRow), y + (i / tagsPerRow) * 24, w, 20,
+                    Ui.trim(t.label, w - 8), DiscoverState.tags.contains(t.id)));
         }
         if (shown > 0) y += ((shown + tagsPerRow - 1) / tagsPerRow) * 24 + 6;
         else y += 16;
-        ButtonWidget version = new ButtonWidget(ID_VERSION, col(0), y, 150, 20, onOff(Ui.tr("packs.filters.my_version"), DiscoverState.myVersion));
-        tooltip(version, Ui.tr("packs.filters.my_version.tooltip"));
-        buttons.add(version);
-        buttons.add(new ButtonWidget(ID_ENTHUSIASTS, col(1), y, 150, 20,
-                Ui.tr("packs.filters.enthusiasts") + ": " + Ui.tr("packs.filters.enthusiasts." + DiscoverState.enthusiasts)));
+        buttons.add(new ButtonWidget(ID_ENTHUSIASTS, col(0), y, COLUMN_W, 20,
+                Ui.trim(Ui.tr("packs.filters.enthusiasts") + ": " + Ui.tr("packs.filters.enthusiasts." + DiscoverState.enthusiasts), COLUMN_W - 8)));
+        resLabel = Ui.upper(Ui.tr("packs.filters.resolution"));
+        tagLabel = Ui.upper(Ui.tr("packs.filters.tags"));
         int bottom = Math.min(height - 28, Math.max(y + 30, height / 6 + 168));
         buttons.add(new ButtonWidget(ID_RESET, col(0), bottom, 150, 20, Ui.tr("packs.filters.reset")));
         buttons.add(new ButtonWidget(ID_DONE, col(1), bottom, 150, 20, Ui.tr("gui.done")));
@@ -106,8 +105,8 @@ public final class FiltersScreen extends OptionsGui {
 
     @Override
     protected void drawContent(int mouseX, int mouseY) {
-        Ui.text(Ui.tr("packs.filters.resolution"), width / 2 - 155, resY, Ui.GREY);
-        Ui.text(Ui.tr("packs.filters.tags"), width / 2 - 155, tagY, Ui.GREY);
+        Ui.sectionTitle(resLabel, width / 2 - 155, resY, Ui.WHITE);
+        Ui.sectionTitle(tagLabel, width / 2 - 155, tagY, Ui.WHITE);
     }
 
     @Override
@@ -118,12 +117,9 @@ public final class FiltersScreen extends OptionsGui {
         }
         if (b.id == ID_RESET) {
             DiscoverState.clearFilters();
-        } else if (b.id == ID_VERSION) {
-            DiscoverState.myVersion = !DiscoverState.myVersion;
         } else if (b.id == ID_ENTHUSIASTS) {
             String e = DiscoverState.enthusiasts;
-            DiscoverState.enthusiasts = DiscoverState.ENTHUSIASTS_ALL.equals(e) ? DiscoverState.ENTHUSIASTS_ONLY
-                    : DiscoverState.ENTHUSIASTS_ONLY.equals(e) ? DiscoverState.ENTHUSIASTS_HIDE : DiscoverState.ENTHUSIASTS_ALL;
+            DiscoverState.enthusiasts = DiscoverState.ENTHUSIASTS_ALL.equals(e) ? DiscoverState.ENTHUSIASTS_ONLY : DiscoverState.ENTHUSIASTS_ALL;
         } else if (b.id >= ID_RES && b.id < ID_RES + resolutions.size()) {
             Integer r = resolutions.get(b.id - ID_RES);
             if (!DiscoverState.resolutions.remove(r)) DiscoverState.resolutions.add(r);

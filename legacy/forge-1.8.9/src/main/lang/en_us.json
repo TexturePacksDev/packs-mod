@@ -7,9 +7,6 @@
   "packs.time.days": "%s days",
   "packs.keys.conflict.title": "Packs key not set",
   "packs.keys.conflict": "%s is used by %s",
-  "packs.pack.more": "More",
-  "packs.pack.less": "Less",
   "packs.pack.liked": "Liked",
-  "packs.pack.website": "Website",
-  "packs.pack.converted_short": "Converted for %s"
+  "packs.pack.website": "Website"
 }

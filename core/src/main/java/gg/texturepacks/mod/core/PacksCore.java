@@ -2,6 +2,7 @@ package gg.texturepacks.mod.core;
 
 import gg.texturepacks.mod.core.api.ApiClient;
 import gg.texturepacks.mod.core.api.ApiException;
+import gg.texturepacks.mod.core.api.PackQuery;
 import gg.texturepacks.mod.core.api.dto.Catalog;
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.api.dto.ModConfig;
@@ -31,6 +32,7 @@ import gg.texturepacks.mod.core.state.Recents;
 import gg.texturepacks.mod.core.state.Settings;
 import gg.texturepacks.mod.core.tasks.Clock;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
+import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 
@@ -53,7 +55,7 @@ public final class PacksCore {
     /** Home and lists are considered fresh for this long; older copies are shown and revalidated. */
     public static final long LIST_MAX_AGE_MS = 60_000L;
     public static final long CONFIG_MAX_AGE_MS = 5 * 60_000L;
-    private static final int PREWARM_THUMBNAILS = 12;
+    private static final int PREWARM_THUMBNAILS = 24;
 
     private final GameInfo game;
     private final ApiTarget target;
@@ -145,7 +147,7 @@ public final class PacksCore {
                 new File(dir, "favorites.json"));
         likes.preload();
         this.json = new JsonCache(api, executors, main, clock);
-        this.images = new ImageService(http, imageDisk, decoder != null ? decoder : new ImageIoDecoder(), executors, main, clock, 24L << 20);
+        this.images = new ImageService(http, imageDisk, decoder != null ? decoder : new ImageIoDecoder(), executors, main, clock, 48L << 20);
         this.library = new Library(new File(dir, "library.json"));
         library.load();
         this.installer = new Installer(api, http, library, game.resourcePacksDir(), executors, main, clock);
@@ -438,8 +440,9 @@ public final class PacksCore {
     // ------------------------------------------------------------------ lifecycle
 
     /**
-     * The one start-up task, run after the title screen has been idle: config, the home lists
-     * and the first thumbnails into the disk cache, all at background priority. Runs once.
+     * The one start-up task, run after the title screen has been idle: config, the home lists,
+     * filters, top category rows and the first thumbnails into the caches, all in the background.
+     * Runs once.
      */
     public void prewarm() {
         if (!prewarmed.compareAndSet(false, true)) return;
@@ -459,7 +462,8 @@ public final class PacksCore {
                     // The first thumbnails and icons of each row: fetched and decoded into memory, so
                     // the first open of the Packs screen only has to upload them.
                     int count = 0;
-                    int perSection = Math.max(1, PREWARM_THUMBNAILS / Math.max(1, home.sections.size()));
+                    int sectionCount = Math.max(1, home.sections.size());
+                    int perSection = Math.max(1, (PREWARM_THUMBNAILS + sectionCount - 1) / sectionCount);
                     for (Catalog.Section section : home.sections) {
                         int n = 0;
                         for (ModCard card : section.items) {
@@ -471,6 +475,22 @@ public final class PacksCore {
                     }
                 } catch (ApiException e) {
                     Log.debug("prewarm home failed: " + e.code);
+                }
+                try {
+                    json.loadNow(ApiClient.filtersPath(), Catalog.Filters.class, CONFIG_MAX_AGE_MS);
+                } catch (ApiException e) {
+                    Log.debug("prewarm filters failed: " + e.code);
+                }
+                int categoryLimit = game.packFormat() <= 1 ? 12 : 16;
+                for (String tag : DiscoverSections.CATEGORY_TAGS) {
+                    PackQuery query = PackQuery.popular()
+                            .withTags(Collections.singletonList(tag))
+                            .withLimit(categoryLimit);
+                    try {
+                        json.loadNow(ApiClient.packsPath(query), Catalog.Page.class, LIST_MAX_AGE_MS);
+                    } catch (ApiException e) {
+                        Log.debug("prewarm category " + tag + " failed: " + e.code);
+                    }
                 }
                 return null;
             }

@@ -20,7 +20,10 @@ import org.lwjgl.input.Keyboard;
 
 import java.util.UUID;
 
-/** Account linking screen with QR code, link code, Open browser, Copy code, and streamer-mode masking. */
+/**
+ * Account linking popup with QR code, link code, Open browser, Copy code, and streamer-mode masking, on a flat
+ * dark panel over the dimmed background.
+ */
 public final class LinkScreen extends Screen implements AuthService.Listener {
     private static final int ID_CANCEL = 0;
     private static final int ID_OPEN = 1;
@@ -52,6 +55,10 @@ public final class LinkScreen extends Screen implements AuthService.Listener {
     private int colY;
     private int codeY;
     private int codeScale = 2;
+    private int panelX;
+    private int panelY;
+    private int panelW;
+    private int panelH;
     private int waitY;
 
     public LinkScreen(Screen parent, SignIn.Result result) {
@@ -176,6 +183,10 @@ public final class LinkScreen extends Screen implements AuthService.Listener {
         tryAgain.y = y;
         y += 28;
         waitY = y;
+        panelX = x0 - 12;
+        panelW = total + 24;
+        panelY = Math.max(4, Math.min(colY, qrSide > 0 ? qrY : colY) - 28);
+        panelH = Math.max(waitY + 10, qrSide > 0 ? qrY + qrSide : 0) + 10 - panelY;
     }
 
     @Override
@@ -186,7 +197,9 @@ public final class LinkScreen extends Screen implements AuthService.Listener {
     @Override
     public void render(int mouseX, int mouseY, float partialTicks) {
         renderBackground();
-        drawCenteredString(textRenderer, Ui.tr("packs.link.title"), width / 2, 15, 0xFFFFFF);
+        Ui.scrim(width, height);
+        Ui.modal(panelX, panelY, panelW, panelH);
+        Ui.modalTitle(Ui.tr("packs.link.title"), panelX, panelY);
         if (qrSide > 0) drawQr();
         Minecraft mc = Minecraft.getInstance();
         UUID id = mc.getSession().getProfile() == null ? null : mc.getSession().getProfile().getId();
@@ -205,6 +218,7 @@ public final class LinkScreen extends Screen implements AuthService.Listener {
         }
         if (error != null) Ui.text(error, colX, waitY, Ui.RED);
         else if (link != null) Ui.text(Ui.tr("packs.link.waiting"), colX, waitY, Ui.GREY);
+        Ui.resetColor();
         super.render(mouseX, mouseY, partialTicks);
         if (copyCode.visible && copyCode.isHovered()) {
             renderTooltip(textRenderer.split(Ui.tr("packs.link.copy.tooltip"), 200), mouseX, mouseY);
@@ -217,7 +231,7 @@ public final class LinkScreen extends Screen implements AuthService.Listener {
         int side = qrSide;
         GuiElement.fill(x - 1, y - 1, x + side + 1, y + side + 1, 0xFF000000);
         if (streamer() || qr == null) {
-            GuiElement.fill(x, y, x + side, y + side, Cards.PLACEHOLDER);
+            GuiElement.fill(x, y, x + side, y + side, Ui.PLACEHOLDER);
             return;
         }
         int modules = qr.size + 2 * QUIET;

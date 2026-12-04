@@ -2,7 +2,7 @@ package gg.texturepacks.mod.gui.library;
 
 import gg.texturepacks.mod.core.install.LibraryScan;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
-import gg.texturepacks.mod.gui.Colors;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
@@ -17,9 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The installed packs as a scrolling list in the vanilla Resource Packs list's language: a 32 px
- * pack icon, the title, an Applied or Off line and one quiet detail line, with the row's actions
- * as vanilla button faces on the right. Rows are laid out once per data or width change; a frame
+ * The installed packs as a scrolling list in the vanilla Resource Packs list's language: each row
+ * a dark strip with a 32 px pack icon, the title, an Applied or Off line and one quiet detail line,
+ * the row's actions as vanilla button faces on the right, and a 1 px white frame on hover or
+ * focus. Section titles are upper case. Rows are laid out once per data or width change; a frame
  * draws only the visible ones. Keyboard: Up/Down between rows, Left/Right between a row's
  * buttons, Enter presses.
  */
@@ -44,6 +45,9 @@ public final class LibraryPanel extends PacksWidget {
     private static final int ROW_H = 36;
     private static final int HEADER_H = 18;
     private static final int GAP = 4;
+    /** Inset of the icon and the buttons inside a row's strip. */
+    private static final int INSET = 2;
+    private static final int ICON = 32;
 
     /** A laid-out button of a row, x relative to the panel. */
     static final class Face {
@@ -62,6 +66,8 @@ public final class LibraryPanel extends PacksWidget {
         public boolean liked;
         public boolean compatible = true;
         Component header;
+        /** The header upper-cased once for {@link Theme#sectionTitle}. */
+        String headerText;
         int y;
         String title;
         Component status;
@@ -167,6 +173,7 @@ public final class LibraryPanel extends PacksWidget {
     private int header(Component text, int y) {
         Row h = new Row();
         h.header = text;
+        h.headerText = text.getString().toUpperCase(java.util.Locale.ROOT);
         h.y = y + (y > 2 ? 6 : 0);
         rows.add(h);
         return h.y + HEADER_H;
@@ -174,7 +181,7 @@ public final class LibraryPanel extends PacksWidget {
 
     private void layoutRow(Row r, int w) {
         r.faces.clear();
-        int right = w;
+        int right = w - INSET - 2;
         LibraryScan.Item it = r.item;
         String slug = it.slug();
         if (it.managed()) right = face(r, A_DELETE, Component.translatable("packs.library.delete"), null, right, 50);
@@ -187,14 +194,14 @@ public final class LibraryPanel extends PacksWidget {
         right = face(r, A_PRIMARY, Component.translatable(primary), null, right, 56);
         // Faces were added right to left: show them left to right.
         java.util.Collections.reverse(r.faces);
-        int textW = Math.max(40, right - 40 - 6);
+        int textW = Math.max(40, right - textOffset() - 6);
         r.title = Ui.trim(font, it.title(), textW);
         if (r.applied) {
             r.status = Component.translatable("packs.get.applied");
-            r.statusColor = Colors.SUCCESS;
+            r.statusColor = Theme.GREEN;
         } else {
             r.status = Component.translatable("packs.library.off");
-            r.statusColor = Colors.SECONDARY;
+            r.statusColor = Theme.TEXT_SECONDARY;
         }
         if (it.updateAvailable) {
             r.status = r.status.copy().append(Component.translatable("packs.separator")).append(Component.translatable("packs.library.update_available"));
@@ -202,16 +209,10 @@ public final class LibraryPanel extends PacksWidget {
         StringBuilder detail = new StringBuilder();
         String sep = Component.translatable("packs.separator").getString();
         if (it.card != null && it.card.res > 0) detail.append(it.card.res).append('x');
+        // Never a version line ("made for", "converted"): every pack works on every version.
         if (it.managed() && it.entry.color != null) {
-            // A recolor is made for this version: say which colour it is.
             if (detail.length() > 0) detail.append(sep);
             detail.append(Component.translatable("packs.library.recolored", gg.texturepacks.mod.get.GetFlow.colorName(it.entry.color)).getString());
-        } else if (it.managed() && "converted".equals(it.entry.kind)) {
-            if (detail.length() > 0) detail.append(sep);
-            detail.append(Component.translatable("packs.library.converted", mcVersion()).getString());
-        } else if (it.card != null && it.card.ver != null && !it.card.ver.isEmpty()) {
-            if (detail.length() > 0) detail.append(sep);
-            detail.append(Component.translatable("packs.pack.made_for", it.card.ver).getString());
         }
         if (it.size > 0) {
             if (detail.length() > 0) detail.append(sep);
@@ -224,9 +225,9 @@ public final class LibraryPanel extends PacksWidget {
         r.detail = Ui.trim(font, detail.toString(), textW);
     }
 
-    private static String mcVersion() {
-        gg.texturepacks.mod.core.PacksCore core = gg.texturepacks.mod.PacksClient.coreOrNull();
-        return core == null ? "" : core.game().mcVersion();
+    /** Left edge of a row's text, relative to the list. */
+    private static int textOffset() {
+        return INSET + ICON + 6;
     }
 
     private static int face(Row r, int action, Component label, Component tooltip, int right, int w) {
@@ -323,9 +324,11 @@ public final class LibraryPanel extends PacksWidget {
         int y0 = getY();
         long now = System.currentTimeMillis();
         if (rows.isEmpty()) {
-            g.centeredText(empty, getX() + width / 2, y0 + Math.max(8, height / 6), Colors.SECONDARY);
+            g.centeredText(empty, getX() + width / 2, y0 + Math.max(8, height / 6), Theme.TEXT_SECONDARY);
             return;
         }
+        int lw = listW();
+        boolean inside = isMouseOver(mouseX, mouseY);
         g.scissor(getX(), y0, getX() + width, y0 + height);
         Face hoverFace = null;
         for (int i = 0; i < rows.size(); i++) {
@@ -334,19 +337,23 @@ public final class LibraryPanel extends PacksWidget {
             if (ry + ROW_H < y0) continue;
             if (ry > y0 + height) break;
             if (r.isHeader()) {
-                g.text(r.header, x0, ry + 5, Colors.TEXT, true);
+                Theme.sectionTitle(g, x0, ry + 5, r.headerText);
                 continue;
             }
-            Ui.packIcon(g, r.item.card != null ? r.item.card.icon : null, PacksExecutors.PRIORITY_VISIBLE, x0, ry + 2, 32, now);
-            int tx = x0 + 38;
-            g.text(r.title, tx, ry + 3, Colors.TEXT, true);
+            boolean rowHot = (inside && mouseX >= x0 && mouseX < x0 + lw && mouseY >= ry && mouseY < ry + ROW_H)
+                    || (isFocused() && focusRow == i);
+            g.fill(x0, ry, x0 + lw, ry + ROW_H, Theme.STRIP);
+            if (rowHot) Theme.hoverFrame(g, x0, ry, lw, ROW_H);
+            Ui.packIcon(g, r.item.card != null ? r.item.card.icon : null, PacksExecutors.PRIORITY_VISIBLE, x0 + INSET, ry + INSET, ICON, now);
+            int tx = x0 + textOffset();
+            g.text(r.title, tx, ry + 3, Theme.TEXT_PRIMARY, true);
             g.text(r.status, tx, ry + 14, r.statusColor, true);
-            g.text(r.detail, tx, ry + 25, Colors.SECONDARY, true);
+            g.text(r.detail, tx, ry + 25, Theme.TEXT_SECONDARY, true);
             for (int f = 0; f < r.faces.size(); f++) {
                 Face face = r.faces.get(f);
                 int fx = x0 + face.x;
                 int fy = ry + (ROW_H - 20) / 2;
-                boolean over = mouseX >= fx && mouseX < fx + face.w && mouseY >= fy && mouseY < fy + 20 && isMouseOver(mouseX, mouseY);
+                boolean over = inside && mouseX >= fx && mouseX < fx + face.w && mouseY >= fy && mouseY < fy + 20;
                 boolean focused = isFocused() && focusRow == i && focusFace == f;
                 if (over) hoverFace = face;
                 Ui.buttonFace(g, fx, fy, face.w, 20, face.label, over || focused, face.active);

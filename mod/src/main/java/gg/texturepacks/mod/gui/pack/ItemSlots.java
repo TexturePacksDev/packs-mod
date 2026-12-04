@@ -3,7 +3,6 @@ package gg.texturepacks.mod.gui.pack;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
-import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
 import gg.texturepacks.mod.gui.tex.Textures;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -19,28 +18,26 @@ import java.util.Locale;
 
 /**
  * Eight of the pack's item textures in vanilla inventory slots (the {@code container/slot}
- * sprite, so a GUI resource pack restyles them), with the vanilla slot highlight and the item's
- * vanilla name as tooltip. Empty slots until the pictures arrive.
+ * sprite, so a GUI resource pack restyles them), with vanilla's white slot highlight on hover and
+ * the item's vanilla name as tooltip. Empty slots until the pictures arrive.
  * <p>
- * The row spans the column like Get does: at double size (36 px slots, 32 px items, still whole
- * pixels) when the column is {@value #DOUBLE_W} wide, else plain slots spread with equal gaps. The
- * page sizes its column with {@link #fitWidth} so the row ends exactly on the buttons' right edge.
+ * The slots touch like in a vanilla inventory (no gaps) and start on the column's left edge:
+ * plain 18 px slots, double size (36 px slots, 32 px items, still whole pixels) only when the
+ * column is {@value #DOUBLE_W} wide. A column narrower than eight plain slots gets two rows of four.
  */
 public final class ItemSlots extends PacksWidget {
     public static final int SLOTS = 8;
     public static final int SLOT = 18;
     /** Column width at which the slots show at double size, edge to edge. */
     public static final int DOUBLE_W = SLOTS * SLOT * 2;
-    private static final net.minecraft.resources.Identifier HIGHLIGHT_BACK =
-            net.minecraft.resources.Identifier.withDefaultNamespace("container/slot_highlight_back");
-    private static final net.minecraft.resources.Identifier HIGHLIGHT_FRONT =
-            net.minecraft.resources.Identifier.withDefaultNamespace("container/slot_highlight_front");
+    /** Vanilla's hovered-slot highlight, drawn over the item. */
+    private static final int HIGHLIGHT = 0x80FFFFFF;
 
     private final List<String> urls = new ArrayList<String>();
-    private final List<Component> names = new ArrayList<Component>();
-    private final List<FormattedCharSequence> tooltip = new ArrayList<FormattedCharSequence>(1);
+    /** Per item its tooltip (the game's name), or null when the item is not known. */
+    private final List<List<FormattedCharSequence>> tooltips = new ArrayList<List<FormattedCharSequence>>();
     private int scale = 1;
-    private int gap;
+    private int columns = SLOTS;
 
     public ItemSlots() {
         super(0, 0, SLOTS * SLOT, SLOT, Component.translatable("packs.pack.items"));
@@ -48,11 +45,12 @@ public final class ItemSlots extends PacksWidget {
 
     public void setItems(List<String> list) {
         urls.clear();
-        names.clear();
+        tooltips.clear();
         for (String url : list == null ? Collections.<String>emptyList() : list) {
             if (urls.size() >= SLOTS) break;
             urls.add(url);
-            names.add(itemName(url));
+            Component name = itemName(url);
+            tooltips.add(name == null ? null : Collections.singletonList(name.getVisualOrderText()));
         }
     }
 
@@ -78,35 +76,39 @@ public final class ItemSlots extends PacksWidget {
         return null;
     }
 
-    /**
-     * The widest column width up to {@code w} that the row fills exactly: {@value #DOUBLE_W} at
-     * double size, else eight plain slots and seven equal gaps.
-     */
-    public static int fitWidth(int w) {
-        if (w >= DOUBLE_W) return DOUBLE_W;
-        if (w < SLOTS * SLOT) return w;
-        return SLOTS * SLOT + (SLOTS - 1) * ((w - SLOTS * SLOT) / (SLOTS - 1));
+    /** Slots per row in a column {@code w} wide: all eight, or four when they do not fit. */
+    private static int columnsFor(int w) {
+        return w >= SLOTS * SLOT ? SLOTS : SLOTS / 2;
     }
 
-    /** The row's height at a column width. */
+    /** The slots' height in a column {@code w} wide. */
     public static int heightFor(int w) {
-        return w >= DOUBLE_W ? 2 * SLOT : SLOT;
+        int rows = (SLOTS + columnsFor(w) - 1) / columnsFor(w);
+        return rows * SLOT * (w >= DOUBLE_W ? 2 : 1);
     }
 
-    /** Places the row at the top left of a column {@code w} wide. */
+    /** Places the slots from the column's left edge, touching (2x slots when the column is {@value #DOUBLE_W} wide). */
     public void layout(int x, int y, int w) {
         scale = w >= DOUBLE_W ? 2 : 1;
+        columns = columnsFor(w);
         int slot = SLOT * scale;
-        gap = w > SLOTS * slot ? (w - SLOTS * slot) / (SLOTS - 1) : 0;
         setPosition(x, y);
-        setWidth(SLOTS * slot + (SLOTS - 1) * gap);
-        setHeight(slot);
+        setWidth(columns * slot);
+        setHeight(heightFor(w));
+    }
+
+    private int slotX(int i) {
+        return getX() + (i % columns) * SLOT * scale;
+    }
+
+    private int slotY(int i) {
+        return getY() + (i / columns) * SLOT * scale;
     }
 
     /** The slot rectangles' left edges and size (tests): {x0, x1, ... x7, size}. */
     public int[] slotsForTest() {
         int[] out = new int[SLOTS + 1];
-        for (int i = 0; i < SLOTS; i++) out[i] = getX() + i * (SLOT * scale + gap);
+        for (int i = 0; i < SLOTS; i++) out[i] = slotX(i);
         out[SLOTS] = SLOT * scale;
         return out;
     }
@@ -118,24 +120,21 @@ public final class ItemSlots extends PacksWidget {
         int s = scale;
         int slot = SLOT * s;
         for (int i = 0; i < SLOTS; i++) {
-            int x = getX() + i * (slot + gap);
-            int y = getY();
+            int x = slotX(i);
+            int y = slotY(i);
+            boolean hot = mouseX >= x && mouseX < x + slot && mouseY >= y && mouseY < y + slot;
             g.sprite(Ui.SLOT, x, y, slot, slot);
-            boolean hot = mouseX >= x + s && mouseX < x + slot - s && mouseY >= y + s && mouseY < y + slot - s;
-            if (hot) Mc.slotHighlightBack(g, x, y, s);
             if (i < urls.size()) {
                 Textures.Tex tex = Textures.get().get(urls.get(i), PacksExecutors.PRIORITY_VISIBLE, false);
                 if (tex != null && tex.ready()) Ui.cover(g, tex, x + s, y + s, 16 * s, 16 * s, now);
             }
             if (hot) {
+                g.fill(x + s, y + s, x + s + 16 * s, y + s + 16 * s, HIGHLIGHT);
                 hovered = i;
-                Mc.slotHighlightFront(g, x, y, slot, s);
             }
         }
-        if (hovered >= 0 && hovered < names.size() && names.get(hovered) != null) {
-            tooltip.clear();
-            tooltip.add(names.get(hovered).getVisualOrderText());
-            g.tooltip(tooltip, mouseX, mouseY);
+        if (hovered >= 0 && hovered < tooltips.size() && tooltips.get(hovered) != null) {
+            g.tooltip(tooltips.get(hovered), mouseX, mouseY);
         }
     }
 

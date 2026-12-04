@@ -29,8 +29,9 @@ public final class Scroll {
         clamp();
     }
 
+    /** Draws the vanilla scroller in the track from {@code top} to {@code bottom}. */
     public void draw(int x, int top, int bottom) {
-        Ui.scrollbar(x, top, bottom, content, value);
+        Ui.scrollbar(x, top, bottom, content, view, value);
     }
 
     public boolean press(int mouseX, int mouseY, int x, int top, int bottom) {
@@ -42,9 +43,9 @@ public final class Scroll {
 
     public void drag(int mouseY, int top, int bottom) {
         if (!dragging) return;
-        int view = bottom - top;
-        int thumb = Math.max(32, Math.min(view - 8, view * view / Math.max(1, content)));
-        float f = (mouseY - top - thumb / 2f) / Math.max(1f, view - thumb);
+        int track = bottom - top;
+        int thumb = Ui.scrollThumb(track, view, content);
+        float f = (mouseY - top - thumb / 2f) / Math.max(1f, track - thumb);
         value = f * max();
         clamp();
     }

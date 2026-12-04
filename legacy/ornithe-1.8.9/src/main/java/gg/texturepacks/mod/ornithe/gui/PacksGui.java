@@ -17,7 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Base of scrolling Packs screens on Ornithe 1.8.9. */
+/**
+ * Base of scrolling Packs screens on Ornithe 1.8.9: vanilla menu background, a list clipped between the
+ * header and footer separators, list buttons, and delayed button tooltips.
+ */
 public abstract class PacksGui extends Screen {
     protected final Screen parent;
     protected final List<ButtonWidget> listButtons = new ArrayList<ButtonWidget>();
@@ -34,15 +37,11 @@ public abstract class PacksGui extends Screen {
     }
 
     protected int listTop() {
-        return 32;
+        return Ui.HEADER_H;
     }
 
     protected int listBottom() {
-        return height - 32;
-    }
-
-    protected float listScroll() {
-        return 0;
+        return height - Ui.FOOTER_H;
     }
 
     protected void tooltip(ButtonWidget b, String text) {
@@ -70,16 +69,21 @@ public abstract class PacksGui extends Screen {
         int bottom = listBottom();
         GlStateManager.disableLighting();
         GlStateManager.disableFog();
-        Ui.dirt(0, top, width, bottom, 32, listScroll());
-        drawList(mouseX, mouseY, partialTicks);
+        Ui.menuBackground(width, height, top, bottom);
         boolean inList = mouseY >= top && mouseY < bottom;
+        Ui.scissor(width, height, top, bottom);
+        drawList(mouseX, mouseY, partialTicks);
+        Ui.resetColor();
         for (ButtonWidget b : listButtons) {
             if (!b.visible) continue;
             b.render(minecraft, inList ? mouseX : -1, inList ? mouseY : -1);
         }
         drawListOverlay(mouseX, mouseY, partialTicks);
-        Ui.bands(width, height, top, bottom);
+        Ui.endScissor();
+        if (top >= 24) Ui.headerSeparator(0, top, width);
+        if (bottom < height) Ui.footerSeparator(0, bottom, width);
         drawFrameContent(mouseX, mouseY, partialTicks);
+        Ui.resetColor();
         super.render(mouseX, mouseY, partialTicks);
         drawAfter(mouseX, mouseY, partialTicks);
         buttonTooltips(mouseX, mouseY, inList);

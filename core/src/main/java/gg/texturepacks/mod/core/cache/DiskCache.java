@@ -4,6 +4,7 @@ import gg.texturepacks.mod.core.util.Hashing;
 import gg.texturepacks.mod.core.util.Io;
 import gg.texturepacks.mod.core.util.Log;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -23,12 +24,15 @@ import java.util.Map;
  */
 public final class DiskCache {
     private static final long MAX_ENTRY = 64L * 1024 * 1024;
+    static final long TOUCH_INTERVAL_MS = 30 * 60_000L;
 
     private final File dir;
     private volatile long maxBytes;
     private final Object lock = new Object();
     /** name -> {size, lastUsed}; built lazily on first use. */
     private Map<String, long[]> index;
+    /** Touch timestamps recorded while {@link #index} is not yet built, merged in {@link #ensureIndex}. */
+    private final Map<String, Long> pendingTouches = new HashMap<String, Long>();
     private long totalBytes;
 
     public DiskCache(File dir, long maxBytes) {
@@ -50,25 +54,58 @@ public final class DiskCache {
         File f = fileFor(key);
         if (!f.isFile()) return null;
         try {
-            InputStream in = new FileInputStream(f);
-            byte[] data;
-            try {
-                data = Io.readAll(in, MAX_ENTRY);
-            } finally {
-                in.close();
-            }
+            byte[] data = readFile(f);
             long now = System.currentTimeMillis();
-            f.setLastModified(now);
+            long lastMod = f.lastModified();
+            if (lastMod <= 0 || now - lastMod >= TOUCH_INTERVAL_MS) {
+                f.setLastModified(now);
+            }
             synchronized (lock) {
                 if (index != null) {
                     long[] meta = index.get(f.getName());
                     if (meta != null) meta[1] = now;
+                } else {
+                    if (pendingTouches.size() >= 4096) pendingTouches.clear();
+                    pendingTouches.put(f.getName(), now);
                 }
             }
             return data;
         } catch (IOException e) {
             Log.debug("cache read failed " + f.getName() + ": " + e);
             return null;
+        }
+    }
+
+    private static byte[] readFile(File f) throws IOException {
+        long len = f.length();
+        if (len > MAX_ENTRY) throw new IOException("cache entry larger than " + MAX_ENTRY + " bytes");
+        InputStream in = new FileInputStream(f);
+        try {
+            if (len <= 0) {
+                return Io.readAll(in, MAX_ENTRY);
+            }
+            int expected = (int) len;
+            byte[] buf = new byte[expected];
+            int offset = 0;
+            while (offset < expected) {
+                int n = in.read(buf, offset, expected - offset);
+                if (n < 0) {
+                    byte[] trimmed = new byte[offset];
+                    System.arraycopy(buf, 0, trimmed, 0, offset);
+                    return trimmed;
+                }
+                offset += n;
+            }
+            int extra = in.read();
+            if (extra < 0) return buf;
+            ByteArrayOutputStream out = new ByteArrayOutputStream(expected + 4096);
+            out.write(buf, 0, expected);
+            out.write(extra);
+            byte[] tail = Io.readAll(in, MAX_ENTRY - expected - 1);
+            out.write(tail);
+            return out.toByteArray();
+        } finally {
+            in.close();
         }
     }
 
@@ -135,6 +172,8 @@ public final class DiskCache {
             if (index != null) {
                 long[] old = index.remove(f.getName());
                 if (old != null) totalBytes -= old[0];
+            } else {
+                pendingTouches.remove(f.getName());
             }
         }
         f.delete();
@@ -179,6 +218,7 @@ public final class DiskCache {
                 new File(new File(dir, name.substring(0, 2)), name).delete();
             }
             index.clear();
+            pendingTouches.clear();
             totalBytes = 0;
         }
     }
@@ -207,6 +247,15 @@ public final class DiskCache {
                 index.put(name, new long[]{f.length(), f.lastModified()});
                 totalBytes += f.length();
             }
+        }
+        if (!pendingTouches.isEmpty()) {
+            for (Map.Entry<String, Long> e : pendingTouches.entrySet()) {
+                long[] meta = index.get(e.getKey());
+                if (meta != null && e.getValue() > meta[1]) {
+                    meta[1] = e.getValue();
+                }
+            }
+            pendingTouches.clear();
         }
     }
 }

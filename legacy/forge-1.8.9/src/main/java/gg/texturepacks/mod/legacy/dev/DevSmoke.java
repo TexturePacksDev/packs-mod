@@ -12,7 +12,6 @@ import gg.texturepacks.mod.legacy.get.SignIn;
 import gg.texturepacks.mod.legacy.gui.FiltersScreen;
 import gg.texturepacks.mod.legacy.gui.PackScreen;
 import gg.texturepacks.mod.legacy.gui.PacksScreen;
-import gg.texturepacks.mod.legacy.gui.SendsScreen;
 import gg.texturepacks.mod.legacy.gui.SettingsScreen;
 import gg.texturepacks.mod.legacy.gui.Tex;
 import gg.texturepacks.mod.legacy.gui.Toasts;
@@ -624,8 +623,8 @@ public final class DevSmoke {
             case 206:
                 if (!packScreen.loaded() && elapsed() < 10000) return;
                 check(packScreen.loaded(), "pack page loaded again (dewier-140k)");
-                check(!packScreen.infoLines().toString().contains("0 likes") && !packScreen.infoLines().toString().contains("download"),
-                        "no 0 likes and no small download count: " + packScreen.infoLines());
+                check(!packScreen.infoLines().toString().contains(" 0 likes") && !packScreen.infoLines().toString().contains(" 0 downloads"),
+                        "no 0 likes and no 0 downloads: " + packScreen.infoLines());
                 check(clickPage(packScreen, "like"), "Like is clicked on the page");
                 go(2060, 3);
                 break;

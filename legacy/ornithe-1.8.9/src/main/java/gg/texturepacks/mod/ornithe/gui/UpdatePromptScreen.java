@@ -7,9 +7,13 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import org.lwjgl.input.Keyboard;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** Clean modal update prompt shown once per session on Ornithe 1.8.9 when a newer Modrinth release exists. */
+/**
+ * Update prompt shown once per session on Ornithe 1.8.9 when a newer Modrinth release exists: a flat dark panel
+ * over the dimmed background, a green Open button and vanilla Skip and Later buttons.
+ */
 public final class UpdatePromptScreen extends Screen {
     private static final int ID_OPEN = 1;
     private static final int ID_SKIP = 2;
@@ -19,6 +23,12 @@ public final class UpdatePromptScreen extends Screen {
     private final Screen parent;
     private final PacksCore core;
     private final UpdateChecker.UpdateInfo update;
+    private final List<String> detail = new ArrayList<String>();
+    private String versions = "";
+    private int panelX;
+    private int panelY;
+    private int panelW;
+    private int panelH;
 
     public UpdatePromptScreen(Screen parent, PacksCore core, UpdateChecker.UpdateInfo update) {
         this.parent = parent;
@@ -29,14 +39,24 @@ public final class UpdatePromptScreen extends Screen {
     @Override
     public void init() {
         buttons.clear();
-        int panelW = Math.max(220, Math.min(280, width - 48));
-        int left = (width - panelW) / 2;
-        int halfW = (panelW - BUTTON_GAP) / 2;
+        int rowW = Math.max(220, Math.min(280, width - 48));
+        int left = (width - rowW) / 2;
+        int halfW = (rowW - BUTTON_GAP) / 2;
         int btnY = height / 2 + 12;
 
-        buttons.add(new ButtonWidget(ID_OPEN, left, btnY, panelW, 20, Ui.tr("packs.update.open")));
+        buttons.add(new ProgressButton(ID_OPEN, left, btnY, rowW, 20, Ui.tr("packs.update.open")));
         buttons.add(new ButtonWidget(ID_SKIP, left, btnY + 26, halfW, 20, Ui.tr("packs.update.skip")));
         buttons.add(new ButtonWidget(ID_LATER, left + halfW + BUTTON_GAP, btnY + 26, halfW, 20, Ui.tr("packs.update.later")));
+        versions = "v" + update.currentVersion + "  ->  v" + update.latestVersion;
+        detail.clear();
+        detail.addAll(textRenderer.split(Ui.tr("packs.update.detail"), Math.max(200, Math.min(300, width - 48))));
+        int top = height / 2 - 58;
+        int textW = 0;
+        for (String line : detail) textW = Math.max(textW, Ui.width(line));
+        panelW = Math.max(rowW, textW) + 24;
+        panelX = (width - panelW) / 2;
+        panelY = top - 10;
+        panelH = btnY + 46 + 10 - panelY;
     }
 
     @Override
@@ -73,21 +93,20 @@ public final class UpdatePromptScreen extends Screen {
     @Override
     public void render(int mouseX, int mouseY, float tickDelta) {
         renderBackground();
+        Ui.scrim(width, height);
+        Ui.modal(panelX, panelY, panelW, panelH);
         int cx = width / 2;
         int top = height / 2 - 58;
 
-        drawCenteredString(textRenderer, Ui.tr("packs.update.title"), cx, top, Ui.WHITE);
+        Ui.modalTitle(Ui.tr("packs.update.title"), panelX, panelY);
         drawCenteredString(textRenderer, Ui.tr("packs.update.headline"), cx, top + 16, Ui.WHITE);
-
-        String verText = "v" + update.currentVersion + "  ->  v" + update.latestVersion;
-        drawCenteredString(textRenderer, verText, cx, top + 30, Ui.GREEN);
-
-        List<String> lines = textRenderer.split(Ui.tr("packs.update.detail"), Math.max(200, Math.min(300, width - 48)));
+        drawCenteredString(textRenderer, versions, cx, top + 30, Ui.GREEN);
         int y = top + 46;
-        for (String line : lines) {
-            drawCenteredString(textRenderer, line, cx, y, Ui.GREY);
+        for (int i = 0; i < detail.size(); i++) {
+            drawCenteredString(textRenderer, detail.get(i), cx, y, Ui.GREY);
             y += 11;
         }
+        Ui.resetColor();
         super.render(mouseX, mouseY, tickDelta);
     }
 }

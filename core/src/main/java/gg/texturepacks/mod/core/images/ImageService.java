@@ -95,7 +95,7 @@ public final class ImageService {
         this.executors = executors;
         this.main = main;
         this.clock = clock;
-        this.memory = new LruCache<String, DecodedImage>(512, memoryBytes, new LruCache.Weigher<DecodedImage>() {
+        this.memory = new LruCache<String, DecodedImage>(1024, memoryBytes, new LruCache.Weigher<DecodedImage>() {
             @Override
             public long weigh(DecodedImage value) {
                 return value.bytes();

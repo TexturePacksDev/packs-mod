@@ -2,7 +2,6 @@ package gg.texturepacks.mod.gui.pack;
 
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.core.PacksCore;
-import gg.texturepacks.mod.core.api.dto.AuthDtos;
 import gg.texturepacks.mod.core.api.dto.Catalog;
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.auth.AuthService;
@@ -12,57 +11,78 @@ import gg.texturepacks.mod.get.Prepare;
 import gg.texturepacks.mod.gui.Colors;
 import gg.texturepacks.mod.gui.Narration;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.Theme;
+import gg.texturepacks.mod.gui.Ui;
+import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.PacksPopupScreen;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.layouts.FrameLayout;
-import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.Layout;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * The Recolor popup over a pack page, drawn like vanilla's PopupScreen: the site's colour swatches
- * plus a hex box, a live preview of eight item textures in inventory slots, and Get recolored.
+ * The recolor popup over a pack page, in the Packs modal panel (between the Packs header and
+ * footer when the page is over the Packs screen): the "Recolor" title and the pack's name, square
+ * colour swatches, a vanilla text field for a hex colour with the chosen colour beside it, the
+ * eight item preview in vanilla slots, a quiet status line and the green Get recolored button.
  */
 public final class RecolorScreen extends PacksPopupScreen {
-    private static final int SWATCH_COLUMNS = 7;
-    private static final int CONTENT_W = SWATCH_COLUMNS * (Swatch.SIZE + 4) - 4;
-    private static final int HEX_DEBOUNCE_MS = 300;
-    /** A colour shown this long (or Get recolored hovered this long) asks the server to prepare it. */
+    private static final int SWATCH_GAP = 6;
+    private static final int MODAL_MAX_W = 336;
+    private static final int PAD = 12;
+    /** The title (1.5x, 10 px from the panel's top) and the pack's name under it, from the inner top edge. */
+    private static final int HEADER_H = 23;
+    /** The title's distance from the panel's top and left edges. */
+    private static final int TITLE_INSET = 10;
+    private static final int FIELD_H = 20;
+    private static final int BUTTON_H = 20;
+    private static final int SECTION_GAP = 10;
+    private static final int HEX_DEBOUNCE_MS = 250;
     private static final int PREPARE_AFTER_MS = 300;
 
     private final PackScreen parent;
     private final ModCard card;
     private final Catalog.Detail detail;
-    private LinearLayout layout = LinearLayout.vertical();
     private final List<Swatch> swatches = new ArrayList<Swatch>();
     private EditBox hex;
     private RecolorStrip strip;
     private ProgressButton get;
     private TextLine status;
-    /** The chosen colour: a site colour name or six lower-case hex digits; null until one is picked. */
+    private CloseButton closeBtn;
+
+    private int modalX;
+    private int modalY;
+    private int modalW;
+    private int modalH;
+    private int contentW;
+    private int hexRowY;
+    private int previewLabelY;
+    private boolean hexInvalid;
+    /** Texts drawn every frame, made in layout (or when the colour changes), never per frame. */
+    private String subtitle = "";
+    private String previewTitle = "";
+    private String colorLabel = "";
+    private int colorLabelW;
+    private String colorLabelFor;
+    private boolean colorLabelLoading;
+
     private String color;
     private String typedHex;
     private long typedAt;
     private Component statusText = Component.empty();
     private int statusColor = Colors.SECONDARY;
     private int flowVersion = -2;
-    /** The flow version the button label was last built from. */
     private int buttonVersion = -2;
-    /** The Get this popup started: only its success closes the popup (not an older one of the session). */
     private GetFlow started;
     private int startedVersion;
     private long colorShownAt;
     private int getHoverTicks;
-    /** What the status line was built from (rebuilt only when one of these changes). */
     private int textVersion = -3;
     private Object textMe;
     private boolean textOffline;
@@ -81,59 +101,76 @@ public final class RecolorScreen extends PacksPopupScreen {
 
     @Override
     protected Layout popupLayout() {
-        return layout;
+        return null;
+    }
+
+    @Override
+    protected void drawPopupChrome(Gfx g) {
+        if (modalW > 0 && modalH > 0) {
+            Theme.modalSurface(g, modalX, modalY, modalW, modalH, 7);
+        }
+    }
+
+    @Override
+    protected int[] modalBounds() {
+        return modalW > 0 && modalH > 0 ? new int[]{modalX, modalY, modalW, modalH} : null;
     }
 
     @Override
     protected void init() {
         initParent();
         swatches.clear();
-        layout = LinearLayout.vertical();
-        layout.spacing(6).defaultCellSetting().alignHorizontallyCenter();
-        layout.addChild(new StringWidget(Component.translatable("packs.recolor.title").withStyle(ChatFormatting.BOLD), font));
-
-        GridLayout grid = new GridLayout().spacing(4);
-        GridLayout.RowHelper rows = grid.createRowHelper(SWATCH_COLUMNS);
         for (String name : detail.recolors.site) {
             Integer rgb = siteColor(name);
-            if (rgb == null) continue; // a colour this version does not know: not offered
-            final Swatch swatch = new Swatch(name, rgb, Component.translatable("packs.color." + name), this::pick);
-            swatches.add(swatch);
-            rows.addChild(swatch);
+            if (rgb == null) continue;
+            swatches.add(new Swatch(name, rgb, Component.translatable("packs.color." + name), this::pick));
         }
-        layout.addChild(grid);
 
-        hex = new EditBox(font, 0, 0, CONTENT_W, 20, Component.translatable("packs.recolor.hex"));
+        hex = new EditBox(font, 0, 0, 200, FIELD_H, Component.translatable("packs.recolor.hex"));
+        hex.setBordered(true);
         hex.setMaxLength(7);
-        hex.setHint(Component.translatable("packs.recolor.hex").withStyle(ChatFormatting.DARK_GRAY));
+        hex.setTextColor(Theme.TEXT_PRIMARY);
+        hex.setHint(Component.translatable("packs.recolor.hex").withStyle(ChatFormatting.GRAY));
         if (color != null && color.matches("[0-9a-f]{6}")) hex.setValue("#" + color);
         hex.setResponder(this::onHexTyped);
-        layout.addChild(hex);
 
         strip = new RecolorStrip(detail.items);
-        layout.addChild(strip);
+        status = new TextLine(200);
 
-        status = new TextLine(CONTENT_W);
-        layout.addChild(status);
-
-        LinearLayout buttons = LinearLayout.horizontal().spacing(6);
-        int buttonW = (CONTENT_W - 6) / 2;
-        buttons.addChild(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).width(buttonW).build());
         get = new ProgressButton(Component.translatable("packs.recolor.get"), this::onGet);
-        get.setWidth(buttonW);
-        buttons.addChild(get);
-        layout.addChild(buttons);
+        get.setHeight(BUTTON_H);
+        get.setIdleStyle(Theme.Style.PRIMARY_GREEN);
+        closeBtn = new CloseButton(CommonComponents.GUI_CANCEL, this::onClose);
 
-        layout.visitWidgets(this::addRenderableWidget);
+        for (Swatch s : swatches) addRenderableWidget(s);
+        addRenderableWidget(hex);
+        addRenderableWidget(strip);
+        addRenderableWidget(status);
+        addRenderableWidget(get);
+        addRenderableWidget(closeBtn);
+
         selectSwatch();
         updatePreview();
         refresh();
         repositionElements();
     }
 
-    /** Site colour names (packs-backend pack-colors.ts recolor targets) as swatch colours. */
     static Integer siteColor(String name) {
         return RecolorPalette.siteRgb(name);
+    }
+
+    private Integer activeRgb() {
+        if (color == null) return null;
+        Integer site = RecolorPalette.siteRgb(color);
+        if (site != null) return site;
+        if (color.matches("[0-9a-f]{6}")) {
+            try {
+                return Integer.parseInt(color, 16);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private void pick(Swatch swatch) {
@@ -152,7 +189,11 @@ public final class RecolorScreen extends PacksPopupScreen {
     }
 
     private void onHexTyped(String text) {
-        String parsed = RecolorPalette.parseHex(text);
+        String trimmed = text == null ? "" : text.trim();
+        String parsed = RecolorPalette.parseHex(trimmed);
+        hexInvalid = !trimmed.isEmpty() && !"#".equals(trimmed) && parsed == null;
+        // A hex code that cannot be one reads red, as the old well's red outline said.
+        if (hex != null) hex.setTextColor(hexInvalid ? Theme.RED : Theme.TEXT_PRIMARY);
         if (parsed != null) {
             typedHex = parsed;
             typedAt = System.currentTimeMillis();
@@ -173,31 +214,23 @@ public final class RecolorScreen extends PacksPopupScreen {
 
     @Override
     public void tick() {
-        // A typed hex colour previews after a short pause (no request per key press).
         if (typedHex != null && System.currentTimeMillis() - typedAt >= HEX_DEBOUNCE_MS && !typedHex.equals(color)) {
             color = typedHex;
             colorChosen();
             selectSwatch();
             updatePreview();
         }
-        // The colour has been on screen a moment, or the pointer rests on Get recolored: have the
-        // server prepare it (debounced, never costs a recolor).
         boolean hover = get != null && get.isHovered() && get.active;
         getHoverTicks = hover ? getHoverTicks + 1 : 0;
         if (color != null && colorShownAt != 0 && System.currentTimeMillis() - colorShownAt >= PREPARE_AFTER_MS) {
             colorShownAt = 0;
             Prepare.ask(card.slug, color);
         } else if (color != null && getHoverTicks == PREPARE_AFTER_MS / 50) {
-            // A rest on Get recolored asks again (Prepare keeps it to once a minute, none after ready).
             Prepare.ask(card.slug, color);
         }
         refresh();
     }
 
-    /**
-     * A new colour: the flow of that colour may have finished earlier this session, and that must
-     * not read as this popup's Get being done, so its current version is the baseline.
-     */
     private void colorChosen() {
         GetFlow flow = color == null ? null : GetFlow.peek(card.slug, color);
         flowVersion = flow == null ? -1 : flow.version();
@@ -205,7 +238,6 @@ public final class RecolorScreen extends PacksPopupScreen {
         colorShownAt = System.currentTimeMillis();
     }
 
-    /** The Get recolored button and the line above it, from the flow and today's limits. */
     private void refresh() {
         if (get == null) return;
         GetFlow flow = color == null ? null : GetFlow.peek(card.slug, color);
@@ -238,7 +270,6 @@ public final class RecolorScreen extends PacksPopupScreen {
         if (v != flowVersion) {
             flowVersion = v;
             if (flow != null && flow == started && v > startedVersion && flow.stage() == GetFlow.Stage.DONE) {
-                // Live now (the toast says so): one recolor less today, back to the pack page.
                 PacksCore c = PacksClient.coreOrNull();
                 if (c != null) c.auth().refreshMe();
                 onClose();
@@ -253,7 +284,7 @@ public final class RecolorScreen extends PacksPopupScreen {
         textMe = me;
         textOffline = off;
         Component text;
-        int textColor = Colors.SECONDARY;
+        int textColor = Theme.TEXT_SECONDARY;
         if (flow != null && flow.stage() == GetFlow.Stage.ERROR) {
             PackScreen.Problem p = PackScreen.Problem.of(flow.errorCode(), flow.apiError(), card);
             text = p.message;
@@ -290,8 +321,84 @@ public final class RecolorScreen extends PacksPopupScreen {
     @Override
     protected void repositionElements() {
         resizeParent();
-        layout.arrangeElements();
-        FrameLayout.centerInRectangle(layout, getRectangle());
+        if (hex == null) return;
+        boolean overPacks = parent.overPacksScreen();
+        int top = PackScreen.modalTop(overPacks);
+        int band = PackScreen.modalBottom(overPacks, height) - top;
+        modalW = Math.min(Math.min(MODAL_MAX_W, PackScreen.modalMaxW(width)), Math.max(224, width - 24));
+        contentW = modalW - 2 * PAD;
+        int cols = Math.max(5, (contentW + SWATCH_GAP) / (Swatch.SIZE + SWATCH_GAP));
+        int rows = Math.max(1, (swatches.size() + cols - 1) / cols);
+        int swatchBlockH = rows * Swatch.SIZE + (rows - 1) * SWATCH_GAP;
+        int slotH = contentW >= ItemSlots.DOUBLE_W ? ItemSlots.SLOT * 2 : ItemSlots.SLOT;
+        modalH = PAD + HEADER_H + SECTION_GAP + swatchBlockH + SECTION_GAP + FIELD_H + SECTION_GAP
+                + 12 + slotH + 8 + 12 + 6 + BUTTON_H + PAD;
+        modalX = (width - modalW) / 2;
+        modalY = top + Math.max(0, (band - modalH) / 2);
+
+        int x0 = modalX + PAD;
+        int y = modalY + PAD;
+        closeBtn.setPosition(modalX + modalW - CloseButton.SIZE - 5, modalY + 5);
+        subtitle = Ui.trim(font, card.title, Math.max(40, modalW - TITLE_INSET - PAD - CloseButton.SIZE - 4));
+        previewTitle = Component.translatable("packs.recolor.preview").getString().toUpperCase(Locale.ROOT);
+        y += HEADER_H + SECTION_GAP;
+
+        int gridW = Math.min(swatches.size(), cols) * Swatch.SIZE + Math.max(0, Math.min(swatches.size(), cols) - 1) * SWATCH_GAP;
+        int sx0 = x0 + Math.max(0, (contentW - gridW) / 2);
+        for (int i = 0; i < swatches.size(); i++) {
+            int col = i % cols;
+            int row = i / cols;
+            swatches.get(i).setPosition(sx0 + col * (Swatch.SIZE + SWATCH_GAP), y + row * (Swatch.SIZE + SWATCH_GAP));
+        }
+        y += swatchBlockH + SECTION_GAP;
+
+        // The chosen colour as a square, then the vanilla text field for a hex code.
+        hexRowY = y;
+        hex.setX(x0 + FIELD_H + 6);
+        hex.setY(y);
+        hex.setWidth(contentW - FIELD_H - 6);
+        y += FIELD_H + SECTION_GAP;
+
+        previewLabelY = y;
+        y += 12;
+        strip.layout(x0, y, contentW);
+        y += strip.getHeight() + 8;
+
+        status.setPosition(x0, y);
+        status.setWidth(contentW);
+        y += 12 + 6;
+
+        get.setPosition(x0, y);
+        get.setWidth(contentW);
+    }
+
+    @Override
+    protected void drawAfter(Gfx g, int mouseX, int mouseY, float delta) {
+        if (hex == null) return;
+        int x0 = modalX + PAD;
+
+        // "Recolor" as the popup title, the pack's name in gray under it.
+        Theme.modalTitle(g, modalX + TITLE_INSET, modalY + TITLE_INSET, getTitle());
+        g.text(subtitle, modalX + TITLE_INSET, modalY + TITLE_INSET + 16, Theme.TEXT_SECONDARY, true);
+
+        // The chosen colour (or an empty square) beside the hex field.
+        Integer rgb = activeRgb();
+        g.fill(x0, hexRowY, x0 + FIELD_H, hexRowY + FIELD_H, 0xFF000000);
+        g.outline(x0, hexRowY, FIELD_H, FIELD_H, Theme.MODAL_BORDER);
+        if (rgb != null) g.fill(x0 + 1, hexRowY + 1, x0 + FIELD_H - 1, hexRowY + FIELD_H - 1, 0xFF000000 | rgb);
+
+        // Preview heading, with the chosen colour's name (or that it is loading) on the right.
+        Theme.sectionTitle(g, x0, previewLabelY, previewTitle);
+        if (color != null) {
+            boolean loading = strip.loading();
+            if (!color.equals(colorLabelFor) || loading != colorLabelLoading) {
+                colorLabelFor = color;
+                colorLabelLoading = loading;
+                colorLabel = loading ? "Updating..." : GetFlow.colorName(color);
+                colorLabelW = font.width(colorLabel);
+            }
+            g.text(colorLabel, x0 + contentW - colorLabelW, previewLabelY, loading ? Theme.TEXT_MUTED : Theme.TEXT_SECONDARY, true);
+        }
     }
 
     @Override
@@ -299,12 +406,10 @@ public final class RecolorScreen extends PacksPopupScreen {
         Screens.set(minecraft, parent);
     }
 
-    /** The chosen colour (tests). */
     public String color() {
         return color;
     }
 
-    /** The hex box's text (tests). */
     public String hexForTest() {
         return hex == null ? null : hex.getValue();
     }
@@ -313,19 +418,16 @@ public final class RecolorScreen extends PacksPopupScreen {
         return card;
     }
 
-    /** Picks a site colour like a click (tests). */
     public void pickForTest(String name) {
         for (Swatch s : swatches) {
             if (s.name.equals(name)) pick(s);
         }
     }
 
-    /** Presses Get recolored (tests). */
     public void pressGetForTest() {
         if (get != null) get.onPressForTest();
     }
 
-    /** True once the preview of the chosen colour is on screen (tests). */
     public boolean previewReady() {
         return strip != null && strip.ready();
     }

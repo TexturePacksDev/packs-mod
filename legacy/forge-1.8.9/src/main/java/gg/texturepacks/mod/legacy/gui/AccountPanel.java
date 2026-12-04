@@ -18,38 +18,50 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Account on 1.8.9: the player's face and Minecraft name; the linked Packs account (clickable to
- * open the player's profile on the site, hidden in streamer mode); Pack Enthusiast until a date in
- * gold, or one Get Pack Enthusiasts button; Share My Pack and Icons on Players toggles; Settings
- * and Sign in / Sign out. Viewing the tab never runs the Mojang handshake: a stored token is
- * restored, otherwise there is a Sign in button.
+ * Account on 1.8.9, in a centred column: the player's face and Minecraft name on a flat panel; the
+ * linked Packs account (a link to the player's profile on the site, hidden in streamer mode); Pack
+ * Enthusiast until a date in gold, or one Get Pack Enthusiasts button; Share My Pack, Icons on
+ * Players and Look-at Card as toggle rows (the label, then a vanilla ON or OFF button with a
+ * tooltip), so the Packs Settings popup is not needed here; then Sign in / Sign out (red)
+ * across the column. Viewing the tab never runs the Mojang handshake: a stored token is restored, otherwise
+ * there is a Sign in button.
  */
 public final class AccountPanel extends Panel implements AuthService.Listener {
     private static final int ID_SIGN = 400;
     private static final int ID_ENTHUSIASTS = 401;
     private static final int ID_SHARE = 403;
     private static final int ID_OTHERS = 404;
-    private static final int ID_SETTINGS = 406;
-    private static final int LINK_COLOR = 0xFF54D7FF;
-    private static final int LINK_HOVER = 0xFF8BE5FF;
+    private static final int ID_CARD = 405;
+    private static final int MAX_COLUMN = 320;
+    private static final int TOGGLE_W = 44;
+    private static final int PROFILE_H = 44;
 
     private final Scroll scroll = new Scroll();
     private GuiButton sign;
     private GuiButton enthusiasts;
     private GuiButton share;
     private GuiButton others;
-    private GuiButton settings;
+    private GuiButton card;
     private AuthService.State state;
     private boolean listening;
     private String memberLine;
     private GuiButton[] all = new GuiButton[0];
     private int togglesState = -1;
+    private int colW;
+    private String shareLabel = "";
+    private String othersLabel = "";
+    private String cardLabel = "";
     /** Click target for the linked website username (when shown and not in streamer mode). */
     private String linkedUser;
     private int linkX0;
     private int linkY0;
     private int linkX1;
     private int linkY1;
+    /** The linked line's parts for {@link #linkText} (made once per name, not every frame). */
+    private String linkText;
+    private String linkPrefix = "";
+    private String linkSuffix = "";
+    private String linkUrl = "";
 
     @Override
     public float scroll() {
@@ -58,16 +70,24 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void init(int width, int height) {
-        sign = addList(new GuiButton(ID_SIGN, 0, 0, 150, 20, ""));
-        enthusiasts = addList(new GuiButton(ID_ENTHUSIASTS, 0, 0, 150, 20, Ui.tr("packs.enthusiasts.get")));
-        share = addList(new GuiButton(ID_SHARE, 0, 0, 150, 20, ""));
-        others = addList(new GuiButton(ID_OTHERS, 0, 0, 150, 20, ""));
-        settings = addList(new GuiButton(ID_SETTINGS, 0, 0, 150, 20, Ui.tr("packs.settings.title")));
-        all = new GuiButton[]{sign, enthusiasts, share, others, settings};
+        colW = Math.min(MAX_COLUMN, screen.contentWidth());
+        int half = (colW - 8) / 2;
+        sign = addList(new GuiButton(ID_SIGN, 0, 0, colW, 20, ""));
+        enthusiasts = addList(new GuiButton(ID_ENTHUSIASTS, 0, 0, half, 20, Ui.tr("packs.enthusiasts.get")));
+        enthusiasts.packedFGColour = Ui.GOLD;
+        share = addList(new GuiButton(ID_SHARE, 0, 0, TOGGLE_W, 20, ""));
+        others = addList(new GuiButton(ID_OTHERS, 0, 0, TOGGLE_W, 20, ""));
+        card = addList(new GuiButton(ID_CARD, 0, 0, TOGGLE_W, 20, ""));
+        shareLabel = Ui.trim(Ui.tr("packs.settings.share_pack"), colW - TOGGLE_W - 8);
+        othersLabel = Ui.trim(Ui.tr("packs.settings.show_icons"), colW - TOGGLE_W - 8);
+        cardLabel = Ui.trim(Ui.tr("packs.settings.look_card"), colW - TOGGLE_W - 8);
+        all = new GuiButton[]{sign, enthusiasts, share, others, card};
         togglesState = -1;
+        linkText = null;
         clearLink();
         screen.setTooltip(share, Ui.tr("packs.settings.share_pack.tooltip"));
         screen.setTooltip(others, Ui.tr("packs.settings.show_icons.tooltip"));
+        screen.setTooltip(card, Ui.tr("packs.settings.look_card.tooltip"));
         LegacyClient.whenReady(new Runnable() {
             @Override
             public void run() {
@@ -116,7 +136,6 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         int bottom = screen.bottom();
         int y0 = top + 10 - (int) scroll.value;
         int y = y0;
-        int colW = 310;
         int x = width / 2 - colW / 2;
         for (GuiButton b : all) b.visible = false;
         clearLink();
@@ -126,88 +145,111 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         }
         Minecraft mc = Minecraft.getMinecraft();
         UUID id = mc.getSession().getProfile() == null ? null : mc.getSession().getProfile().getId();
-        PacksGui.face(id, x, y, 32);
-        Ui.text(mc.getSession().getUsername(), x + 40, y + 5, Ui.WHITE);
-        Ui.text(Ui.tr("packs.link.minecraft_account"), x + 40, y + 17, Ui.GREY);
-        y += 42;
         Settings st = core.settings();
         AuthService.State s = state == null ? core.auth().state() : state;
         boolean signedIn = s.phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken();
+        AuthDtos.Me me = signedIn ? s.me : null;
+
+        // PROFILE: the face, then the Minecraft name, the account line and the gold Enthusiast
+        // line, centred on the face, all on one flat panel.
+        Ui.sectionTitle(Ui.tr("packs.account.section.profile"), x, y, Ui.WHITE);
+        y += 14;
+        Ui.panel(x, y, colW, PROFILE_H);
+        PacksGui.face(id, x + 6, y + 6, 32);
+        int tx = x + 46;
+        String second = null;
+        int secondColor = Ui.GREY;
+        String user = null;
         if (s.phase == AuthService.Phase.OFFLINE_ACCOUNT) {
-            Ui.text(Ui.tr("packs.account.offline"), x, y, Ui.WHITE);
-            Ui.text(Ui.tr("packs.get.offline_account"), x, y + 12, Ui.GREY);
-            y += 28;
+            second = Ui.tr("packs.get.offline_account");
         } else if (signedIn) {
-            AuthDtos.Me me = s.me;
-            String user = me != null && me.user != null ? me.user.username : null;
+            user = me != null && me.user != null ? me.user.username : null;
             if (user == null || user.isEmpty() || st.streamerMode) {
-                Ui.text(Ui.tr("packs.account.linked"), x, y, Ui.WHITE);
-            } else {
-                drawLinkedUser(user, x, y, mouseX, mouseY, top, bottom);
-            }
-            y += 14;
-            if (memberLine != null) {
-                Ui.text(memberLine, x, y, Ui.GOLD);
-                y += 16;
-            } else if (me != null) {
-                enthusiasts.xPosition = x;
-                enthusiasts.yPosition = y;
-                enthusiasts.visible = true;
-                y += 28;
-            } else {
-                y += 6;
+                user = null;
+                second = Ui.tr("packs.account.linked");
             }
         } else if (s.phase == AuthService.Phase.WORKING) {
-            Ui.text(Ui.tr("packs.get.signing_in"), x, y, Ui.GREY);
-            y += 16;
+            second = Ui.tr("packs.get.signing_in");
         } else {
-            Ui.text(Ui.tr("packs.account.signed_out"), x, y, Ui.GREY);
-            y += 16;
+            second = Ui.tr("packs.account.signed_out");
         }
-        // Toggles and buttons in the vanilla two-column grid (labels made again only on a change).
-        int toggles = (st.sharePack ? 2 : 0) | (st.showIconsOnOthers ? 4 : 0);
+        String third = signedIn ? memberLine : null;
+        int lines = third != null ? 3 : 2;
+        int ty = y + 6 + (32 - (lines * 12 - 3)) / 2;
+        Ui.text(Ui.trim(mc.getSession().getUsername(), colW - 52), tx, ty, Ui.WHITE);
+        if (user != null) drawLinkedUser(user, tx, ty + 12, mouseX, mouseY, top, bottom);
+        else Ui.text(Ui.trim(second, colW - 52), tx, ty + 12, secondColor);
+        if (third != null) Ui.text(Ui.trim(third, colW - 52), tx, ty + 24, signedIn ? Ui.GOLD : Ui.GREY);
+        y += PROFILE_H + 6;
+        if (signedIn && memberLine == null && me != null) {
+            enthusiasts.xPosition = x;
+            enthusiasts.yPosition = y;
+            enthusiasts.visible = true;
+            y += 24;
+        }
+        y += 6;
+
+        // SETTINGS
+        Ui.sectionTitle(Ui.tr("packs.account.section.settings"), x, y, Ui.WHITE);
+        y += 16;
+        // Toggle rows: the label, then a vanilla ON or OFF button (made again only on a change).
+        int toggles = (st.lookAtCard ? 1 : 0) | (st.sharePack ? 2 : 0) | (st.showIconsOnOthers ? 4 : 0);
         if (toggles != togglesState) {
             togglesState = toggles;
-            share.displayString = OptionsGui.onOff(Ui.tr("packs.settings.share_pack"), st.sharePack);
-            others.displayString = OptionsGui.onOff(Ui.tr("packs.settings.show_icons"), st.showIconsOnOthers);
+            Ui.toggle(share, st.sharePack);
+            Ui.toggle(others, st.showIconsOnOthers);
+            Ui.toggle(card, st.lookAtCard);
         }
         share.enabled = !Sharing.busy();
-        place(share, x, y);
-        place(others, x + 160, y);
+        Ui.text(shareLabel, x, y + 6, Ui.WHITE);
+        place(share, x + colW - TOGGLE_W, y);
         y += 24;
-        place(settings, x, y);
+        Ui.text(othersLabel, x, y + 6, Ui.WHITE);
+        place(others, x + colW - TOGGLE_W, y);
+        y += 24;
+        Ui.text(cardLabel, x, y + 6, Ui.WHITE);
+        place(card, x + colW - TOGGLE_W, y);
+        y += 30;
         boolean offline = s.phase == AuthService.Phase.OFFLINE_ACCOUNT;
         sign.displayString = Ui.tr(signedIn ? "packs.account.sign_out" : "packs.account.sign_in");
-        if (!offline) place(sign, x + 160, y);
+        sign.packedFGColour = signedIn ? Ui.RED : 0;
         sign.enabled = s.phase != AuthService.Phase.WORKING;
-        y += 24;
+        if (!offline) {
+            place(sign, x, y);
+            y += 24;
+        }
         scroll.set(y - y0 + 10, bottom - top);
     }
 
     private void drawLinkedUser(String user, int x, int y, int mouseX, int mouseY, int top, int bottom) {
-        String template = Ui.tr("packs.account.linked_to", "\0");
-        int split = template.indexOf('\0');
-        String prefix = split >= 0 ? template.substring(0, split) : template + " ";
-        String suffix = split >= 0 ? template.substring(split + 1) : "";
+        if (!user.equals(linkText)) {
+            // "Linked to <user>" split around the name, and the profile link, once per name.
+            String template = Ui.tr("packs.account.linked_to", "\0");
+            int split = template.indexOf('\0');
+            linkText = user;
+            linkPrefix = split >= 0 ? template.substring(0, split) : template + " ";
+            linkSuffix = split >= 0 ? template.substring(split + 1) : "";
+            linkUrl = Ui.userPage(user);
+        }
         int cx = x;
-        if (!prefix.isEmpty()) {
-            Ui.text(prefix, cx, y, Ui.WHITE);
-            cx += Ui.width(prefix);
+        if (!linkPrefix.isEmpty()) {
+            Ui.text(linkPrefix, cx, y, Ui.WHITE);
+            cx += Ui.width(linkPrefix);
         }
         int uw = Ui.width(user);
         boolean inList = mouseY >= top && mouseY < bottom;
         boolean hovered = inList && mouseX >= cx && mouseX < cx + uw && mouseY >= y - 1 && mouseY < y + 10;
-        int color = hovered ? LINK_HOVER : LINK_COLOR;
-        Ui.text(user, cx, y, color);
-        Gui.drawRect(cx, y + 9, cx + uw, y + 10, color);
+        // The username is a link: white with a gray underline, a white one while hovered.
+        Ui.text(user, cx, y, Ui.WHITE);
+        Gui.drawRect(cx, y + 9, cx + uw, y + 10, 0xFF000000 | (hovered ? Ui.WHITE : Ui.GREY));
         linkedUser = user;
         linkX0 = cx;
         linkY0 = y - 1;
         linkX1 = cx + uw;
         linkY1 = y + 10;
-        if (hovered) screen.tip(Ui.userPage(user), mouseX, mouseY);
+        if (hovered) screen.tip(linkUrl, mouseX, mouseY);
         cx += uw;
-        if (!suffix.isEmpty()) Ui.text(suffix, cx, y, Ui.WHITE);
+        if (!linkSuffix.isEmpty()) Ui.text(linkSuffix, cx, y, Ui.WHITE);
     }
 
     private static void place(GuiButton b, int x, int y) {
@@ -218,7 +260,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void drawListOverlay(int mouseX, int mouseY) {
-        scroll.draw(width / 2 + 165, screen.top(), screen.bottom());
+        scroll.draw(width - 10, screen.top() + 4, screen.bottom() - 4);
     }
 
     @Override
@@ -271,8 +313,14 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
                     }
                 });
                 break;
-            case ID_SETTINGS:
-                Minecraft.getMinecraft().displayGuiScreen(new SettingsScreen(screen));
+            case ID_CARD:
+                // As the Packs Settings popup does it: flip the stored setting, nothing else.
+                core.editSettings(new PacksCore.SettingsEditor() {
+                    @Override
+                    public void edit(Settings s) {
+                        s.lookAtCard = !s.lookAtCard;
+                    }
+                });
                 break;
             default:
                 break;

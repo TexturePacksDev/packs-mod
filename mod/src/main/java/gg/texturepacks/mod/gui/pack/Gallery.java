@@ -2,6 +2,7 @@ package gg.texturepacks.mod.gui.pack;
 
 import gg.texturepacks.mod.core.api.dto.Catalog;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
@@ -17,10 +18,13 @@ import java.util.List;
 /**
  * Screenshot gallery (P2): one large picture and, right under it, a strip of equal thumbnails
  * whose outer edges line up with the picture's. Up to four thumbnails share the width; with more
- * the strip scrolls sideways (wheel or drag) and shows part of the next one at the edge, never
- * arrows. A click on a thumbnail shows it (white outline on that thumbnail only; the large
- * picture keeps its black frame, so one white frame always marks the selection), a click on the
- * picture shows the next, Left and Right step while the gallery has focus.
+ * the strip scrolls sideways (wheel or drag) and shows part of the next one at the edge. Square
+ * corners, no frames: a click on a thumbnail shows it (a 1 px white outline marks the selected
+ * thumbnail, the others are slightly dimmed), a click on the picture shows the next (its left edge
+ * the previous; carousel arrows appear there on hover, none back on the first picture and none
+ * forward on the last), Left and Right step while the gallery has focus. A dark tag in the
+ * picture's corner counts "1 / 3". A pack without screenshots gets {@link #layoutIconBox}: a small
+ * square with the pack's icon.
  * <p>
  * Every thumbnail is asked for at on-screen priority the moment the screenshots are known, kept
  * alive while the page is open (also those scrolled out of the strip), and the big picture shows
@@ -38,9 +42,12 @@ public final class Gallery extends PacksWidget {
     public static final int GAP = 4;
     /** Thumbnails that share the strip width when they all fit. */
     public static final int PER_ROW = 4;
-    /** Outline around each thumbnail and the picture (outer colour, then a black line). */
-    private static final int BORDER = 2;
-    private static final int FRAME_HOVER = 0xFF8B8B8B;
+    /** The picture's edge zones that step back (left) or forward (right), where the arrows show. */
+    private static final int ARROW_ZONE = 28;
+    private static final int ARROW_W = 14;
+    private static final int ARROW_H = 22;
+    /** Dims the thumbnails that are not selected (nor hovered), so the selected one reads first. */
+    private static final int THUMB_DIM = 0x40000000;
 
     private final List<Catalog.Screenshot> shots = new ArrayList<Catalog.Screenshot>();
     private String fallbackThumb;
@@ -48,12 +55,17 @@ public final class Gallery extends PacksWidget {
     private int index;
     private int imageH;
     private int stripH;
+    /** Laid out as the small icon box of a pack without screenshots. */
+    private boolean iconBox;
     private double stripScroll;
     private boolean dragging;
     private double dragFrom;
     private double dragScrollFrom;
     private Runnable onChange = () -> {
     };
+    /** The "1 / 3" counter, rebuilt only when the position or the count changes. */
+    private String counter = "";
+    private int counterFor = -1;
     /** Screenshots left out because their picture could not be had (tests, logs). */
     private int dropped;
 
@@ -110,12 +122,25 @@ public final class Gallery extends PacksWidget {
 
     /** Lays the gallery out at a width; its height follows (16:9 plus the strip when {@code strip}). */
     public void layout(int x, int y, int w, boolean strip) {
+        iconBox = false;
         setX(x);
         setY(y);
         setWidth(w);
         imageH = w * 9 / 16;
         stripH = strip ? stripHeight(w) : 0;
         setHeight(imageH + (strip ? GAP + stripH : 0));
+        clampScroll();
+    }
+
+    /** Lays the gallery out as a square {@code size} box with the pack's icon (no screenshots). */
+    public void layoutIconBox(int x, int y, int size) {
+        iconBox = true;
+        setX(x);
+        setY(y);
+        setWidth(size);
+        setHeight(size);
+        imageH = size;
+        stripH = 0;
         clampScroll();
     }
 
@@ -166,16 +191,30 @@ public final class Gallery extends PacksWidget {
     }
 
     /**
-     * Thumbnail width: four across fill the strip exactly; with more than four, four and a half
-     * are visible so the cut one at the edge says the strip goes on.
+     * Thumbnail width: 2-4 shots fill the full gallery width flush edge-to-edge; with more than
+     * four, four and a half are visible so the cut one at the edge says the strip goes on.
      */
     private int tw() {
-        return shots.size() > PER_ROW ? Math.max(8, (width - PER_ROW * GAP) * 2 / (2 * PER_ROW + 1)) : thumbWidth(width, PER_ROW);
+        int n = shots.size();
+        if (n > PER_ROW) return Math.max(8, (width - PER_ROW * GAP) * 2 / (2 * PER_ROW + 1));
+        int across = Math.max(2, Math.min(PER_ROW, n));
+        return thumbWidth(width, across);
+    }
+
+    private int thumbW(int i) {
+        int n = shots.size();
+        int base = tw();
+        if (n >= 2 && n <= PER_ROW && i == n - 1) {
+            return Math.max(base, width - (n - 1) * (base + GAP));
+        }
+        return base;
     }
 
     private int contentW() {
         int n = shots.size();
-        return n <= 0 ? 0 : n * tw() + (n - 1) * GAP;
+        if (n <= 0) return 0;
+        if (n >= 2 && n <= PER_ROW) return width;
+        return n * tw() + (n - 1) * GAP;
     }
 
     private double maxScroll() {
@@ -204,10 +243,9 @@ public final class Gallery extends PacksWidget {
         return getX() + lead() + i * (tw() + GAP) - (int) Math.round(stripScroll);
     }
 
-    /** Two or three thumbnails sit centred under the picture; four or more start at its left edge. */
+    /** Strip starts flush with the main picture's left edge. */
     private int lead() {
-        int n = shots.size();
-        return n > 1 && n < PER_ROW ? (width - contentW()) / 2 : 0;
+        return 0;
     }
 
     /** Scrolls the strip so the selected thumbnail is fully in view. */
@@ -289,7 +327,9 @@ public final class Gallery extends PacksWidget {
         if (my < getY() + imageH) {
             if (shots.size() < 2) return false;
             click();
-            step(1);
+            // The left edge (its arrow) steps back, past the first picture; anywhere else advances.
+            boolean leftArrow = index > 0 && mx < getX() + ARROW_ZONE;
+            step(leftArrow ? -1 : 1);
             return true;
         }
         int t = thumbAt(mx, my);
@@ -349,12 +389,27 @@ public final class Gallery extends PacksWidget {
         long now = System.currentTimeMillis();
         int x = getX();
         int y = getY();
-        boolean hotImage = shots.size() > 1 && mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + imageH;
-        // Never white: the selected thumbnail is the one white frame (focus shows there too).
-        frame(g, x, y, width, imageH, hotImage ? FRAME_HOVER : Ui.FRAME);
-        drawMain(g, x + BORDER, y + BORDER, width - 2 * BORDER, imageH - 2 * BORDER, now);
-        Textures textures = Textures.get();
+        drawMain(g, x, y, width, imageH, now);
         int n = shots.size();
+        if (n > 1) {
+            boolean hotImage = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + imageH;
+            if (hotImage) {
+                // Only the ways there are to go: no back arrow on the first picture, no forward on the last.
+                int ay = y + (imageH - ARROW_H) / 2;
+                boolean back = index > 0;
+                boolean backHot = back && mouseX < x + ARROW_ZONE;
+                if (back) Theme.arrowButton(g, x + 4, ay, ARROW_W, ARROW_H, -1, backHot);
+                if (index < n - 1) Theme.arrowButton(g, x + width - 4 - ARROW_W, ay, ARROW_W, ARROW_H, 1, !backHot);
+            }
+            int key = index * 1000 + n;
+            if (key != counterFor) {
+                counterFor = key;
+                counter = (index + 1) + " / " + n;
+            }
+            int bw = Theme.badgeWidth(g.font(), counter);
+            Theme.tag(g, x + width - bw - 4, y + imageH - 15, counter, Theme.TEXT_PRIMARY);
+        }
+        Textures textures = Textures.get();
         // The neighbours' large files load early, so the next click is instant.
         if (n > 1) {
             textures.prefetch(shots.get((index + 1) % n).best(), true);
@@ -366,37 +421,36 @@ public final class Gallery extends PacksWidget {
             return;
         }
         int sy = stripY();
-        int tw = tw();
         int hover = thumbAt(mouseX, mouseY);
         g.scissor(x, sy, x + width, sy + stripH);
         for (int i = 0; i < n; i++) {
             Catalog.Screenshot s = shots.get(i);
             int tx = thumbX(i);
-            if (tx + tw <= x || tx >= x + width) {
-                // Out of the strip's view: kept alive and loading, not drawn.
+            int cw = thumbW(i);
+            if (tx + cw <= x || tx >= x + width) {
                 textures.get(s.small(), PacksExecutors.PRIORITY_VISIBLE, true);
                 continue;
             }
-            int color = i == index ? Ui.FRAME_HOT : (i == hover ? FRAME_HOVER : Ui.FRAME);
-            frame(g, tx, sy, tw, stripH, color);
-            drawThumb(g, s, tx + BORDER, sy + BORDER, tw - 2 * BORDER, stripH - 2 * BORDER, now);
+            drawThumb(g, s, tx, sy, cw, stripH, now);
+            if (i == index) g.outline(tx, sy, cw, stripH, Theme.BORDER_HOVER);
+            else if (i == hover) g.outline(tx, sy, cw, stripH, Theme.TEXT_SECONDARY);
+            else g.fill(tx, sy, tx + cw, sy + stripH, THUMB_DIM);
         }
         g.endScissor();
     }
 
-    /** A 2 px frame: the outer line in {@code color}, a black line inside it, and a black face. */
-    private static void frame(Gfx g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + h, Ui.FRAME);
-        g.outline(x, y, w, h, color);
-    }
-
     private void drawMain(Gfx g, int x, int y, int w, int h, long now) {
         Textures textures = Textures.get();
+        if (iconBox) {
+            // The pack's icon (64 px in the usual box) on the dark no-picture tile.
+            Ui.noPicture(g, icon, PacksExecutors.PRIORITY_VISIBLE, x, y, w, h, now);
+            return;
+        }
         if (shots.isEmpty()) {
             Textures.Tex thumb = fallbackThumb == null ? null : textures.get(fallbackThumb, PacksExecutors.PRIORITY_VISIBLE, true);
             if (thumb != null && thumb.ready()) Ui.cover(g, thumb, x, y, w, h, now);
             else if (thumb == null || thumb.failed()) Ui.noPicture(g, icon, PacksExecutors.PRIORITY_VISIBLE, x, y, w, h, now);
-            else g.fill(x, y, x + w, y + h, Ui.PLACEHOLDER);
+            else g.fill(x, y, x + w, y + h, Theme.PLACEHOLDER);
             return;
         }
         Catalog.Screenshot s = shots.get(index);
@@ -411,7 +465,7 @@ public final class Gallery extends PacksWidget {
             if (small != null && small.ready()) Ui.cover(g, small, x, y, w, h, now);
             else if (card != null && card.ready()) Ui.cover(g, card, x, y, w, h, now);
             else if (big != null && big.failed()) Ui.noPicture(g, icon, PacksExecutors.PRIORITY_VISIBLE, x, y, w, h, now);
-            else g.fill(x, y, x + w, y + h, Ui.PLACEHOLDER);
+            else g.fill(x, y, x + w, y + h, Theme.PLACEHOLDER);
         }
         if (big != null && big.ready()) Ui.cover(g, big, x, y, w, h, now);
     }
@@ -427,7 +481,7 @@ public final class Gallery extends PacksWidget {
             if (big != null && big.ready()) Ui.cover(g, big, x, y, w, h, now);
             else Ui.noPicture(g, icon, PacksExecutors.PRIORITY_VISIBLE, x, y, w, h, now);
         } else {
-            g.fill(x, y, x + w, y + h, Ui.PLACEHOLDER);
+            g.fill(x, y, x + w, y + h, Theme.PLACEHOLDER);
         }
     }
 

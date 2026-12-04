@@ -14,14 +14,14 @@ import gg.texturepacks.mod.core.cache.JsonCache;
 import gg.texturepacks.mod.core.tasks.Cancellable;
 import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.util.Log;
+import gg.texturepacks.mod.gui.SleekButton;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.compat.PacksTab;
 import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.social.Badges;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -32,19 +32,16 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Discover: search as you type (200 ms debounce, Enter searches at once), a sort CycleButton, the
- * Filters popup, and below them one {@link BrowsePanel}: the home sections with "See all", or the
- * virtualized results grid with infinite scroll. The home view shows packs used by other players
- * in the current world at the top (hidden when none), followed by non-redundant catalog sections.
+ * Discover: search as you type (120 ms debounce, Enter searches at once) in a vanilla text field,
+ * vanilla Sort and Filters buttons in the screen header, and one virtualized {@link BrowsePanel}
+ * with the home sections (Trending, then carousels) or the infinite-scroll results grid.
  */
 public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     /** What the tab needs from its screen. */
@@ -56,11 +53,10 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         void openInBrowser(String url);
     }
 
-    private static final long DEBOUNCE_MS = 200;
-    private static final int ROW_H = 20;
-    private static final int SPACING = 8;
-    private static final int SORT_W = 128;
-    private static final int FILTERS_W = 84;
+    private static final long DEBOUNCE_MS = 120;
+    private static final int SPACING = 6;
+    /** Narrowest the search field gets before the header moves the toolbar to its own row. */
+    private static final int MIN_SEARCH_W = 100;
     private static final int CATEGORY_LIMIT = 16;
     private static final long PLAYER_BATCH_RETRY_MS = 60_000L;
 
@@ -81,9 +77,11 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
 
     private final Owner owner;
     private final EditBox search;
-    private final CycleButton<String> sort;
-    private final Button filters;
+    private final SleekButton sort;
+    private final SleekButton filters;
     private final BrowsePanel panel;
+    private final int sortW;
+    private final int filtersW;
     private ScreenRectangle area = new ScreenRectangle(0, 0, 1, 1);
 
     private Catalog.Home home;
@@ -100,17 +98,71 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     public DiscoverTab(Font font, Owner owner) {
         super(Component.translatable("packs.tab.discover"));
         this.owner = owner;
-        search = Widgets.search(font, 200, Component.translatable("packs.discover.search_hint"),
+        search = Widgets.search(font, 180, Component.translatable("packs.discover.search_hint"),
                 Component.translatable("packs.discover.search"));
+        search.setBordered(true);
         search.setValue(DiscoverState.query);
         search.setResponder(this::onSearchChanged);
-        sort = Widgets.cycle(Component.translatable("packs.discover.sort"), DiscoverState.SORTS, DiscoverState.sort,
-                id -> Component.translatable("packs.sort." + id), SORT_W, (button, value) -> onSortChanged(value));
-        filters = Button.builder(filtersLabel(), b -> owner.openFilters()).width(FILTERS_W).build();
+
+        // Fixed widths that fit every label, so the header does not shift when they change
+        int widest = 0;
+        for (String s : DiscoverState.SORTS) {
+            widest = Math.max(widest, font.width(Component.translatable("packs.sort." + s)));
+        }
+        sortW = Math.max(60, widest + 16);
+        filtersW = Math.max(56, font.width(Component.translatable("packs.discover.filters.count", 9)) + 16);
+
+        sort = new SleekButton(sortW, 20, sortLabel(), Theme.Style.SECONDARY, this::cycleSort);
+        sort.setTooltip(Tooltip.create(Component.translatable("packs.discover.sort")));
+
+        filters = new SleekButton(filtersW, 20, Component.translatable("packs.discover.filters"),
+                Theme.Style.SECONDARY, owner::openFilters);
         filters.setTooltip(Tooltip.create(Component.translatable("packs.discover.filters.tooltip")));
+        syncFilterBadge();
+
         panel = new BrowsePanel(font, DiscoverState.resultsMode() ? BrowsePanel.Mode.RESULTS : BrowsePanel.Mode.HOME, this);
         panel.showLoading();
         panel.setOnScroll(this::rememberScroll);
+    }
+
+    private Component sortLabel() {
+        return Component.translatable("packs.sort." + DiscoverState.sort);
+    }
+
+    private void cycleSort() {
+        int i = DiscoverState.SORTS.indexOf(DiscoverState.sort);
+        String next = DiscoverState.SORTS.get((i + 1) % DiscoverState.SORTS.size());
+        onSortChanged(next);
+    }
+
+    /** "Filters", or "Filters (N)" while N filters are on. */
+    private void syncFilterBadge() {
+        int n = DiscoverState.activeFilters();
+        filters.setMessage(n > 0 ? Component.translatable("packs.discover.filters.count", n)
+                : Component.translatable("packs.discover.filters"));
+    }
+
+    /** Width the toolbar needs: the narrowest search field plus Sort and Filters. */
+    public int toolbarMinWidth() {
+        return MIN_SEARCH_W + SPACING + sortW + SPACING + filtersW;
+    }
+
+    /**
+     * Places the search field, Sort and Filters (all 20 px tall) in a row from {@code x} to
+     * {@code x + totalW}: Filters at the right end, Sort before it, the search field fills the rest.
+     */
+    public void layoutToolbar(int x, int y, int totalW) {
+        int right = x + totalW;
+        filters.setWidth(filtersW);
+        filters.setPosition(right - filtersW, y);
+        sort.setWidth(sortW);
+        sort.setPosition(filters.getX() - SPACING - sortW, y);
+        int searchW = Math.max(40, sort.getX() - SPACING - x);
+
+        search.setX(x);
+        search.setY(y);
+        search.setWidth(searchW);
+        search.setHeight(20);
     }
 
     /** The core is ready: paint what memory has at once, then load (cache first, then network). */
@@ -151,11 +203,10 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
                 } else {
                     homeError = error;
                 }
-                homeLoad = null; // a retry may start a new load
+                homeLoad = null;
                 if (!resultsShown) {
                     Catalog.Home shown = display(home);
                     if (shown == null && homeError != null && homeError.isOffline()) {
-                        // Offline with nothing saved yet: local rows (players here / recent) still work.
                         shown = display(new Catalog.Home());
                         if (shown != null && !shown.sections.isEmpty()) {
                             panel.showHome(shown, null, true);
@@ -248,7 +299,6 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
 
     // ------------------------------------------------------------------ players here
 
-    /** Packs shared by other Packs players in the current world, ordered by player count. */
     private List<ModCard> collectPlayerPacks(PacksCore core) {
         Minecraft mc = Minecraft.getInstance();
         ClientPacketListener connection = mc.getConnection();
@@ -337,7 +387,6 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     private void fetchPlayerCards(final PacksCore core, final List<String> slugs) {
         core.executors().api(() -> {
             try {
-                // Anonymous batch lookup (no token, no install id), matching Players privacy rules.
                 Catalog.Cards batch = core.api().batch(slugs, false);
                 Minecraft.getInstance().execute(() -> {
                     boolean changed = false;
@@ -367,7 +416,6 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         return c;
     }
 
-    /** Swaps the panel mode in place (same widget, so the screen's widget list never changes). */
     private void replacePanel(BrowsePanel.Mode mode) {
         panel.setMode(mode);
     }
@@ -423,8 +471,8 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     /** Re-reads the Discover state (query, sort, filters) and shows home or results. */
     public void refresh() {
         rememberScroll();
-        filters.setMessage(filtersLabel());
-        if (!sort.getValue().equals(DiscoverState.sort)) sort.setValue(DiscoverState.sort);
+        syncFilterBadge();
+        sort.setMessage(sortLabel());
         if (!search.getValue().equals(DiscoverState.query)) search.setValue(DiscoverState.query);
         PacksCore core = PacksClient.coreOrNull();
         if (core != null) start(core);
@@ -452,17 +500,14 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         return panel;
     }
 
-    /** True while the home row shows saved lists because the server could not be reached (tests). */
     public boolean offlineShown() {
         return homeOffline;
     }
 
-    /** The home rows as shown, with local and category rows (tests). */
     public Catalog.Home shownHome() {
         return display(home);
     }
 
-    /** The home lists shown (tests). */
     public Catalog.Home home() {
         return home;
     }
@@ -476,12 +521,6 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         homeLoad = null;
         for (Cancellable c : categoryLoads.values()) c.cancel();
         categoryLoads.clear();
-    }
-
-    private static Component filtersLabel() {
-        int n = DiscoverState.activeFilters();
-        return n == 0 ? Component.translatable("packs.discover.filters")
-                : Component.translatable("packs.discover.filters.count", n);
     }
 
     // ------------------------------------------------------------------ BrowsePanel.Host
@@ -552,21 +591,10 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     @Override
     public void doLayout(ScreenRectangle area) {
         this.area = area;
-        int top = area.top() + 8;
         panel.setX(area.left());
-        panel.setY(top + ROW_H + 8);
+        panel.setY(area.top());
         panel.setWidth(area.width());
-        panel.setHeight(Math.max(20, area.bottom() - panel.getY()));
-        int left = panel.gridLeft();
-        int rowW = panel.gridWidth();
-        int searchW = Math.max(80, rowW - SORT_W - FILTERS_W - 2 * SPACING);
-        search.setX(left);
-        search.setY(top);
-        search.setWidth(searchW);
-        sort.setX(left + searchW + SPACING);
-        sort.setY(top);
-        filters.setX(sort.getX() + SORT_W + SPACING);
-        filters.setY(top);
+        panel.setHeight(Math.max(20, area.height()));
     }
 
     public ScreenRectangle area() {

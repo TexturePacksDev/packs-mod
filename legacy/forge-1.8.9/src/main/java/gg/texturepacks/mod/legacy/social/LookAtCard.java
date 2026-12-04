@@ -217,16 +217,28 @@ public final class LookAtCard {
         }
         String hintText = core == null || core.settings().keybindHint ? hint() : null;
         boolean hint = hintText != null;
-        int w = 20 + Math.max(titleWidth, hintText == null ? 0 : hintWidth) + 8;
-        int h = hint ? 30 : 24;
+        int padX = 8;
+        int padY = 5;
+        int iconSize = 16;
+        int textW = Math.max(titleWidth, hintText == null ? 0 : hintWidth);
+        int w = padX + iconSize + 6 + textW + padX;
+        int h = (hint ? 19 : iconSize) + 2 * padY;
         int x = sr.getScaledWidth() / 2 - w / 2;
-        int y = sr.getScaledHeight() / 2 + 12;
+        int y = sr.getScaledHeight() / 2 + 14;
         GlStateManager.disableDepth();
-        Ui.tooltipPanel(x, y, w, h);
+        // The popup panel: flat dark gray, a 1 px gray border, square corners.
+        Ui.modal(x, y, w, h);
+        int ix = x + padX;
+        int iy = y + (h - iconSize) / 2;
         Tex.Image icon = Tex.get().image(showing.icon, false);
-        if (!Tex.get().draw(icon, x + 4, y + (h - 16) / 2, 16, 16)) Ui.image(Ui.UNKNOWN_PACK, x + 4, y + (h - 16) / 2, 16, 16, 64, 64, 1f);
-        Ui.text(title, x + 24, y + (hint ? 6 : 8), Ui.WHITE);
-        if (hintText != null) Ui.text(hintText, x + 24, y + 16, Ui.GREY);
+        if (!Tex.get().draw(icon, ix, iy, iconSize, iconSize)) Ui.image(Ui.UNKNOWN_PACK, ix, iy, iconSize, iconSize, 64, 64, 1f);
+        int tx = ix + iconSize + 6;
+        if (hint) {
+            Ui.text(title, tx, y + padY, Ui.WHITE);
+            Ui.text(hintText, tx, y + padY + 11, Ui.GREY);
+        } else {
+            Ui.text(title, tx, y + (h - 8) / 2, Ui.WHITE);
+        }
         GlStateManager.enableDepth();
         GlStateManager.color(1f, 1f, 1f, 1f);
     }

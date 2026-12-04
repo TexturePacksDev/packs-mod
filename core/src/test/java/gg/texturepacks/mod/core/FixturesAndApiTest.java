@@ -14,9 +14,12 @@ import gg.texturepacks.mod.core.images.DecodedImage;
 import gg.texturepacks.mod.core.images.ImageIoDecoder;
 import gg.texturepacks.mod.core.images.ImageService;
 import gg.texturepacks.mod.core.install.FileNames;
+import gg.texturepacks.mod.core.platform.GameInfo;
 import gg.texturepacks.mod.core.platform.MainThread;
+import gg.texturepacks.mod.core.platform.MinecraftSession;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.core.testutil.ManualClock;
+import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.util.Json;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -290,5 +293,71 @@ class FixturesAndApiTest {
         while (System.currentTimeMillis() < deadline && events.size() < 2) Thread.sleep(10);
         assertEquals(Arrays.asList("data:false", "error:offline:true"), events);
         assertEquals(savedAt, etags.get(api(etags).url(path)).storedAt, "an offline answer is not a confirmation");
+    }
+
+    @Test
+    void prewarmWarmsHomeFiltersCategoriesAndUpTo24Thumbnails() throws Exception {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < 30; i++) {
+            if (i > 0) items.append(',');
+            String img = "https://api.texturepacks.gg/mod/v1/img/480/published/1/thumb-" + i + ".png";
+            String icon = "https://api.texturepacks.gg/mod/v1/img/64/published/1/icon-" + i + ".png";
+            items.append("{\"slug\":\"pack-").append(i).append("\",\"title\":\"Pack ").append(i)
+                    .append("\",\"thumb\":\"").append(img).append("\",\"icon\":\"").append(icon).append("\"}");
+            File thumbFile = new File(fixtures, "img/480/published/1/thumb-" + i + ".png");
+            File iconFile = new File(fixtures, "img/64/published/1/icon-" + i + ".png");
+            thumbFile.getParentFile().mkdirs();
+            iconFile.getParentFile().mkdirs();
+            BufferedImage bi = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB);
+            ImageIO.write(bi, "png", thumbFile);
+            ImageIO.write(bi, "png", iconFile);
+        }
+        write("home.json", "{\"sections\":[{\"id\":\"trending\",\"title\":\"Trending\",\"items\":[" + items + "]}]}");
+        final File gameDir = Files.createTempDirectory("packs-prewarm-game").toFile();
+        GameInfo game = new GameInfo() {
+            @Override public String modVersion() { return "0.1.0"; }
+            @Override public String mcVersion() { return "1.21.11"; }
+            @Override public int packFormat() { return 75; }
+            @Override public String loader() { return "fabric"; }
+            @Override public String loaderVersion() { return "0.16.0"; }
+            @Override public File gameDir() { return gameDir; }
+        };
+        MinecraftSession session = new MinecraftSession() {
+            @Override public java.util.UUID profileId() { return java.util.UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5"); }
+            @Override public String name() { return "Dev"; }
+            @Override public boolean isOnlineAccount() { return false; }
+            @Override public void joinServer(String serverId) {}
+        };
+        ApiTarget target = ApiTarget.parse("fixtures:" + fixtures.getAbsolutePath());
+        PacksCore core = new PacksCore(game, session, MainThread.DIRECT, null, new ImageIoDecoder(true), target, clock);
+        try {
+            core.prewarm();
+            long deadline = System.currentTimeMillis() + 10_000;
+            String lastCatPath = ApiClient.packsPath(PackQuery.popular()
+                    .withTags(Collections.singletonList(DiscoverSections.CATEGORY_TAGS.get(DiscoverSections.CATEGORY_TAGS.size() - 1)))
+                    .withLimit(16));
+            String thumb23 = "https://api.texturepacks.gg/mod/v1/img/480/published/1/thumb-23.png";
+            while (System.currentTimeMillis() < deadline
+                    && (core.json().peek(lastCatPath, Catalog.Page.class) == null
+                    || core.images().peek(thumb23) == null)) {
+                Thread.sleep(10);
+            }
+            assertNotNull(core.json().peek(ApiClient.homePath(75), Catalog.Home.class), "home warmed");
+            assertNotNull(core.json().peek(ApiClient.filtersPath(), Catalog.Filters.class), "filters warmed");
+            for (String tag : DiscoverSections.CATEGORY_TAGS) {
+                String path = ApiClient.packsPath(PackQuery.popular()
+                        .withTags(Collections.singletonList(tag))
+                        .withLimit(16));
+                assertNotNull(core.json().peek(path, Catalog.Page.class), "category warmed: " + tag);
+            }
+            for (int i = 0; i < 24; i++) {
+                assertNotNull(core.images().peek("https://api.texturepacks.gg/mod/v1/img/480/published/1/thumb-" + i + ".png"),
+                        "thumb " + i + " warmed");
+            }
+            assertNull(core.images().peek("https://api.texturepacks.gg/mod/v1/img/480/published/1/thumb-24.png"),
+                    "capped at 24 thumbnails");
+        } finally {
+            core.shutdown();
+        }
     }
 }

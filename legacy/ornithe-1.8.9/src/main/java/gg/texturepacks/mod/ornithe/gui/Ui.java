@@ -16,6 +16,7 @@ import net.minecraft.client.render.vertex.Tesselator;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.sound.instance.SimpleSoundInstance;
 import net.minecraft.resource.Identifier;
+import org.lwjgl.opengl.GL11;
 
 import java.io.File;
 import java.net.URI;
@@ -23,7 +24,10 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Drawing and text helpers in the 1.8.9 vanilla language (Argentum/Cera GL-state safe). */
+/**
+ * Drawing and text helpers in the Vanilla+ look on Ornithe 1.8.9 (Argentum/Cera GL-state safe):
+ * vanilla backgrounds and buttons, flat dark strips and tags, square corners, white and gray text.
+ */
 public final class Ui {
     public static final int WHITE = 0xFFFFFF;
     public static final int GREY = 0xA0A0A0;
@@ -32,6 +36,43 @@ public final class Ui {
     public static final int YELLOW = 0xFFFF55;
     public static final int GREEN = 0x55FF55;
     public static final int RED = 0xFF5555;
+
+    // Vanilla+ tokens (same values as the modern Theme)
+    public static final int TEXT_PRIMARY = 0xFFFFFFFF;
+    public static final int TEXT_BODY = 0xFFE0E0E0;
+    public static final int TEXT_SECONDARY = 0xFFA0A0A0;
+    public static final int TEXT_MUTED = 0xFF808080;
+    /** Card info strip under the picture. */
+    public static final int STRIP = 0xA6000000;
+    /** Tag on a picture (resolution, rank, Enthusiast). */
+    public static final int TAG = 0x99000000;
+    /** In-page group block (neutral over bright skies). */
+    public static final int PANEL = 0xC0101010;
+    /** Popup panel, opaque. */
+    public static final int MODAL = 0xFF161616;
+    public static final int MODAL_BORDER = 0xFF3F3F3F;
+    public static final int SCRIM = 0x99000000;
+    /** Hover and focus frame, drawn 1 px outside the rectangle. */
+    public static final int HOVER = 0xFFFFFFFF;
+    /** Flat tile while a picture loads. */
+    public static final int PLACEHOLDER = 0x55000000;
+    public static final int TRACK = 0xFF2A2A2A;
+    public static final int GREEN_FACE = 0xFF3C8527;
+    public static final int GREEN_FACE_HOT = 0xFF4C9F33;
+    public static final int GREEN_LIGHT = 0xFF52A535;
+    public static final int GREEN_LIGHT_HOT = 0xFF6CC349;
+    public static final int GREEN_SHADE = 0xFF1D4D13;
+
+    /** Header height of the Packs screen (one row); the separator sits on its bottom edge. */
+    public static final int HEADER_H = 40;
+    /** Footer height of the Packs screen; the separator sits on its top edge. */
+    public static final int FOOTER_H = 36;
+    public static final int TAG_H = 11;
+
+    private static final int SEPARATOR_LIGHT = 0x33FFFFFF;
+    private static final int SEPARATOR_DARK = 0xBF000000;
+    private static final int WORLD_TOP = 0xC0101010;
+    private static final int WORLD_BOTTOM = 0xD0101010;
 
     public static final Identifier SLOT_TEXTURE = new Identifier("textures/gui/container/generic_54.png");
     public static final Identifier PACKS_ICON = new Identifier("packs", "textures/gui/sprites/icon/packs.png");
@@ -68,6 +109,12 @@ public final class Ui {
         return s;
     }
 
+    /** The translation of {@code key}, or {@code fallback} while the language file has no such key. */
+    public static String trOr(String key, String fallback) {
+        String s = tr(key);
+        return s.equals(key) ? fallback : s;
+    }
+
     public static void clearCache() {
         PLAIN.clear();
         Cards.clearCache();
@@ -90,6 +137,10 @@ public final class Ui {
         return f.trim(s, w - dots) + "...";
     }
 
+    public static String upper(String s) {
+        return s == null ? "" : s.toUpperCase(Locale.ROOT);
+    }
+
     public static void text(String s, int x, int y, int color) {
         font().drawWithShadow(s, x, y, color);
     }
@@ -99,10 +150,26 @@ public final class Ui {
         f.drawWithShadow(s, cx - f.getWidth(s) / 2, y, color);
     }
 
+    /** Popup title: 1.5x white with shadow, drawn at the panel's x + 10, y + 10. */
+    public static void modalTitle(String s, int panelX, int panelY) {
+        textScaled(s, panelX + 10, panelY + 10, 1.5f, WHITE);
+    }
+
+    /** Text drawn at {@code scale} (1.5 for page titles) with its top-left corner at x, y. */
+    public static void textScaled(String s, int x, int y, float scale, int color) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translatef(x, y, 0);
+        GlStateManager.scalef(scale, scale, 1f);
+        font().drawWithShadow(s, 0, 0, color);
+        GlStateManager.popMatrix();
+    }
+
+    /** Compact count, the same as the modern mod: 950, 1.2K, 50K, 1.5M. */
     public static String count(long n) {
-        if (n < 1000) return Long.toString(n);
-        if (n < 1000000) return trimZero(String.format(Locale.ROOT, "%.1f", n / 1000.0)) + "k";
-        return trimZero(String.format(Locale.ROOT, "%.1f", n / 1000000.0)) + "M";
+        if (n < 1000L) return Long.toString(n);
+        if (n < 10000L) return String.format(Locale.ROOT, "%.1fK", n / 1000.0);
+        if (n < 1000000L) return Math.round(n / 1000.0) + "K";
+        return String.format(Locale.ROOT, "%.1fM", n / 1000000.0);
     }
 
     private static String trimZero(String s) {
@@ -118,67 +185,157 @@ public final class Ui {
         mc().getSoundManager().play(SimpleSoundInstance.of(new Identifier("gui.button.press"), 1.0F));
     }
 
-    // ------------------------------------------------------------------ frames and panels
+    // ------------------------------------------------------------------ layout
 
-    public static void dirt(int left, int top, int right, int bottom, int shade, float scrollY) {
+    /** Width of the centred content column: header, sections and footer align to it. */
+    public static int contentWidth(int width) {
+        return Math.max(120, Math.min(820, width - 2 * Math.max(26, width / 14)));
+    }
+
+    /** Cards per row for every card row (carousels, Trending, results): 3, 4 or 5 by column width. */
+    public static int columns(int contentW) {
+        return contentW < 620 ? 3 : contentW < 820 ? 4 : 5;
+    }
+
+    public static int contentLeft(int width) {
+        return (width - contentWidth(width)) / 2;
+    }
+
+    // ------------------------------------------------------------------ backgrounds and frames
+
+    public static void dirt(int left, int top, int right, int bottom, int shade) {
         Tesselator t = Tesselator.getInstance();
         BufferBuilder w = t.getBuffer();
         mc().getTextureManager().bind(GuiElement.BACKGROUND_LOCATION);
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         float s = 32.0F;
         w.begin(7, DefaultVertexFormat.POSITION_TEX_COLOR);
-        w.vertex(left, bottom, 0.0D).texture(left / s, (bottom + scrollY) / s).color(shade, shade, shade, 255).nextVertex();
-        w.vertex(right, bottom, 0.0D).texture(right / s, (bottom + scrollY) / s).color(shade, shade, shade, 255).nextVertex();
-        w.vertex(right, top, 0.0D).texture(right / s, (top + scrollY) / s).color(shade, shade, shade, 255).nextVertex();
-        w.vertex(left, top, 0.0D).texture(left / s, (top + scrollY) / s).color(shade, shade, shade, 255).nextVertex();
+        w.vertex(left, bottom, 0.0D).texture(left / s, bottom / s).color(shade, shade, shade, 255).nextVertex();
+        w.vertex(right, bottom, 0.0D).texture(right / s, bottom / s).color(shade, shade, shade, 255).nextVertex();
+        w.vertex(right, top, 0.0D).texture(right / s, top / s).color(shade, shade, shade, 255).nextVertex();
+        w.vertex(left, top, 0.0D).texture(left / s, top / s).color(shade, shade, shade, 255).nextVertex();
         t.end();
     }
 
-    public static void bands(int width, int height, int top, int bottom) {
-        GlStateManager.disableDepthTest();
-        dirt(0, 0, width, top, 64, 0);
-        dirt(0, bottom, width, height, 64, 0);
-        GlStateManager.enableBlend();
-        GlStateManager.blendFuncSeparate(770, 771, 0, 1);
-        GlStateManager.disableAlphaTest();
-        GlStateManager.shadeModel(7425);
-        GlStateManager.disableTexture();
-        Tesselator t = Tesselator.getInstance();
-        BufferBuilder w = t.getBuffer();
-        w.begin(7, DefaultVertexFormat.POSITION_TEX_COLOR);
-        w.vertex(0, top + 4, 0.0D).texture(0.0D, 1.0D).color(0, 0, 0, 0).nextVertex();
-        w.vertex(width, top + 4, 0.0D).texture(1.0D, 1.0D).color(0, 0, 0, 0).nextVertex();
-        w.vertex(width, top, 0.0D).texture(1.0D, 0.0D).color(0, 0, 0, 255).nextVertex();
-        w.vertex(0, top, 0.0D).texture(0.0D, 0.0D).color(0, 0, 0, 255).nextVertex();
-        t.end();
-        w.begin(7, DefaultVertexFormat.POSITION_TEX_COLOR);
-        w.vertex(0, bottom, 0.0D).texture(0.0D, 1.0D).color(0, 0, 0, 255).nextVertex();
-        w.vertex(width, bottom, 0.0D).texture(1.0D, 1.0D).color(0, 0, 0, 255).nextVertex();
-        w.vertex(width, bottom - 4, 0.0D).texture(1.0D, 0.0D).color(0, 0, 0, 0).nextVertex();
-        w.vertex(0, bottom - 4, 0.0D).texture(0.0D, 0.0D).color(0, 0, 0, 0).nextVertex();
-        t.end();
-        GlStateManager.enableTexture();
-        GlStateManager.shadeModel(7424);
-        GlStateManager.enableAlphaTest();
-        GlStateManager.disableBlend();
+    /**
+     * Vanilla menu background for the whole screen: inside a world the usual darkening over the world,
+     * otherwise the options dirt with the darker list dirt between {@code top} and {@code bottom}.
+     */
+    public static void menuBackground(int width, int height, int top, int bottom) {
+        if (mc().world != null) {
+            gradient(0, 0, width, height, WORLD_TOP, WORLD_BOTTOM, 0.0D);
+            return;
+        }
+        dirt(0, 0, width, height, 64);
+        if (bottom > top) dirt(0, top, width, bottom, 32);
     }
 
-    public static void scrollbar(int x, int top, int bottom, int contentHeight, float scroll) {
-        int view = bottom - top;
+    /** Vanilla-style header separator (light over dark, 2 px) ending on {@code y}. */
+    public static void headerSeparator(int x, int y, int w) {
+        GuiElement.fill(x, y - 2, x + w, y - 1, SEPARATOR_LIGHT);
+        GuiElement.fill(x, y - 1, x + w, y, SEPARATOR_DARK);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** Vanilla-style footer separator (dark over light, 2 px) starting on {@code y}. */
+    public static void footerSeparator(int x, int y, int w) {
+        GuiElement.fill(x, y, x + w, y + 1, SEPARATOR_DARK);
+        GuiElement.fill(x, y + 1, x + w, y + 2, SEPARATOR_LIGHT);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** Clips drawing to the rows between {@code top} and {@code bottom} of a {@code width} x {@code height} screen. */
+    public static void scissor(int width, int height, int top, int bottom) {
+        Minecraft mc = mc();
+        int scale = Math.max(1, Math.round(mc.width / (float) Math.max(1, width)));
+        int y = Math.max(0, mc.height - bottom * scale);
+        int h = Math.max(0, (bottom - top) * scale);
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(0, y, mc.width, h);
+    }
+
+    public static void endScissor() {
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+    }
+
+    /**
+     * Sets the GL colour back to opaque white for real, not only in GlStateManager's cache, so a vanilla
+     * button drawn next is never tinted by an earlier fill, text or vertex-coloured draw.
+     */
+    public static void resetColor() {
+        GlStateManager.clearColor();
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /**
+     * The website's download icon as pixels: an arrow dropping into a tray, 7 x 7 px with the
+     * font's shadow. Pass the y of the text beside it. Returns its width.
+     */
+    public static int downloadIcon(int x, int y, int color) {
+        int shadow = (color & 0xFF000000) | ((color & 0xFCFCFC) >> 2);
+        downloadPixels(x + 1, y + 1, shadow);
+        downloadPixels(x, y, color);
+        return 7;
+    }
+
+    private static void downloadPixels(int x, int y, int c) {
+        GuiElement.fill(x + 3, y, x + 4, y + 5, c);
+        GuiElement.fill(x + 1, y + 2, x + 2, y + 3, c);
+        GuiElement.fill(x + 5, y + 2, x + 6, y + 3, c);
+        GuiElement.fill(x + 2, y + 3, x + 3, y + 4, c);
+        GuiElement.fill(x + 4, y + 3, x + 5, y + 4, c);
+        GuiElement.fill(x, y + 4, x + 1, y + 6, c);
+        GuiElement.fill(x + 6, y + 4, x + 7, y + 6, c);
+        GuiElement.fill(x + 1, y + 6, x + 6, y + 7, c);
+    }
+
+    /** Dims everything drawn so far, under a popup. */
+    public static void scrim(int width, int height) {
+        GuiElement.fill(0, 0, width, height, SCRIM);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** Popup panel: flat dark gray with a 1 px gray border, square. */
+    public static void modal(int x, int y, int w, int h) {
+        GuiElement.fill(x, y, x + w, y + h, MODAL);
+        outline(x, y, w, h, MODAL_BORDER);
+    }
+
+    /** In-page group block, no border. */
+    public static void panel(int x, int y, int w, int h) {
+        GuiElement.fill(x, y, x + w, y + h, PANEL);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** 1 px white frame just outside a rectangle (hover and focus). */
+    public static void hoverFrame(int x, int y, int w, int h) {
+        outline(x - 1, y - 1, w + 2, h + 2, HOVER);
+    }
+
+    /** Vanilla scroller: black track, gray thumb with a light inner edge. {@code view} is the visible list height. */
+    public static void scrollbar(int x, int top, int bottom, int contentHeight, int view, float scroll) {
         int max = Math.max(0, contentHeight - view);
-        if (max <= 0) return;
-        int thumb = view * view / contentHeight;
-        thumb = Math.max(32, Math.min(view - 8, thumb));
-        int y = (int) (scroll * (view - thumb) / max) + top;
+        int track = bottom - top;
+        if (max <= 0 || track <= 8) return;
+        int thumb = scrollThumb(track, view, contentHeight);
+        int y = (int) (scroll * (track - thumb) / max) + top;
         if (y < top) y = top;
         GuiElement.fill(x, top, x + 6, bottom, 0xFF000000);
         GuiElement.fill(x, y, x + 6, y + thumb, 0xFF808080);
         GuiElement.fill(x, y, x + 5, y + thumb - 1, 0xFFC0C0C0);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    public static void gradient(int left, int top, int right, int bottom, int startColor, int endColor) {
-        float a1 = (startColor >> 24 & 255) / 255.0F, r1 = (startColor >> 16 & 255) / 255.0F, g1 = (startColor >> 8 & 255) / 255.0F, b1 = (startColor & 255) / 255.0F;
-        float a2 = (endColor >> 24 & 255) / 255.0F, r2 = (endColor >> 16 & 255) / 255.0F, g2 = (endColor >> 8 & 255) / 255.0F, b2 = (endColor & 255) / 255.0F;
+    static int scrollThumb(int track, int view, int contentHeight) {
+        int thumb = track * view / Math.max(1, contentHeight);
+        return Math.max(Math.min(32, track / 2), Math.min(track - 8, thumb));
+    }
+
+    /** Vertical two-colour fill at depth {@code z} (300 draws over items, like vanilla tooltips). */
+    public static void gradient(int left, int top, int right, int bottom, int startColor, int endColor, double z) {
+        if (right <= left || bottom <= top) return;
+        float a1 = (startColor >>> 24 & 255) / 255.0F, r1 = (startColor >>> 16 & 255) / 255.0F, g1 = (startColor >>> 8 & 255) / 255.0F, b1 = (startColor & 255) / 255.0F;
+        float a2 = (endColor >>> 24 & 255) / 255.0F, r2 = (endColor >>> 16 & 255) / 255.0F, g2 = (endColor >>> 8 & 255) / 255.0F, b2 = (endColor & 255) / 255.0F;
         GlStateManager.disableTexture();
         GlStateManager.enableBlend();
         GlStateManager.disableAlphaTest();
@@ -187,31 +344,26 @@ public final class Ui {
         Tesselator t = Tesselator.getInstance();
         BufferBuilder w = t.getBuffer();
         w.begin(7, DefaultVertexFormat.POSITION_COLOR);
-        w.vertex(right, top, 300.0D).color(r1, g1, b1, a1).nextVertex();
-        w.vertex(left, top, 300.0D).color(r1, g1, b1, a1).nextVertex();
-        w.vertex(left, bottom, 300.0D).color(r2, g2, b2, a2).nextVertex();
-        w.vertex(right, bottom, 300.0D).color(r2, g2, b2, a2).nextVertex();
+        w.vertex(right, top, z).color(r1, g1, b1, a1).nextVertex();
+        w.vertex(left, top, z).color(r1, g1, b1, a1).nextVertex();
+        w.vertex(left, bottom, z).color(r2, g2, b2, a2).nextVertex();
+        w.vertex(right, bottom, z).color(r2, g2, b2, a2).nextVertex();
         t.end();
         GlStateManager.shadeModel(7424);
         GlStateManager.disableBlend();
         GlStateManager.enableAlphaTest();
         GlStateManager.enableTexture();
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
+    /** Small floating panel (hover hints, the applying notice): the popup surface, square. */
     public static void tooltipPanel(int x, int y, int w, int h) {
-        int bg = 0xF0100010;
-        int l = x + 4, t = y + 4, cw = w - 8, ch = h - 8;
-        gradient(l - 3, t - 4, l + cw + 3, t - 3, bg, bg);
-        gradient(l - 3, t + ch + 3, l + cw + 3, t + ch + 4, bg, bg);
-        gradient(l - 3, t - 3, l + cw + 3, t + ch + 3, bg, bg);
-        gradient(l - 4, t - 3, l - 3, t + ch + 3, bg, bg);
-        gradient(l + cw + 3, t - 3, l + cw + 4, t + ch + 3, bg, bg);
-        int b1 = 0x505000FF;
-        int b2 = (b1 & 0xFEFEFE) >> 1 | b1 & 0xFF000000;
-        gradient(l - 3, t - 3 + 1, l - 3 + 1, t + ch + 3 - 1, b1, b2);
-        gradient(l + cw + 2, t - 3 + 1, l + cw + 3, t + ch + 3 - 1, b1, b2);
-        gradient(l - 3, t - 3, l + cw + 3, t - 3 + 1, b1, b1);
-        gradient(l - 3, t + ch + 2, l + cw + 3, t + ch + 3, b2, b2);
+        if (w <= 0 || h <= 0) return;
+        gradient(x, y, x + w, y + h, MODAL, MODAL, 300.0D);
+        gradient(x, y, x + w, y + 1, MODAL_BORDER, MODAL_BORDER, 300.0D);
+        gradient(x, y + h - 1, x + w, y + h, MODAL_BORDER, MODAL_BORDER, 300.0D);
+        gradient(x, y + 1, x + 1, y + h - 1, MODAL_BORDER, MODAL_BORDER, 300.0D);
+        gradient(x + w - 1, y + 1, x + w, y + h - 1, MODAL_BORDER, MODAL_BORDER, 300.0D);
     }
 
     public static void outline(int x, int y, int w, int h, int color) {
@@ -219,6 +371,46 @@ public final class Ui {
         GuiElement.fill(x, y + h - 1, x + w, y + h, color);
         GuiElement.fill(x, y + 1, x + 1, y + h - 1, color);
         GuiElement.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** Flat tag (11 px tall, 3 px padding, no border). {@code textW} is the precomputed text width. Returns the tag width. */
+    public static int tag(int x, int y, String text, int textW, int color) {
+        int w = textW + 6;
+        GuiElement.fill(x, y, x + w, y + TAG_H, TAG);
+        text(text, x + 3, y + 2, color);
+        return w;
+    }
+
+    /** Section label: an already UPPERCASE string, white (or gold for Pack Enthusiasts) with shadow. */
+    public static void sectionTitle(String upper, int x, int y, int color) {
+        text(upper, x, y, color);
+    }
+
+    /** Minecraft green button face: flat face, light top edge, 2 px dark bottom edge, black outline. */
+    public static void greenButton(int x, int y, int w, int h, boolean hot) {
+        GuiElement.fill(x, y, x + w, y + h, 0xFF000000);
+        GuiElement.fill(x + 1, y + 1, x + w - 1, y + h - 1, hot ? GREEN_FACE_HOT : GREEN_FACE);
+        GuiElement.fill(x + 1, y + 1, x + w - 1, y + 2, hot ? GREEN_LIGHT_HOT : GREEN_LIGHT);
+        GuiElement.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, GREEN_SHADE);
+        if (hot) outline(x, y, w, h, HOVER);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** Carousel arrow: dark square with a white pixel triangle; {@code dir} -1 left, 1 right. */
+    public static void arrow(int x, int y, int w, int h, int dir, boolean hot) {
+        GuiElement.fill(x, y, x + w, y + h, hot ? 0xDD000000 : 0xAA000000);
+        if (hot) outline(x, y, w, h, HOVER);
+        int rows = 4;
+        int cx = x + w / 2;
+        int cy = y + h / 2;
+        for (int i = 0; i < rows; i++) {
+            int len = (rows - i) * 2 - 1;
+            int col = dir > 0 ? cx - 2 + i : cx + 1 - i;
+            int top = cy - len / 2;
+            GuiElement.fill(col, top, col + 1, top + len, TEXT_PRIMARY);
+        }
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     public static void image(Identifier tex, int x, int y, int w, int h, int texW, int texH, float alpha) {
@@ -268,9 +460,16 @@ public final class Ui {
         sprite(BADGES, x, y, size, size, gold ? 8 : 0, 0, 8, 8, 16, 8);
     }
 
+    /** Gold Pack Enthusiast mark on a TAG square, 12 x 12. */
     public static void enthusiastBadge(int x, int y) {
-        GuiElement.fill(x, y, x + 12, y + 12, 0xCC111111);
+        GuiElement.fill(x, y, x + 12, y + 12, TAG);
         badge(x + 2, y + 2, 8, true);
+    }
+
+    /** Vanilla full red heart (liked) on a TAG square, 11 x 11. */
+    public static void heartBadge(int x, int y) {
+        GuiElement.fill(x, y, x + TAG_H, y + TAG_H, TAG);
+        sprite(GuiElement.ICONS_LOCATION, x + 1, y + 1, 9, 9, 52, 0, 9, 9, 256, 256);
     }
 
     public static void setupOverlayProjection(Minecraft mc, Window sr) {

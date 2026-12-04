@@ -11,7 +11,7 @@ import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksTab;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
-import gg.texturepacks.mod.gui.compat.Widgets;
+import gg.texturepacks.mod.safety.SafeMode;
 import gg.texturepacks.mod.social.Badges;
 import gg.texturepacks.mod.social.Sharing;
 import net.minecraft.ChatFormatting;
@@ -19,8 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
@@ -38,65 +37,112 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Account: the player's head and Minecraft name, the linked Packs account, Pack Enthusiasts
- * status (gold) or one button to the site, Share My Pack, Icons on Players, Settings and
- * Sign out. Viewing the tab never runs the Mojang handshake: a stored sign-in is restored
- * (with the last /me, so nothing flashes a default), otherwise one Sign in button does it.
+ * Account: a column (at most 380 px) under the header with two groups. PROFILE: the player's head
+ * and Minecraft name, the linked Packs account, Pack Enthusiasts status (gold text) or one button
+ * to the site, on a flat panel. SETTINGS, the one place in the Packs screen for them: Share My Pack
+ * (signed in only), Icons on Players and Look-at Card as ON/OFF rows, the gold Safe Mode recovery
+ * button while Safe Mode is on (or waits for a restart), then Sign out across the column. Signed
+ * out the profile is a short centered prompt and one green Sign in button. A short window first drops the sub-lines, then the group
+ * titles; the shortest puts the profile on one row, tightens the gaps and moves Safe Mode into the
+ * bottom row. A toggle's sub-line shows as a hover tooltip only once the row is too short to print it. Viewing the tab never runs the Mojang handshake: a stored sign-in is restored (with
+ * the last /me, so nothing flashes a default). The Packs Settings popup holds the same toggles for
+ * Mod Menu and NeoForge's config button; nothing here opens it.
  */
 public final class AccountTab extends PacksTab {
-    private static final int BUTTON_W = 150;
-    private static final int COLUMN_GAP = 10;
-    private static final int ROW = 24;
-    private static final int COLUMN_W = 2 * BUTTON_W + COLUMN_GAP;
-    private static final int HEAD_BLOCK = 32;
+    private static final int COL_MAX_W = 380;
+    private static final int PAD = 8;
+    private static final int HEAD_SIZE = 32;
+    private static final int GAP = 8;
+    private static final int ROW_GAP = 4;
+    private static final int BUTTON_H = 20;
+    private static final int LINE = 12;
+    /** Space above the column, under the header. */
+    private static final int TOP = 12;
+    /** A group title row and the space under it. */
+    private static final int TITLE_ROW = 14;
+    private static final int TITLE_GAP = 4;
+    /** Space between the two groups. */
+    private static final int GROUP_GAP = 10;
+    /** The shortest windows: smaller gaps between the rows and between the groups. */
+    private static final int TIGHT_GAP = 4;
+    private static final int TIGHT_GROUP_GAP = 6;
+    /** Sign out label: a lighter red that reads on the stone button. */
+    private static final int SIGN_OUT_RED = 0xFF6B6B;
 
     private final Screen screen;
-    private final View view;
-    private final Button signIn;
-    private final Button enthusiasts;
-    private final Button settings;
-    private final Button signOut;
-    private final CycleButton<Boolean> sharePack;
-    private final CycleButton<Boolean> iconsOnOthers;
+    private final ProfileCard view;
+    private final SleekButton signIn;
+    private final SleekButton enthusiasts;
+    private final SleekButton signOut;
+    private final SleekButton safeMode;
+    private final SleekToggle sharePack;
+    private final SleekToggle iconsOnOthers;
+    private final SleekToggle lookCard;
+    /** The toggles' sub-lines as hover tooltips, used only when the rows are too short to print them. */
+    private final Tooltip shareTip = Tooltip.create(Component.translatable("packs.settings.share_pack.tooltip"));
+    private final Tooltip iconsTip = Tooltip.create(Component.translatable("packs.settings.show_icons.tooltip"));
+    private final Tooltip lookTip = Tooltip.create(Component.translatable("packs.settings.look_card.tooltip"));
+    private final SectionLabel profileTitle = new SectionLabel("packs.account.section.profile", "Profile");
+    private final SectionLabel settingsTitle = new SectionLabel("packs.account.section.settings", "Settings");
     private AuthService.State state;
     private ScreenRectangle area = new ScreenRectangle(0, 0, 1, 1);
 
-    // Prepared texts (built in apply, never per frame).
     private Component line1 = Component.empty();
-    private int line1Color = Colors.SECONDARY;
+    private int line1Color = Theme.TEXT_SECONDARY;
     private String linkedUser;
     private Component line2;
-    private int line2Color = Colors.SECONDARY;
+    private int line2Color = Theme.TEXT_SECONDARY;
     private Component narration = Component.empty();
 
     public AccountTab(Font font, Screen screen) {
         super(Component.translatable("packs.tab.account"));
         this.screen = screen;
-        this.view = new View(font);
+        this.view = new ProfileCard(font);
         PacksCore core = PacksClient.coreOrNull();
         boolean share = core == null || core.settings().sharePack;
         boolean others = core == null || core.settings().showIconsOnOthers;
-        signIn = Button.builder(Component.translatable("packs.account.sign_in"), b -> signIn()).width(BUTTON_W).build();
-        enthusiasts = Button.builder(Component.translatable("packs.enthusiasts.get"), b -> Links.confirm(screen, Links.enthusiasts()))
-                .width(BUTTON_W).build();
-        settings = Button.builder(Component.translatable("packs.settings.title"), b -> Screens.set(Minecraft.getInstance(), new PacksSettingsScreen(screen)))
-                .width(BUTTON_W).build();
-        signOut = Button.builder(Component.translatable("packs.account.sign_out"), b -> signOut()).width(BUTTON_W).build();
-        // Toggles start from the saved settings (never a default that then flips).
-        sharePack = Widgets.toggle(Component.translatable("packs.settings.share_pack"), share,
-                Component.translatable("packs.settings.share_pack.tooltip"), BUTTON_W, (b, v) -> Sharing.set(v));
-        iconsOnOthers = Widgets.toggle(Component.translatable("packs.settings.show_icons"), others,
-                Component.translatable("packs.settings.show_icons.tooltip"), BUTTON_W, (b, v) -> {
-                    PacksCore c = PacksClient.coreOrNull();
-                    if (c != null) {
-                        c.editSettings(s -> s.showIconsOnOthers = v);
-                        Badges.clear();
-                    }
-                });
+        boolean look = core == null || core.settings().lookAtCard;
+
+        signIn = new SleekButton(150, BUTTON_H, Component.translatable("packs.account.sign_in"), Theme.Style.PRIMARY_GREEN, this::signIn);
+        enthusiasts = new SleekButton(120, BUTTON_H, Component.translatable("packs.enthusiasts.get"), Theme.Style.GOLD,
+                () -> Links.confirm(screen, Links.enthusiasts()));
+        signOut = new SleekButton(150, BUTTON_H, Component.translatable("packs.account.sign_out").withColor(SIGN_OUT_RED),
+                Theme.Style.SECONDARY, this::signOut);
+        safeMode = new SleekButton(150, BUTTON_H, Component.translatable("packs.settings.safe_mode.leave"), Theme.Style.GOLD, () -> {
+            SafeMode.clear();
+            Narration.say(Component.translatable("packs.settings.safe_mode.restart"));
+            syncSafeMode();
+            doLayout(area);
+        });
+        safeMode.setTooltip(Tooltip.create(Component.translatable("packs.settings.safe_mode.tooltip")));
+
+        sharePack = new SleekToggle(COL_MAX_W, 32,
+                Component.translatable("packs.settings.share_pack"),
+                Component.translatable("packs.settings.share_pack.tooltip"),
+                share, Sharing::set);
+
+        iconsOnOthers = new SleekToggle(COL_MAX_W, 32,
+                Component.translatable("packs.settings.show_icons"),
+                Component.translatable("packs.settings.show_icons.tooltip"),
+                others, v -> {
+            PacksCore c = PacksClient.coreOrNull();
+            if (c != null) {
+                c.editSettings(s -> s.showIconsOnOthers = v);
+                Badges.clear();
+            }
+        });
+
+        lookCard = new SleekToggle(COL_MAX_W, 32,
+                Component.translatable("packs.settings.look_card"),
+                Component.translatable("packs.settings.look_card.tooltip"),
+                look, v -> {
+            PacksCore c = PacksClient.coreOrNull();
+            if (c != null) c.editSettings(s -> s.lookAtCard = v);
+        });
+
         apply(core == null ? null : core.auth().state());
     }
 
-    /** The tab was selected or the screen opened: restore a stored sign-in and refresh /me. */
     public void shown() {
         PacksCore core = PacksClient.coreOrNull();
         if (core == null) return;
@@ -107,7 +153,6 @@ public final class AccountTab extends PacksTab {
         else auth.restore();
     }
 
-    /** Auth changed (main thread). */
     public void onAuthState(AuthService.State next) {
         String before = narration.getString();
         apply(next);
@@ -118,34 +163,46 @@ public final class AccountTab extends PacksTab {
 
     private void syncToggles(PacksCore core) {
         if (Sharing.busy()) return;
-        if (sharePack.getValue() != core.settings().sharePack) sharePack.setValue(core.settings().sharePack);
-        if (iconsOnOthers.getValue() != core.settings().showIconsOnOthers) iconsOnOthers.setValue(core.settings().showIconsOnOthers);
+        if (sharePack.value() != core.settings().sharePack) sharePack.setValue(core.settings().sharePack);
+        if (iconsOnOthers.value() != core.settings().showIconsOnOthers) iconsOnOthers.setValue(core.settings().showIconsOnOthers);
+        if (lookCard.value() != core.settings().lookAtCard) lookCard.setValue(core.settings().lookAtCard);
+    }
+
+    /** The Safe Mode recovery button, as in the settings popup: shown while Safe Mode is on or waits for a restart. */
+    private void syncSafeMode() {
+        boolean on = SafeMode.on();
+        safeMode.visible = on || SafeMode.restartNeeded();
+        safeMode.active = on;
+        safeMode.setMessage(Component.translatable(on ? "packs.settings.safe_mode.leave" : "packs.settings.safe_mode.restart"));
+    }
+
+    private AuthService.Phase phase() {
+        return state == null ? AuthService.Phase.SIGNED_OUT : state.phase;
     }
 
     private void apply(AuthService.State next) {
         state = next;
-        AuthService.Phase phase = next == null ? AuthService.Phase.SIGNED_OUT : next.phase;
+        AuthService.Phase phase = phase();
         boolean signedIn = phase == AuthService.Phase.SIGNED_IN;
         AuthDtos.Me me = signedIn ? next.me : null;
         signIn.visible = phase == AuthService.Phase.SIGNED_OUT || phase == AuthService.Phase.ERROR;
         signIn.setMessage(Component.translatable(phase == AuthService.Phase.ERROR ? "packs.action.retry" : "packs.account.sign_in"));
         signIn.active = PacksClient.coreOrNull() != null;
-        // Only once membership is known: a member never sees the button flash.
         enthusiasts.visible = signedIn && me != null && !me.isMember();
         sharePack.visible = signedIn;
         signOut.visible = signedIn;
+        syncSafeMode();
         prepareTexts(phase, me);
         doLayout(area);
     }
 
-    /** Builds every string the frame draws, once per state change. */
     private void prepareTexts(AuthService.Phase phase, AuthDtos.Me me) {
         PacksCore core = PacksClient.coreOrNull();
         boolean streamer = core != null && core.settings().streamerMode;
         line2 = null;
         linkedUser = null;
-        line1Color = Colors.SECONDARY;
-        line2Color = Colors.SECONDARY;
+        line1Color = Theme.TEXT_SECONDARY;
+        line2Color = Theme.TEXT_SECONDARY;
         switch (phase) {
             case SIGNED_IN: {
                 String user = me != null && me.user != null ? me.user.username : null;
@@ -158,7 +215,7 @@ public final class AccountTab extends PacksTab {
                     line2 = until > 0
                             ? Component.translatable("packs.account.member_until", DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(new Date(until)))
                             : Component.translatable("packs.account.member");
-                    line2Color = Colors.GOLD;
+                    line2Color = Theme.GOLD;
                 }
                 break;
             }
@@ -173,7 +230,7 @@ public final class AccountTab extends PacksTab {
             case ERROR:
                 line1 = Component.translatable("packs.account.signed_out");
                 line2 = Component.translatable(errorKey(state.errorCode));
-                line2Color = Colors.ERROR;
+                line2Color = Theme.RED;
                 break;
             default:
                 line1 = Component.translatable("packs.account.signed_out");
@@ -208,16 +265,18 @@ public final class AccountTab extends PacksTab {
 
     @Override
     public void visitChildren(Consumer<AbstractWidget> visitor) {
+        visitor.accept(profileTitle);
         visitor.accept(view);
-        visitor.accept(signIn);
         visitor.accept(enthusiasts);
+        visitor.accept(signIn);
+        visitor.accept(settingsTitle);
         visitor.accept(sharePack);
         visitor.accept(iconsOnOthers);
-        visitor.accept(settings);
+        visitor.accept(lookCard);
+        visitor.accept(safeMode);
         visitor.accept(signOut);
     }
 
-    /** Spoken when the tab is selected: the account and status shown in the drawn part. */
     @Override
     protected Component extraNarration() {
         return narration;
@@ -226,60 +285,232 @@ public final class AccountTab extends PacksTab {
     @Override
     public void doLayout(ScreenRectangle rect) {
         this.area = rect;
-        int x = rect.left() + (rect.width() - COLUMN_W) / 2;
-        int right = x + BUTTON_W + COLUMN_GAP;
-        int y = rect.top() + 12;
+        int colW = Math.min(COL_MAX_W, Math.max(200, rect.width() - 32));
+        int x = rect.left() + (rect.width() - colW) / 2;
+        boolean signedIn = phase() == AuthService.Phase.SIGNED_IN;
+        int toggles = sharePack.visible ? 3 : 2;
+
+        // The roomiest form that fits: 32 px rows with their sub-lines, then 22 px rows, then the
+        // tight form (20 px rows, smaller gaps, the profile on one row, Safe Mode in the bottom row).
+        int level = 0;
+        int bodyH = bodyHeight(0, signedIn, toggles);
+        if (TOP + bodyH > rect.height() - GAP) {
+            level = 1;
+            bodyH = bodyHeight(1, signedIn, toggles);
+            if (4 + bodyH > rect.height() - 4) {
+                level = 2;
+                bodyH = bodyHeight(2, signedIn, toggles);
+            }
+        }
+        boolean tight = level == 2;
+        int toggleH = toggleHeight(level);
+        int gap = tight ? TIGHT_GAP : GAP;
+        // The 32 px rows print each sub-line, so a tooltip would repeat it; shorter rows hide it.
+        boolean subLines = level == 0;
+        sharePack.setTooltip(subLines ? null : shareTip);
+        iconsOnOthers.setTooltip(subLines ? null : iconsTip);
+        lookCard.setTooltip(subLines ? null : lookTip);
+        boolean row = signedIn || tight;
+        boolean safeInRow = tight && safeMode.visible;
+        int profileH = view.measure(row);
+
+        // Top aligned under the header; a window too short for the group titles drops them.
+        boolean titles = !tight && TOP + 2 * (TITLE_ROW + TITLE_GAP) + bodyH <= rect.height() - GAP;
+        int y = rect.top() + (titles ? TOP : Math.max(4, Math.min(TOP, rect.height() - bodyH - gap)));
+        profileTitle.visible = titles;
+        settingsTitle.visible = titles;
+
+        if (titles) {
+            profileTitle.place(x, y, colW);
+            y += TITLE_ROW + TITLE_GAP;
+        }
         view.setPosition(x, y);
-        view.setWidth(COLUMN_W);
-        view.setHeight(HEAD_BLOCK);
-        enthusiasts.setPosition(right, y + 6);
-        y += HEAD_BLOCK + 12;
-        AuthService.Phase phase = state == null ? AuthService.Phase.SIGNED_OUT : state.phase;
-        if (phase == AuthService.Phase.SIGNED_IN) {
-            place(sharePack, x, y);
-            place(iconsOnOthers, right, y);
-            y += ROW;
-            place(settings, x, y);
-            place(signOut, right, y);
-        } else if (signIn.visible) {
-            place(signIn, x, y);
-            place(iconsOnOthers, right, y);
-            y += ROW;
-            place(settings, x, y);
-        } else {
-            place(iconsOnOthers, x, y);
-            place(settings, right, y);
+        view.setWidth(colW);
+        view.setHeight(profileH);
+        if (enthusiasts.visible) {
+            int entW = Math.min(120, colW / 3);
+            enthusiasts.setWidth(entW);
+            enthusiasts.setHeight(BUTTON_H);
+            enthusiasts.setPosition(x + colW - PAD - entW, y + PAD + (HEAD_SIZE - BUTTON_H) / 2);
+        }
+        view.prepare(row);
+        y += profileH;
+
+        if (signIn.visible) {
+            y += gap;
+            signIn.setPosition(x, y);
+            signIn.setWidth(colW);
+            y += BUTTON_H;
+        }
+        y += tight ? TIGHT_GROUP_GAP : GROUP_GAP;
+
+        if (titles) {
+            settingsTitle.place(x, y, colW);
+            y += TITLE_ROW + TITLE_GAP;
+        }
+        if (sharePack.visible) {
+            placeToggle(sharePack, x, y, colW, toggleH);
+            y += toggleH + ROW_GAP;
+        }
+        placeToggle(iconsOnOthers, x, y, colW, toggleH);
+        y += toggleH + ROW_GAP;
+        placeToggle(lookCard, x, y, colW, toggleH);
+        y += toggleH;
+        if (safeMode.visible && !safeInRow) {
+            y += ROW_GAP;
+            safeMode.setPosition(x, y);
+            safeMode.setWidth(colW);
+            y += BUTTON_H;
+        }
+        y += gap;
+
+        // The bottom row: [Safe Mode] [Sign out], equal widths (empty when signed out).
+        int count = (safeInRow ? 1 : 0) + (signOut.visible ? 1 : 0);
+        if (count == 0) return;
+        int bw = (colW - (count - 1) * GAP) / count;
+        int bx = x;
+        if (safeInRow) {
+            safeMode.setPosition(bx, y);
+            safeMode.setWidth(bw);
+            bx += bw + GAP;
+        }
+        if (signOut.visible) {
+            signOut.setPosition(bx, y);
+            signOut.setWidth(x + colW - bx);
         }
     }
 
-    private static void place(AbstractWidget w, int x, int y) {
-        w.setPosition(x, y);
+    private static int toggleHeight(int level) {
+        return level == 0 ? 32 : level == 1 ? 22 : 20;
     }
 
-    // ------------------------------------------------------------------ the drawn part
+    /** The column's height (without the group titles) at a layout level: 0 roomy, 1 compact, 2 tight. */
+    private int bodyHeight(int level, boolean signedIn, int toggles) {
+        boolean tight = level == 2;
+        int gap = tight ? TIGHT_GAP : GAP;
+        int h = view.measure(signedIn || tight);
+        if (signIn.visible) h += gap + BUTTON_H;
+        h += tight ? TIGHT_GROUP_GAP : GROUP_GAP;
+        h += toggles * toggleHeight(level) + (toggles - 1) * ROW_GAP;
+        if (safeMode.visible && !tight) h += ROW_GAP + BUTTON_H;
+        boolean bottomRow = signOut.visible || (tight && safeMode.visible);
+        return bottomRow ? h + gap + BUTTON_H : h;
+    }
 
-    /** Head, names and status lines. The linked username opens the profile on texturepacks.gg. */
-    private final class View extends PacksWidget {
-        private static final int LINK_COLOR = 0xFF54D7FF;
-        private static final int LINK_HOVER = 0xFF9BEBFF;
+    private static void placeToggle(SleekToggle toggle, int x, int y, int w, int h) {
+        toggle.setPosition(x, y);
+        toggle.setWidth(w);
+        toggle.setHeight(h);
+    }
 
+    /** A group title (UPPERCASE white, Theme.sectionTitle) on its own 14 px row; not focusable, silent. */
+    private static final class SectionLabel extends PacksWidget {
+        private final String text;
+
+        SectionLabel(String key, String fallback) {
+            super(0, 0, 1, TITLE_ROW, Component.translatableWithFallback(key, fallback));
+            this.text = getMessage().getString().toUpperCase(Locale.ROOT);
+        }
+
+        void place(int x, int y, int w) {
+            setPosition(x, y);
+            setWidth(w);
+            setHeight(TITLE_ROW);
+        }
+
+        @Override
+        protected void draw(Gfx g, int mouseX, int mouseY, float delta) {
+            Theme.sectionTitle(g, getX(), getY() + (TITLE_ROW - 8) / 2, text);
+        }
+
+        @Override
+        public ComponentPath nextFocusPath(FocusNavigationEvent event) {
+            return null;
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+        }
+    }
+
+    // ------------------------------------------------------------------ profile block
+
+    /**
+     * The profile block on a flat panel. Signed in (and in the shortest windows): one row, head
+     * left, then the name, the linked account or sign-in state and the gold Enthusiast line.
+     * Otherwise a centered prompt. Every string it draws is prepared in {@link #prepare} (layout),
+     * so drawing allocates nothing.
+     */
+    private final class ProfileCard extends PacksWidget {
         private final Font font;
         private final List<FormattedCharSequence> tooltip = new ArrayList<FormattedCharSequence>(1);
-        private String nameShown = "";
-        private String nameSource;
-        private int nameRoom = -1;
-        private String line1Shown = "";
-        private Component line1Source;
-        private int line1Room = -1;
-        private String linkPrefix = "";
-        private String linkName = "";
+        /** One row (head left, text right) rather than the centered prompt. */
+        private boolean row;
         private int linkX;
         private int linkY;
         private int linkW;
 
-        View(Font font) {
-            super(0, 0, COLUMN_W, HEAD_BLOCK, Component.translatable("packs.tab.account"));
+        // Prepared texts
+        private String nameText = "";
+        private Component nameCentered = Component.empty();
+        private String prefixText = "";
+        private Component linkText = Component.empty();
+        private String line1Text = "";
+        private Component line1Centered = Component.empty();
+        private String line2Text;
+        private Component line2Centered;
+
+        ProfileCard(Font font) {
+            super(0, 0, COL_MAX_W, HEAD_SIZE + 2 * PAD, Component.translatable("packs.tab.account"));
             this.font = font;
+        }
+
+        /** The block's height in the current state, as one row or as the centered prompt. */
+        int measure(boolean asRow) {
+            if (asRow) return PAD + HEAD_SIZE + PAD;
+            return PAD + HEAD_SIZE + 6 + LINE + LINE + (line2 != null ? LINE : 0) - 3 + PAD;
+        }
+
+        /** Trims and places every string for the current size and state. */
+        void prepare(boolean asRow) {
+            this.row = asRow;
+            int x = getX();
+            int y = getY();
+            String name = Minecraft.getInstance().getUser().getName();
+            linkW = 0;
+            tooltip.clear();
+            if (!asRow) {
+                int room = Math.max(20, width - 2 * PAD);
+                nameCentered = Component.literal(Ui.trim(font, name, room));
+                line1Centered = Component.literal(Ui.trim(font, line1.getString(), room));
+                line2Centered = line2 == null ? null : Component.literal(Ui.trim(font, line2.getString(), room));
+                return;
+            }
+            int tx = x + PAD + HEAD_SIZE + 8;
+            int room = Math.max(20, (enthusiasts.visible ? enthusiasts.getX() - 8 : x + width - PAD) - tx);
+            nameText = Ui.trim(font, name, room);
+            int ly = textTop(y) + LINE;
+            if (linkedUser != null) {
+                String full = line1.getString();
+                int idx = full.lastIndexOf(linkedUser);
+                prefixText = idx >= 0 ? full.substring(0, idx) : "";
+                int preW = font.width(prefixText);
+                String shownUser = Ui.trim(font, linkedUser, Math.max(12, room - preW));
+                linkText = Component.literal(shownUser).withStyle(ChatFormatting.UNDERLINE);
+                linkX = tx + preW;
+                linkY = ly;
+                linkW = font.width(shownUser);
+                tooltip.add(Component.literal(Links.userPage(linkedUser)).getVisualOrderText());
+            } else {
+                line1Text = Ui.trim(font, line1.getString(), room);
+            }
+            line2Text = line2 == null ? null : Ui.trim(font, line2.getString(), room);
+        }
+
+        /** Top of the first text line, the lines centred on the head. */
+        private int textTop(int y) {
+            int lines = line2 != null ? 3 : 2;
+            return y + PAD + (HEAD_SIZE - (lines * LINE - 3)) / 2;
         }
 
         private boolean overLink(double mx, double my) {
@@ -300,56 +531,34 @@ public final class AccountTab extends PacksTab {
         protected void draw(Gfx g, int mouseX, int mouseY, float delta) {
             int x = getX();
             int y = getY();
-            Mc.playerFace(g, x, y, 32);
-            int tx = x + 40;
-            // Room up to the Get Pack Enthusiasts button when it is there.
-            int room = (enthusiasts.visible ? BUTTON_W + COLUMN_GAP : width) - 44;
-            String name = Minecraft.getInstance().getUser().getName();
-            if (!name.equals(nameSource) || room != nameRoom) {
-                nameSource = name;
-                nameRoom = room;
-                nameShown = Ui.trim(font, name, room);
+            Theme.panel(g, x, y, width, height);
+
+            if (!row) {
+                int cx = x + width / 2;
+                int hy = y + PAD;
+                Mc.playerFace(g, cx - HEAD_SIZE / 2, hy, HEAD_SIZE);
+                int ty = hy + HEAD_SIZE + 6;
+                g.centeredText(nameCentered, cx, ty, Theme.TEXT_PRIMARY);
+                g.centeredText(line1Centered, cx, ty + LINE, line1Color);
+                if (line2Centered != null) g.centeredText(line2Centered, cx, ty + 2 * LINE, line2Color);
+                return;
             }
-            if (line1 != line1Source || room != line1Room) {
-                line1Source = line1;
-                line1Room = room;
-                line1Shown = Ui.trim(font, line1.getString(), room);
-                linkPrefix = "";
-                linkName = "";
-                if (linkedUser != null) {
-                    String full = line1.getString();
-                    int idx = full.lastIndexOf(linkedUser);
-                    if (idx >= 0) {
-                        String pre = full.substring(0, idx);
-                        int preW = font.width(pre);
-                        if (preW < room - 12) {
-                            linkPrefix = pre;
-                            linkName = Ui.trim(font, linkedUser, room - preW);
-                        }
-                    }
-                }
-            }
-            g.text(nameShown, tx, y + 1, Colors.TEXT, true);
-            if (linkedUser != null && !linkName.isEmpty()) {
-                int ly = y + 12;
-                int preW = font.width(linkPrefix);
-                linkX = tx + preW;
-                linkY = ly;
-                linkW = font.width(linkName);
-                boolean hover = overLink(mouseX, mouseY);
-                g.text(linkPrefix, tx, ly, line1Color, true);
-                Component linkComp = Component.literal(linkName).withStyle(ChatFormatting.UNDERLINE);
-                g.text(linkComp, linkX, ly, hover ? LINK_HOVER : LINK_COLOR, true);
-                if (hover) {
-                    tooltip.clear();
-                    tooltip.add(Component.literal(Links.userPage(linkedUser)).getVisualOrderText());
-                    g.tooltip(tooltip, mouseX, mouseY);
-                }
+
+            int hx = x + PAD;
+            int hy = y + PAD;
+            Mc.playerFace(g, hx, hy, HEAD_SIZE);
+
+            int tx = hx + HEAD_SIZE + 8;
+            int ty = textTop(y);
+            g.text(nameText, tx, ty, Theme.TEXT_PRIMARY, true);
+            if (linkW > 0) {
+                g.text(prefixText, tx, linkY, line1Color, true);
+                g.text(linkText, linkX, linkY, Theme.TEXT_PRIMARY, true);
+                if (overLink(mouseX, mouseY)) g.tooltip(tooltip, mouseX, mouseY);
             } else {
-                linkW = 0;
-                g.text(line1Shown, tx, y + 12, line1Color, true);
+                g.text(line1Text, tx, ty + LINE, line1Color, true);
             }
-            if (line2 != null) g.text(line2, tx, y + 23, line2Color, true);
+            if (line2Text != null) g.text(line2Text, tx, ty + 2 * LINE, line2Color, true);
         }
 
         @Override

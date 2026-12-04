@@ -253,6 +253,15 @@ public final class Mc {
         *///?}
     }
 
+    /** Shift is held right now. */
+    public static boolean shiftDown() {
+        //? if >=1.21.9 {
+        return Minecraft.getInstance().hasShiftDown();
+        //?} else {
+        /*return Screen.hasShiftDown();
+        *///?}
+    }
+
     // ------------------------------------------------------------------ player faces
 
     /** Another player's face (with the hat layer) from their tab list skin. */

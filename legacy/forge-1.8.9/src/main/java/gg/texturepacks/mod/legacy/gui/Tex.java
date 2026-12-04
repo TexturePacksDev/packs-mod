@@ -31,11 +31,11 @@ import java.util.Map;
  * from the decoded pixels (which are then dropped) and deleted by this class alone.
  */
 public final class Tex {
-    public static final int UPLOADS_PER_FRAME = 2;
-    public static final long UPLOAD_BUDGET_NANOS = 1000000L;
-    public static final int MAX_TEXTURES = 128;
-    public static final long MAX_BYTES = 32L << 20;
-    public static final int KEEP_ON_CLOSE = 32;
+    public static final int UPLOADS_PER_FRAME = 8;
+    public static final long UPLOAD_BUDGET_NANOS = 2_500_000L;
+    public static final int MAX_TEXTURES = 256;
+    public static final long MAX_BYTES = 64L << 20;
+    public static final int KEEP_ON_CLOSE = 96;
     private static final int STALE_REQUEST_FRAMES = 30;
     /**
      * A failed image is asked for again after 2.5 s, 5 s, 10 s, then every 15 s while drawn. Only
@@ -44,7 +44,7 @@ public final class Tex {
      */
     private static final long RETRY_MS = 15000L;
     private static final long FIRST_RETRY_MS = 2500L;
-    public static final long FADE_MS = 120L;
+    public static final long FADE_MS = 90L;
 
     private static final Tex INSTANCE = new Tex();
 
@@ -154,9 +154,12 @@ public final class Tex {
         uploadNanosThisFrame = 0;
         if ((frame & 15) == 0) {
             for (Image img : images.values()) {
-                if (img.state == Image.LOADING && img.request != null && frame - img.lastFrame > STALE_REQUEST_FRAMES) {
-                    img.request.cancel();
-                    img.request = null;
+                if (img.state == Image.LOADING && frame - img.lastFrame > STALE_REQUEST_FRAMES) {
+                    if (img.request != null) {
+                        img.request.cancel();
+                        img.request = null;
+                    }
+                    img.pending = null;
                     img.state = 0;
                 }
             }
@@ -180,8 +183,15 @@ public final class Tex {
             PacksCore core = LegacyClient.coreOrNull();
             if (core != null) {
                 if (img.requestedAt == 0) img.requestedAt = System.currentTimeMillis();
-                img.state = Image.LOADING;
-                img.request = core.images().load(url, priority, img);
+                DecodedImage cached = core.images().peek(url);
+                if (cached != null) {
+                    img.pending = cached;
+                    img.state = Image.LOADING;
+                    upload(img);
+                } else {
+                    img.state = Image.LOADING;
+                    img.request = core.images().load(url, priority, img);
+                }
             }
         }
         if (img.state == Image.LOADING && img.pending != null) upload(img);
@@ -254,6 +264,28 @@ public final class Tex {
     public boolean draw(Image img, int x, int y, int w, int h) {
         if (img == null || !img.ready()) return false;
         Ui.image(img.glId, x, y, w, h, img.width, img.height, img.alpha());
+        return true;
+    }
+
+    /**
+     * Draws a ready image to fill the box, cropped at the centre to the box's shape (a 16:9
+     * screenshot on a wider card loses a little at the top and bottom instead of stretching).
+     * Returns false (nothing drawn) while loading.
+     */
+    public boolean drawCover(Image img, int x, int y, int w, int h) {
+        if (img == null || !img.ready() || w <= 0 || h <= 0 || img.width <= 0 || img.height <= 0) return false;
+        float u = 0f;
+        float v = 0f;
+        int uw = img.width;
+        int vh = img.height;
+        if ((long) img.width * h > (long) img.height * w) {
+            uw = Math.max(1, Math.round(img.height * (float) w / h));
+            u = (img.width - uw) / 2f;
+        } else {
+            vh = Math.max(1, Math.round(img.width * (float) h / w));
+            v = (img.height - vh) / 2f;
+        }
+        Ui.image(img.glId, x, y, w, h, u, v, uw, vh, img.width, img.height, img.alpha());
         return true;
     }
 

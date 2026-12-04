@@ -8,14 +8,21 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
 /**
- * Packs settings as a vanilla 1.8.9 options screen (two columns of 150 px buttons, ON/OFF labels,
- * a tooltip on every option): Icons on Players, Look-at Card, Share My Pack, and Done.
+ * Packs settings as a popup: toggle rows (the label, then a vanilla ON or OFF button with a
+ * tooltip) for Icons on Players, Look-at Card and Share My Pack, and Done.
  */
 public final class SettingsScreen extends OptionsGui {
     private static final int ID_DONE = 0;
     private static final int ID_ICONS = 1;
     private static final int ID_CARD = 2;
     private static final int ID_SHARE = 4;
+    private static final int WIDTH = 280;
+    private static final int[] IDS = {ID_ICONS, ID_CARD, ID_SHARE};
+    private static final String[] KEYS = {"packs.settings.show_icons", "packs.settings.look_card", "packs.settings.share_pack"};
+
+    private final String[] labels = new String[KEYS.length];
+    private final int[] rowY = new int[KEYS.length];
+    private int rows;
 
     public SettingsScreen(GuiScreen parent) {
         super(parent, Ui.tr("packs.settings.title"));
@@ -25,6 +32,9 @@ public final class SettingsScreen extends OptionsGui {
     public void initGui() {
         buttonList.clear();
         PacksCore core = LegacyClient.coreOrNull();
+        rows = core == null ? 0 : KEYS.length;
+        panel(WIDTH, rows * 24 + 8 + 20);
+        int y = contentTop();
         if (core == null) {
             LegacyClient.whenReady(new Runnable() {
                 @Override
@@ -32,22 +42,25 @@ public final class SettingsScreen extends OptionsGui {
                     if (mc.currentScreen == SettingsScreen.this) initGui();
                 }
             });
-            buttonList.add(new GuiButton(ID_DONE, width / 2 - 100, height / 6 + 168, 200, 20, Ui.tr("gui.done")));
-            return;
+        } else {
+            Settings s = core.settings();
+            boolean[] on = {s.showIconsOnOthers, s.lookAtCard, s.sharePack};
+            for (int i = 0; i < rows; i++) {
+                labels[i] = Ui.trim(Ui.tr(KEYS[i]), contentWidth() - TOGGLE_W - 8);
+                rowY[i] = y;
+                GuiButton b = toggleButton(IDS[i], y, on[i]);
+                tooltip(b, Ui.tr(KEYS[i] + ".tooltip"));
+                buttonList.add(b);
+                y += 24;
+            }
         }
-        Settings s = core.settings();
-        int y = height / 6 - 12;
-        add(ID_ICONS, 0, y, onOff(Ui.tr("packs.settings.show_icons"), s.showIconsOnOthers), "packs.settings.show_icons.tooltip");
-        add(ID_CARD, 1, y, onOff(Ui.tr("packs.settings.look_card"), s.lookAtCard), "packs.settings.look_card.tooltip");
-        y += 24;
-        add(ID_SHARE, 0, y, onOff(Ui.tr("packs.settings.share_pack"), s.sharePack), "packs.settings.share_pack.tooltip");
-        buttonList.add(new GuiButton(ID_DONE, width / 2 - 100, height / 6 + 168, 200, 20, Ui.tr("gui.done")));
+        y += 8;
+        buttonList.add(new GuiButton(ID_DONE, width / 2 - 75, y, 150, 20, Ui.tr("gui.done")));
     }
 
-    private void add(int id, int column, int y, String label, String tooltipKey) {
-        GuiButton b = new GuiButton(id, col(column), y, 150, 20, label);
-        tooltip(b, Ui.tr(tooltipKey));
-        buttonList.add(b);
+    @Override
+    protected void drawContent(int mouseX, int mouseY) {
+        for (int i = 0; i < rows; i++) rowLabel(labels[i], rowY[i]);
     }
 
     @Override

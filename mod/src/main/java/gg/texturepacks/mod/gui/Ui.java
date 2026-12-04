@@ -105,21 +105,21 @@ public final class Ui {
         g.texture(tex.id(), x, y, w, h, u0, v0, u1, v1, tex.width(), tex.height(), tex.alpha(nowMs, reduceMotion()));
     }
 
-    /** A remote image filling the box, or the flat placeholder until it is uploaded. */
+    /** A remote image filling the box, or a flat placeholder until it is uploaded. */
     public static void image(Gfx g, String url, int priority, boolean linear, int x, int y, int w, int h, long nowMs) {
         Textures.Tex tex = Textures.get().get(url, priority, linear);
         if (tex != null && tex.ready()) {
             cover(g, tex, x, y, w, h, nowMs);
         } else {
-            g.fill(x, y, x + w, y + h, PLACEHOLDER);
+            Theme.shimmer(g, x, y, w, h, nowMs);
         }
     }
 
     /** The tile of a pack without a picture: dark, never a light block. */
-    public static final int NO_PICTURE = 0xFF141414;
+    public static final int NO_PICTURE = 0xC0101010;
 
     /**
-     * A card or gallery picture: the image, the flat placeholder while it loads, and for a pack
+     * A card or gallery picture: the image, a flat placeholder while it loads, and for a pack
      * without a picture (none, or it failed) its icon centred on a dark tile.
      */
     public static void picture(Gfx g, String url, String iconUrl, int priority, int x, int y, int w, int h, long nowMs) {
@@ -129,11 +129,11 @@ public final class Ui {
         } else if (tex == null || tex.failed()) {
             noPicture(g, iconUrl, priority, x, y, w, h, nowMs);
         } else {
-            g.fill(x, y, x + w, y + h, PLACEHOLDER);
+            Theme.shimmer(g, x, y, w, h, nowMs);
         }
     }
 
-    /** The pack's icon centred on a dark tile (sizes in steps of 16, so the pixel art stays sharp). */
+    /** The pack's icon centred on a dark tile (sizes in steps of 16, so pixel art stays sharp). */
     public static void noPicture(Gfx g, String iconUrl, int priority, int x, int y, int w, int h, long nowMs) {
         g.fill(x, y, x + w, y + h, NO_PICTURE);
         int size = Math.min(128, (Math.min(w, h) * 2 / 3) / 16 * 16);
@@ -149,24 +149,22 @@ public final class Ui {
         } else if (tex == null || tex.failed()) {
             g.texture(UNKNOWN_PACK, x, y, size, size, 0f, 0f, 1f, 1f, 128, 128, 1f);
         } else {
-            g.fill(x, y, x + size, y + size, PLACEHOLDER);
+            Theme.shimmer(g, x, y, size, size, nowMs);
         }
     }
 
-    /** Small dark corner badge with the gold Pack Enthusiast icon (used instead of a gold border). */
+    /** Small dark corner tag with the gold Pack Enthusiast icon. */
     public static void enthusiastBadge(Gfx g, int rightEdge, int topY) {
         int size = 12;
         int bx = rightEdge - size - 3;
         int by = topY + 3;
-        g.fill(bx, by, bx + size, by + size, 0xC8000000);
-        g.outline(bx, by, size, size, 0x99000000);
+        g.fill(bx, by, bx + size, by + size, Theme.TAG);
         g.text(Badges.ENTHUSIAST_ICON, bx + 2, by + 2, Colors.TEXT, false);
     }
 
     /** A vanilla button face (sprite plus centred label), for buttons drawn inside a panel. */
     public static void buttonFace(Gfx g, int x, int y, int w, int h, Component label, boolean hot, boolean active) {
-        g.sprite(!active ? BUTTON_OFF : (hot ? BUTTON_HOT : BUTTON), x, y, w, h);
-        g.centeredText(label, x + w / 2, y + (h - 8) / 2, active ? Colors.TEXT : Colors.SECONDARY);
+        Theme.vanillaButton(g, x, y, w, h, label, hot, active, Theme.TEXT_PRIMARY);
     }
 
     /** Vanilla scrollbar: background track and scroller sprites, sized like vanilla lists. */

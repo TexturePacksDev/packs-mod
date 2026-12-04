@@ -1,11 +1,11 @@
 package gg.texturepacks.mod.gui.pack;
 
 import gg.texturepacks.mod.gui.Colors;
+import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -48,6 +48,7 @@ public final class ScrollText extends PacksWidget {
     private boolean expanded;
     private Runnable onToggle = () -> {
     };
+    private final int[] linkRect = new int[4];
 
     public ScrollText(Font font, Component narration) {
         super(0, 0, 100, 40, narration);
@@ -169,17 +170,23 @@ public final class ScrollText extends PacksWidget {
         return lastLine;
     }
 
-    /** The toggle link's rectangle {x, y, w, h} in GUI pixels, or null when none shows. */
+    /** The toggle link's rectangle {x, y, w, h} in GUI pixels (one reused array), or null when none shows. */
     private int[] linkRect() {
         wrap();
         if (!expandable || !expanded && lines.size() <= fitLines()) return null;
         if (expanded) {
             // "Less" stays in view: right after the text, or on the box's last line while it scrolls.
-            int ly = getY() + Math.min(contentH(), viewH());
-            return new int[]{getX(), ly, font.width(LESS) + 2, LINE_H};
+            return rect(getX(), getY() + Math.min(contentH(), viewH()), font.width(LESS) + 2);
         }
-        int ly = getY() + (fitLines() - 1) * LINE_H;
-        return new int[]{getX() + font.width(lastLine()) + font.width(" "), ly, font.width(MORE) + 2, LINE_H};
+        return rect(getX() + font.width(lastLine()) + font.width(" "), getY() + (fitLines() - 1) * LINE_H, font.width(MORE) + 2);
+    }
+
+    private int[] rect(int x, int y, int w) {
+        linkRect[0] = x;
+        linkRect[1] = y;
+        linkRect[2] = w;
+        linkRect[3] = LINE_H;
+        return linkRect;
     }
 
     @Override
@@ -207,8 +214,10 @@ public final class ScrollText extends PacksWidget {
         int[] link = linkRect();
         if (link != null) {
             boolean hot = (mouseX >= link[0] && mouseX < link[0] + link[2] && mouseY >= link[1] && mouseY < link[1] + link[3]) || isFocused();
-            Component label = hot ? (expanded ? LESS : MORE).copy().withStyle(ChatFormatting.UNDERLINE) : (expanded ? LESS : MORE);
-            g.text(label, link[0], link[1], hot ? Colors.TEXT : Colors.SECONDARY, true);
+            Component label = expanded ? LESS : MORE;
+            // A text link: gray, white with a 1 px underline on hover or focus.
+            g.text(label, link[0], link[1], hot ? Theme.TEXT_PRIMARY : Theme.TEXT_SECONDARY, true);
+            if (hot) g.fill(link[0], link[1] + 9, link[0] + font.width(label), link[1] + 10, Theme.TEXT_PRIMARY);
         }
         if (scrolling()) Ui.scrollbar(g, x + width - Ui.SCROLLBAR_W, y, view, scroll, contentH());
     }
