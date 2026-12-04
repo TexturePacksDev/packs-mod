@@ -53,7 +53,7 @@
 - **See what others use.** A Packs icon by players' names. Look at one to see their pack, or browse what players on your server use.
 - **Likes** synced with the site, with one-click Undo, Update and Remove.
 
-![Discover](https://cdn.modrinth.com/data/luIt8aWe/images/696e51c7890d418927b1b6f5618173d0fab72277.png)
+![Discover](https://cdn.modrinth.com/data/luIt8aWe/images/4d798df98b8ed151fcea787ee897fba36a734dbd.png)
 
 Press **B** in game, or click **Browse Packs** on the Resource Packs screen.
 
