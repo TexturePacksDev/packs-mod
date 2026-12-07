@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "gg.texturepacks.mod.test.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SkipReloadScanMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

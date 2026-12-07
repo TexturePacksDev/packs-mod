@@ -8,6 +8,7 @@ import gg.texturepacks.mod.core.auth.AuthService;
 import gg.texturepacks.mod.core.install.Library;
 import gg.texturepacks.mod.core.install.PackStack;
 import gg.texturepacks.mod.gui.compat.Gfx;
+import gg.texturepacks.mod.gui.compat.PackSelectionScreens;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksBaseScreen;
@@ -54,6 +55,10 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
     private static int rememberedTab;
 
     private final Screen parent;
+    /** Packs reloads when this screen was opened: more on close means the packs changed meanwhile. */
+    private final int reloadsAtOpen;
+    /** The game's selected packs when this opened (the order screens inside Packs change them without Packs). */
+    private final List<String> selectedAtOpen;
     private DiscoverTab discover;
     private AccountTab account;
     private int currentTab;
@@ -86,6 +91,9 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
     public PacksScreen(Screen parent) {
         super(Component.translatable("packs.title"));
         this.parent = parent;
+        this.reloadsAtOpen = PackApplier.get().reloads();
+        PackSelectionScreens.keepOrder(parent);
+        this.selectedAtOpen = new java.util.ArrayList<String>(net.minecraft.client.Minecraft.getInstance().getResourcePackRepository().getSelectedIds());
     }
 
     @Override
@@ -420,7 +428,13 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
     public void closeAll() {
         rememberedTab = currentTab;
         if (discover != null) discover.cancel();
-        Screens.set(minecraft, parent);
+        // Opened from vanilla's Resource Packs screen: that screen still holds the packs from before
+        // and would write them back on Done. After a change, a new one shows the packs selected now.
+        // A change still on its way refreshes that screen again when it finishes (PackApplier).
+        boolean changed = PackApplier.get().reloads() != reloadsAtOpen
+                || !selectedAtOpen.equals(new java.util.ArrayList<String>(minecraft.getResourcePackRepository().getSelectedIds()));
+        Screen back = changed ? PackSelectionScreens.refreshed(parent) : parent;
+        Screens.set(minecraft, back);
     }
 
     // ------------------------------------------------------------------ drawing

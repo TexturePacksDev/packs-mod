@@ -6,6 +6,7 @@ import gg.texturepacks.mod.core.install.ApplyHistory;
 import gg.texturepacks.mod.core.install.PackStack;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.compat.HiddenPacks;
 import gg.texturepacks.mod.gui.compat.Mc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -67,6 +68,25 @@ public final class PackApplier {
         long toastClickNanos;
         /** options.txt is written after the reload (the new file was selected by the reload's own scan). */
         boolean writeOptionsAfter;
+        /** The stack this reload was asked for while some of its files were not scanned yet, else null. */
+        List<String> discovering;
+        /** True once this batch was reloaded a second time after a scan of Packs' own. */
+        boolean rescanned;
+        /** The pack id the last apply of this batch put on top, else null (checked after the reload). */
+        String target;
+
+        /** This batch, then {@code later}'s requests, as one (the later toast wins). */
+        Batch then(Batch later) {
+            callbacks.addAll(later.callbacks);
+            deleteAfter.addAll(later.deleteAfter);
+            if (later.toastPack != null) {
+                toastPack = later.toastPack;
+                toastKey = later.toastKey;
+                toastClickNanos = later.toastClickNanos;
+            }
+            if (later.target != null) target = later.target;
+            return this;
+        }
     }
 
     private List<String> pending;
@@ -74,6 +94,12 @@ public final class PackApplier {
     /** The batch the next reload will carry (filled by requests). */
     private Batch next = new Batch();
     private CompletableFuture<Void> reloading;
+    /** The batch the running reload carries. */
+    private Batch reloadingBatch;
+    /** Ticks the running reload has gone on with no loading overlay left (a failed reload never finishes). */
+    private int orphanTicks;
+    /** That many ticks (10 s) without an overlay: the reload failed and the game rolled back without telling. */
+    private static final int ORPHAN_TICKS = 200;
     private long reloadStartNanos;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
     private int reloads;
@@ -103,7 +129,19 @@ public final class PackApplier {
     /** The stack the player will see: the pending one, else the game's selection (bottom first). */
     public List<String> stack() {
         if (pending != null) return new ArrayList<String>(pending);
+        // A reload is on its way to a file the game has not scanned yet: that stack is the one asked for.
+        List<String> parked = RepositoryHook.parked();
+        if (parked != null) return parked;
+        // Lunar Client's reload takes the parked stack without selecting the new file; until Packs
+        // scans and reloads again, the stack asked for is still the one the player sees.
+        List<String> discovering = discovering();
+        if (discovering != null) return discovering;
         return new ArrayList<String>(repo().getSelectedIds());
+    }
+
+    /** The stack the running reload was asked for with files not scanned yet, else null. */
+    private List<String> discovering() {
+        return reloadingBatch == null || reloadingBatch.discovering == null ? null : new ArrayList<String>(reloadingBatch.discovering);
     }
 
     /** True when the file is (or is about to be) in the selected stack. */
@@ -118,8 +156,10 @@ public final class PackApplier {
             String f = PackStack.fileName(id);
             if (f != null) out.add(f);
         }
-        if (pending != null) {
-            for (String id : pending) {
+        List<String> parked = RepositoryHook.parked();
+        for (List<String> ids : java.util.Arrays.asList(pending, parked, discovering())) {
+            if (ids == null) continue;
+            for (String id : ids) {
                 String f = PackStack.fileName(id);
                 if (f != null) out.add(f);
             }
@@ -209,6 +249,7 @@ public final class PackApplier {
         next.toastPack = title;
         next.toastKey = "packs.toast.applied";
         next.toastClickNanos = clickNanos;
+        next.target = id;
         request(after, done);
         return true;
     }
@@ -239,7 +280,7 @@ public final class PackApplier {
      */
     public boolean switchTo(List<String> saved, String toastName, Done done) {
         List<String> before = stack();
-        List<String> wanted = PackStack.available(saved, repo().getAvailableIds());
+        List<String> wanted = PackStack.available(saved, knownFor(saved));
         Set<String> fixed = fixedIds();
         List<String> wantedChosen = new ArrayList<String>(wanted.size());
         for (String id : wanted) {
@@ -300,11 +341,28 @@ public final class PackApplier {
         next.toastPack = change.title;
         next.toastKey = "packs.toast.undone";
         next.toastClickNanos = System.nanoTime();
-        request(PackStack.available(change.before, repo().getAvailableIds()), done);
+        request(PackStack.available(change.before, knownFor(change.before)), done);
         return true;
     }
 
+    /**
+     * The game's pack ids, scanned again first when a file of {@code wanted} is missing: some
+     * clients (Lunar Client) keep only the selected packs listed after a reload.
+     */
+    private Collection<String> knownFor(List<String> wanted) {
+        Collection<String> known = repo().getAvailableIds();
+        for (String id : wanted) {
+            if (!known.contains(id) && PackStack.fileName(id) != null) {
+                rescan();
+                return repo().getAvailableIds();
+            }
+        }
+        return known;
+    }
+
     private void request(List<String> stack, Done done) {
+        // A later change (undo, a profile) took the applied pack out again: nothing left to check.
+        if (next.target != null && !stack.contains(next.target)) next.target = null;
         pending = stack;
         dueAt = System.currentTimeMillis() + DEBOUNCE_MS;
         if (done != null) next.callbacks.add(done);
@@ -312,9 +370,28 @@ public final class PackApplier {
 
     /** Every client tick: starts the debounced reload once nothing else is loading. */
     public void tick(Minecraft mc) {
-        if (reloading != null || pending == null) return;
+        if (reloading != null) {
+            watchReload(mc);
+            return;
+        }
+        if (pending == null) return;
         if (System.currentTimeMillis() < dueAt || Screens.hasOverlay(mc)) return;
         execute(mc);
+    }
+
+    /**
+     * A reload that fails (a pack the game cannot load) makes vanilla roll back with a reload of
+     * its own and never completes the first one: once no loading overlay is left for a while, the
+     * reload counts as failed, so Packs is not stuck as busy for the rest of the session.
+     */
+    private void watchReload(Minecraft mc) {
+        if (reloading.isDone() || Screens.hasOverlay(mc)) {
+            orphanTicks = 0;
+            return;
+        }
+        if (++orphanTicks < ORPHAN_TICKS) return;
+        Log.warn("Packs: the resource reload ended without finishing (the game rolled back after an error)");
+        finish(reloadingBatch, new IllegalStateException("resource reload did not finish"));
     }
 
     private void execute(Minecraft mc) {
@@ -338,21 +415,33 @@ public final class PackApplier {
         if (discover) {
             RepositoryHook.selectAfterDiscover(wanted);
             batch.writeOptionsAfter = true;
+            batch.discovering = wanted;
         } else {
             writeOptions(mc, repo);
         }
-        reloads++;
         reloadStartNanos = System.nanoTime();
-        Log.info("Packs: reloading resources for " + wanted.size() + " selected packs");
+        startReload(mc, batch, wanted.size());
+    }
+
+    private void startReload(final Minecraft mc, final Batch batch, int selected) {
+        reloads++;
+        Log.info("Packs: reloading resources for " + selected + " selected packs");
         // Seamless apply: the loading overlay this call makes keeps the screen and shows a slim bar.
         PacksCore core = PacksClient.coreOrNull();
         SeamlessReload.arm(core != null && core.settings().seamlessApply && !gg.texturepacks.mod.safety.Hooks.off());
+        final CompletableFuture<Void> future;
         try {
-            reloading = mc.reloadResourcePacks();
+            future = mc.reloadResourcePacks();
         } finally {
             SeamlessReload.disarm();
         }
-        reloading.whenComplete((ignored, error) -> mc.execute(() -> finish(batch, error)));
+        reloading = future;
+        reloadingBatch = batch;
+        orphanTicks = 0;
+        // Ignored when the watchdog already ended this reload.
+        future.whenComplete((ignored, error) -> mc.execute(() -> {
+            if (reloading == future) finish(batch, error);
+        }));
     }
 
     private void finish(Batch batch, Throwable error) {
@@ -360,11 +449,22 @@ public final class PackApplier {
         long reloadMs = (now - reloadStartNanos) / 1_000_000L;
         lastReloadMs = reloadMs;
         reloading = null;
-        RepositoryHook.selectAfterDiscover(null);
+        reloadingBatch = null;
+        List<String> unscanned = RepositoryHook.takeParked();
         Minecraft mc = Minecraft.getInstance();
+        if (error == null && rescanAndReload(mc, batch, unscanned != null)) return;
         if (batch.writeOptionsAfter) writeOptions(mc, mc.getResourcePackRepository());
         if (error != null) Log.warn("resource reload failed: " + error);
-        if (batch.toastPack != null) {
+        boolean live = batch.target == null || mc.getResourcePackRepository().getSelectedIds().contains(batch.target);
+        if (!live) {
+            // The pack did not go live: its older version stays, and no "applied" toast.
+            batch.deleteAfter.clear();
+            Log.warn("Packs: " + batch.target + " is not selected after the reload");
+        }
+        if (batch.toastPack != null && !live) {
+            net.minecraft.client.gui.screens.Screen open = Screens.current(mc);
+            if (!(open instanceof gg.texturepacks.mod.gui.pack.PackScreen)) Mc.toast(Component.translatable("packs.get.not_a_pack"), null);
+        } else if (batch.toastPack != null) {
             long total = (now - batch.toastClickNanos) / 1_000_000L;
             lastClickToAppliedMs = total;
             Log.info("Packs: applied, click to applied " + total + " ms (reload " + reloadMs + " ms)");
@@ -378,7 +478,49 @@ public final class PackApplier {
                     : Component.translatable(batch.toastKey + ".plain", batch.toastPack), null);
         }
         for (Done d : batch.callbacks) d.onDone(true, reloadMs);
+        // An open Resource Packs screen still shows the packs from before: its Done would put them back.
+        if (!busy()) gg.texturepacks.mod.gui.compat.PackSelectionScreens.refreshOpen(mc);
         afterReload(batch);
+    }
+
+    /**
+     * A reload that was to select files the game had not scanned yet, and ended without them:
+     * the client's reload did not scan resourcepacks/, or re-read only the packs already selected
+     * (Lunar Client). Packs scans itself and asks for the stack once more; the next tick reloads it
+     * once the loading overlay is gone, and the batch (its toast, its callbacks, its old files) moves
+     * to that reload. A file that a real scan does not take as a pack stays out, and the callbacks
+     * see that.
+     *
+     * @param skipped true when the reload ended without any scan at all
+     * @return true when a second reload is on its way
+     */
+    private boolean rescanAndReload(Minecraft mc, Batch batch, boolean skipped) {
+        List<String> wanted = batch.discovering;
+        if (wanted == null || batch.rescanned) return false;
+        PackRepository repo = mc.getResourcePackRepository();
+        List<String> missing = new ArrayList<String>(wanted);
+        missing.removeAll(repo.getSelectedIds());
+        if (missing.isEmpty()) return false;
+        if (skipped) RepositoryHook.reloadSkipsScan();
+        repo.reload();
+        List<String> target = PackStack.available(wanted, repo.getAvailableIds());
+        boolean found = false;
+        for (String id : missing) {
+            if (target.contains(id)) found = true;
+        }
+        if (!found) return false;
+        // The reload's own scan ran and still missed the file: its listing is not to be trusted either.
+        if (!skipped) RepositoryHook.reloadSkipsScan();
+        batch.rescanned = true;
+        batch.discovering = null;
+        batch.writeOptionsAfter = false;
+        // A change asked for during the reload was made from the stack asked for (it has the file,
+        // see stack()): it goes ahead as asked. Else the stack this reload was for is asked for again.
+        if (pending == null) pending = target;
+        else if (batch.target != null && !pending.contains(batch.target)) batch.target = null;
+        next = batch.then(next);
+        dueAt = System.currentTimeMillis();
+        return true;
     }
 
     /** Old files leave once the reload let go of them; then the screens refresh. */
@@ -404,13 +546,17 @@ public final class PackApplier {
         for (Runnable r : listeners) r.run();
     }
 
-    /** options.txt as vanilla's Resource Packs screen writes it (fixed-position packs are not listed). */
+    /**
+     * options.txt as vanilla's Resource Packs screen writes it: fixed-position packs and the
+     * loader's hidden mod packs are not listed. Anything else and that screen's Done would see a
+     * different list and reload again.
+     */
     private static void writeOptions(Minecraft mc, PackRepository repo) {
         Options options = mc.options;
         options.resourcePacks.clear();
         options.incompatibleResourcePacks.clear();
         for (Pack pack : repo.getSelectedPacks()) {
-            if (pack.isFixedPosition()) continue;
+            if (pack.isFixedPosition() || HiddenPacks.isHidden(pack)) continue;
             options.resourcePacks.add(pack.getId());
             if (!pack.getCompatibility().isCompatible()) options.incompatibleResourcePacks.add(pack.getId());
         }

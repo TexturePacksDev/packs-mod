@@ -141,6 +141,8 @@ public final class Problems {
             p = error("packs.get.disabled");
         } else if ("sign-in-required".equals(c)) {
             p = error("packs.get.sign_in_needed");
+        } else if (GetFlow.TEXTURES_FAILED.equals(c)) {
+            p = error("packs.get.textures_failed");
         } else if ("convert-failed".equals(c) || GetFlow.NOT_A_PACK.equals(c) || "cloudflare-challenge".equals(c)) {
             p = error("convert-failed".equals(c) ? "packs.get.convert_failed" : GetFlow.NOT_A_PACK.equals(c) ? "packs.get.not_a_pack" : "packs.error.cloudflare");
             p.action = Ui.tr("packs.action.open_browser");

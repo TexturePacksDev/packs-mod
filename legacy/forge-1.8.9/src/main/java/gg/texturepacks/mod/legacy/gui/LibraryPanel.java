@@ -406,7 +406,11 @@ public final class LibraryPanel extends Panel {
             public void decided(boolean go) {
                 if (!go) return;
                 boolean ok = LegacyApplier.get().apply(item.file, item.title(), null, false, System.nanoTime(), null);
-                if (!ok) Log.warn("the game did not accept " + Log.safe(item.file) + " as a resource pack");
+                if (!ok) {
+                    // Most often a pack made for a newer version in a resourcepacks/ folder shared with it.
+                    Log.warn("the game did not accept " + Log.safe(item.file) + " as a resource pack");
+                    Toasts.show(Ui.tr("packs.library.not_accepted", Ui.trim(item.title(), 110)));
+                }
             }
         });
     }

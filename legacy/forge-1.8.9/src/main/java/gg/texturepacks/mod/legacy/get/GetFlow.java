@@ -34,6 +34,8 @@ public final class GetFlow {
 
     public static final String OFFLINE_ACCOUNT = "offline-account";
     public static final String NOT_A_PACK = "not-a-pack";
+    /** The game could not load the textures and turned every pack off (Packs put the others back). */
+    public static final String TEXTURES_FAILED = "textures-failed";
     public static final String DISABLED = "install-disabled";
     public static final String EXCLUSIVE = "exclusive";
 
@@ -300,6 +302,11 @@ public final class GetFlow {
             @Override
             public void onDone(boolean changed, long reloadMs) {
                 if (!LegacyApplier.get().isSelected(file)) {
+                    if (LegacyApplier.get().lastReloadRolledBack()) {
+                        Log.warn("the game could not load the textures of " + file);
+                        fail(TEXTURES_FAILED, null);
+                        return;
+                    }
                     Log.warn("the game did not accept " + file + " as a resource pack");
                     fail(NOT_A_PACK, null);
                     return;

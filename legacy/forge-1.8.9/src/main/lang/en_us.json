@@ -8,5 +8,8 @@
   "packs.keys.conflict.title": "Packs key not set",
   "packs.keys.conflict": "%s is used by %s",
   "packs.pack.liked": "Liked",
-  "packs.pack.website": "Website"
+  "packs.pack.website": "Website",
+  "packs.get.textures_failed": "The game could not load this pack's textures (it may be too big for your graphics card). Your other packs were put back.",
+  "packs.apply.textures_failed": "%s could not be loaded. Your other packs were put back.",
+  "packs.library.not_accepted": "Minecraft 1.8.9 did not accept %s as a resource pack"
 }

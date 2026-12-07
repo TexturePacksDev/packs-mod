@@ -43,6 +43,8 @@ public final class OrnitheApplier {
         String toastPack;
         String toastKey;
         long toastClickNanos;
+        /** The file the last apply of this batch put on top, else null. */
+        String target;
     }
 
     private List<String> pending;
@@ -60,6 +62,8 @@ public final class OrnitheApplier {
     private final Set<String> selected = new HashSet<String>();
     private int undoGeneration = -1;
     private boolean undoable;
+    /** True when the last reload lost every pack (the game could not stitch the textures). */
+    private boolean lastRolledBack;
 
     private OrnitheApplier() {
     }
@@ -105,11 +109,12 @@ public final class OrnitheApplier {
             selected.clear();
             for (String id : stack()) {
                 String f = PackStack.fileName(id);
-                if (f != null) selected.add(f);
+                // File names compare without case, like the game's own lookup (Windows, macOS).
+                if (f != null) selected.add(f.toLowerCase(Locale.ROOT));
             }
             selectedGeneration = generation;
         }
-        return selected.contains(fileName);
+        return selected.contains(fileName.toLowerCase(Locale.ROOT));
     }
 
     public Set<String> selectedFiles() {
@@ -144,10 +149,47 @@ public final class OrnitheApplier {
         return lastClickToAppliedMs;
     }
 
+    /**
+     * True when the last reload ended with no pack at all although packs were asked for: 1.8.9
+     * clears every pack when it cannot stitch the textures. Packs then puts the packs from before back.
+     */
+    public boolean lastReloadRolledBack() {
+        return lastRolledBack;
+    }
+
+    /**
+     * The packs the game knows: the folder scan's list, then selected packs the scan does not list
+     * (Lunar Client selects packs from subfolders of resourcepacks/ that way).
+     */
+    private static List<ResourcePacks.UnopenedPack> knownEntries() {
+        List<ResourcePacks.UnopenedPack> out = new ArrayList<ResourcePacks.UnopenedPack>(repo().getAvailablePacks());
+        Set<String> names = new HashSet<String>();
+        for (ResourcePacks.UnopenedPack e : out) names.add(e.getName());
+        for (ResourcePacks.UnopenedPack e : repo().getSelectedPacks()) {
+            if (names.add(e.getName())) out.add(e);
+        }
+        return out;
+    }
+
+    private static List<String> knownIds() {
+        List<String> known = new ArrayList<String>();
+        for (ResourcePacks.UnopenedPack e : knownEntries()) known.add(PackStack.fileId(e.getName()));
+        return known;
+    }
+
+    /** The pack format, or -1 when the pack.mcmeta has no "pack" section (its getter throws). */
+    private static int format(ResourcePacks.UnopenedPack e) {
+        try {
+            return e.getFormat();
+        } catch (RuntimeException ex) {
+            return -1;
+        }
+    }
+
     private static ResourcePacks.UnopenedPack entry(String fileName) {
         if (fileName == null) return null;
         ResourcePacks.UnopenedPack ci = null;
-        for (ResourcePacks.UnopenedPack e : repo().getAvailablePacks()) {
+        for (ResourcePacks.UnopenedPack e : knownEntries()) {
             String name = e.getName();
             if (fileName.equals(name)) return e;
             if (ci == null && fileName.equalsIgnoreCase(name)) ci = e;
@@ -167,17 +209,21 @@ public final class OrnitheApplier {
     public String[] incompatibleQuestion(String fileName) {
         ResourcePacks.UnopenedPack e = entry(fileName);
         if (e == null) return null;
-        int fmt = e.getFormat();
-        if (fmt == 1) return null;
+        int fmt = format(e);
+        if (fmt == 1 || fmt < 0) return null;
         return new String[]{I18n.translate("resourcePack.incompatible.confirm.title"),
                 I18n.translate(fmt > 1 ? "resourcePack.incompatible.confirm.new" : "resourcePack.incompatible.confirm.old")};
     }
 
     public boolean apply(String fileName, String title, Collection<String> replaces, boolean deleteReplaced,
                          long clickNanos, Done done) {
+        // Always scanned first: a listed file of the same name may be an older file the scan has
+        // not seen change. Unchanged files are not opened again, so this costs a folder listing.
+        rescan();
+        ResourcePacks.UnopenedPack found = entry(fileName);
+        if (found == null || format(found) < 0) return false;
+        fileName = found.getName(); // the name as the game has it (case)
         String id = PackStack.fileId(fileName);
-        if (!isAvailable(fileName)) rescan();
-        if (!isAvailable(fileName)) return false;
         List<String> before = stack();
         List<String> replaceIds = new ArrayList<String>();
         if (replaces != null) {
@@ -195,6 +241,7 @@ public final class OrnitheApplier {
         next.toastPack = title;
         next.toastKey = "packs.toast.applied";
         next.toastClickNanos = clickNanos;
+        next.target = fileName;
         request(after, done, title);
         return true;
     }
@@ -228,9 +275,7 @@ public final class OrnitheApplier {
         next.toastPack = change.title;
         next.toastKey = "packs.toast.undone";
         next.toastClickNanos = System.nanoTime();
-        List<String> known = new ArrayList<String>();
-        for (ResourcePacks.UnopenedPack e : repo().getAvailablePacks()) known.add(PackStack.fileId(e.getName()));
-        request(PackStack.available(change.before, known), done, change.title);
+        request(PackStack.available(change.before, knownIds()), done, change.title);
         return true;
     }
 
@@ -284,9 +329,7 @@ public final class OrnitheApplier {
     }
 
     private static List<String> availableOf(List<String> wanted) {
-        List<String> known = new ArrayList<String>();
-        for (ResourcePacks.UnopenedPack e : repo().getAvailablePacks()) known.add(PackStack.fileId(e.getName()));
-        return PackStack.available(wanted, known);
+        return PackStack.available(wanted, knownIds());
     }
 
     private void execute(Minecraft mc) {
@@ -295,28 +338,42 @@ public final class OrnitheApplier {
         pending = null;
         Batch batch = next;
         next = new Batch();
+        List<ResourcePacks.UnopenedPack> before = new ArrayList<ResourcePacks.UnopenedPack>(repo.getSelectedPacks());
         List<ResourcePacks.UnopenedPack> entries = new ArrayList<ResourcePacks.UnopenedPack>();
         for (String id : target) {
             ResourcePacks.UnopenedPack e = entry(PackStack.fileName(id));
             if (e != null) entries.add(e);
         }
-        repo.setSelectedPacks(entries);
-        generation++;
-        writeOptions(mc, repo);
         reloads++;
         long start = System.nanoTime();
         Log.info("Packs: reloading resources for " + entries.size() + " selected packs");
-        Throwable error = null;
-        try {
-            mc.reloadResources();
-        } catch (RuntimeException e) {
-            error = e;
+        // Taken before the selection changes: what 1.8.9 knows now, and the entries it does not.
+        Kept kept = kept(mc);
+        Throwable error = reload(mc, repo, entries, kept);
+        // 1.8.9 catches a texture stitching error itself: it clears every pack, reloads the
+        // defaults and saves that. The packs from before (without the new one) go back on.
+        lastRolledBack = !entries.isEmpty() && repo.getSelectedPacks().isEmpty();
+        if (lastRolledBack) {
+            Log.warn("Packs: the game could not load the textures and turned every pack off; restoring the packs from before");
+            List<ResourcePacks.UnopenedPack> restore = new ArrayList<ResourcePacks.UnopenedPack>();
+            for (ResourcePacks.UnopenedPack e : before) {
+                if (batch.target == null || !batch.target.equalsIgnoreCase(e.getName())) restore.add(e);
+            }
+            if (!restore.isEmpty()) {
+                reloads++;
+                reload(mc, repo, restore, kept);
+            } else {
+                writeOptions(mc, repo, kept); // the game saved an empty list: the kept entries go back
+            }
+            batch.deleteAfter.clear(); // the older version of the pack stays
         }
         long now = System.nanoTime();
         long reloadMs = (now - start) / 1000000L;
         lastReloadMs = reloadMs;
         if (error != null) Log.warn("resource reload failed: " + error);
-        if (batch.toastPack != null) {
+        if (lastRolledBack && batch.toastPack != null) {
+            Toasts.show(I18n.translate("packs.apply.textures_failed", Ui.trim(batch.toastPack, 110)));
+        } else if (batch.toastPack != null) {
             long total = (now - batch.toastClickNanos) / 1000000L;
             lastClickToAppliedMs = total;
             Log.info("Packs: applied, click to applied " + total + " ms (reload " + reloadMs + " ms)");
@@ -350,13 +407,61 @@ public final class OrnitheApplier {
         for (Runnable r : listeners) r.run();
     }
 
-    private static void writeOptions(Minecraft mc, ResourcePacks repo) {
+    /** Selects the packs, writes options.txt and reloads (synchronous); the error, if one got out. */
+    private Throwable reload(Minecraft mc, ResourcePacks repo, List<ResourcePacks.UnopenedPack> entries, Kept kept) {
+        repo.setSelectedPacks(entries);
+        generation++;
+        writeOptions(mc, repo, kept);
+        try {
+            mc.reloadResources();
+            return null;
+        } catch (RuntimeException e) {
+            return e;
+        } finally {
+            generation++;
+        }
+    }
+
+    /** options.txt entries 1.8.9 does not know (see {@link #writeOptions}). */
+    private static final class Kept {
+        final List<String> names = new ArrayList<String>();
+        final List<String> incompatible = new ArrayList<String>();
+    }
+
+    /**
+     * The entries of options.txt that are not packs 1.8.9 knows: neither in the folder scan nor
+     * selected. Taken before Packs changes the selection, so a pack it takes out (also one only
+     * the selection knows, like a Lunar Client subfolder pack) does not stay listed.
+     */
+    private static Kept kept(Minecraft mc) {
+        GameOptions gs = mc.options;
+        Set<String> known = new HashSet<String>();
+        for (ResourcePacks.UnopenedPack e : knownEntries()) known.add(e.getName());
+        Kept kept = new Kept();
+        for (String name : gs.resourcePacks) {
+            if (!known.contains(name)) kept.names.add(name);
+        }
+        for (String name : gs.incompatibleResourcePacks) {
+            if (kept.names.contains(name)) kept.incompatible.add(name);
+        }
+        return kept;
+    }
+
+    /**
+     * options.txt as the vanilla 1.8.9 Resource Packs screen writes it, except that entries 1.8.9
+     * does not know stay first, in their order: on a client that shares options.txt between
+     * versions (Lunar Client) they are a newer version's packs ("file/..." ids, "vanilla"). 1.8.9
+     * itself skips names it does not find, so keeping them changes nothing here.
+     */
+    private static void writeOptions(Minecraft mc, ResourcePacks repo, Kept kept) {
         GameOptions gs = mc.options;
         gs.resourcePacks.clear();
         gs.incompatibleResourcePacks.clear();
+        gs.resourcePacks.addAll(kept.names);
+        gs.incompatibleResourcePacks.addAll(kept.incompatible);
         for (ResourcePacks.UnopenedPack e : repo.getSelectedPacks()) {
             gs.resourcePacks.add(e.getName());
-            if (e.getFormat() != 1) gs.incompatibleResourcePacks.add(e.getName());
+            if (format(e) != 1) gs.incompatibleResourcePacks.add(e.getName());
         }
         gs.save();
     }

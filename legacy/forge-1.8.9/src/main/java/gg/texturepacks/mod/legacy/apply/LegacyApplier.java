@@ -39,6 +39,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Screens ask {@link #isSelected} for every row on every frame: the answer comes from a set that is
  * rebuilt only when the {@link #generation()} changes (a Packs change, or any resource reload,
  * vanilla's Resource Packs screen included).
+ * <p>
+ * Clients: Lunar Client selects packs from subfolders of resourcepacks/ without listing them in the
+ * folder scan, so the packs the game knows are the scan's list plus the selected ones. Several
+ * versions can share one options.txt (Lunar, Feather, the vanilla launcher): entries 1.8.9 does not
+ * know (a newer version's "file/..." ids) are kept when Packs writes it. Lunar's own "pack changed"
+ * event (its pack display) fires only from its Resource Packs screen, not for a Packs reload.
  */
 public final class LegacyApplier {
     private static final long DEBOUNCE_MS = 150;
@@ -55,6 +61,8 @@ public final class LegacyApplier {
         String toastPack;
         String toastKey;
         long toastClickNanos;
+        /** The file the last apply of this batch put on top, else null. */
+        String target;
     }
 
     private List<String> pending;
@@ -74,6 +82,8 @@ public final class LegacyApplier {
     private final Set<String> selected = new HashSet<String>();
     private int undoGeneration = -1;
     private boolean undoable;
+    /** True when the last reload lost every pack (the game could not stitch the textures). */
+    private boolean lastRolledBack;
 
     private LegacyApplier() {
     }
@@ -124,11 +134,12 @@ public final class LegacyApplier {
             selected.clear();
             for (String id : stack()) {
                 String f = PackStack.fileName(id);
-                if (f != null) selected.add(f);
+                // File names compare without case, like the game's own lookup (Windows, macOS).
+                if (f != null) selected.add(f.toLowerCase(Locale.ROOT));
             }
             selectedGeneration = generation;
         }
-        return selected.contains(fileName);
+        return selected.contains(fileName.toLowerCase(Locale.ROOT));
     }
 
     /** File names of the selected packs (never deleted). */
@@ -165,10 +176,52 @@ public final class LegacyApplier {
         return lastClickToAppliedMs;
     }
 
+    /**
+     * True when the last reload ended with no pack at all although packs were asked for: 1.8.9
+     * clears every pack when it cannot stitch the textures (a pack too big for the graphics card).
+     * Packs then puts the packs from before back.
+     */
+    public boolean lastReloadRolledBack() {
+        return lastRolledBack;
+    }
+
+    /**
+     * The packs the game knows: the folder scan's list, then selected packs the scan does not list
+     * (Lunar Client selects packs from subfolders of resourcepacks/ that way). Dropping those would
+     * turn them off and save that.
+     */
+    private static List<ResourcePackRepository.Entry> knownEntries() {
+        List<ResourcePackRepository.Entry> out = new ArrayList<ResourcePackRepository.Entry>(repo().getRepositoryEntriesAll());
+        Set<String> names = new HashSet<String>();
+        for (ResourcePackRepository.Entry e : out) names.add(e.getResourcePackName());
+        for (ResourcePackRepository.Entry e : repo().getRepositoryEntries()) {
+            if (names.add(e.getResourcePackName())) out.add(e);
+        }
+        return out;
+    }
+
+    private static List<String> knownIds() {
+        List<String> known = new ArrayList<String>();
+        for (ResourcePackRepository.Entry e : knownEntries()) known.add(PackStack.fileId(e.getResourcePackName()));
+        return known;
+    }
+
+    /**
+     * The pack format, or -1 when the pack.mcmeta has no "pack" section: the 1.8.9 scan lists such a
+     * file, but its format getter throws.
+     */
+    private static int format(ResourcePackRepository.Entry e) {
+        try {
+            return e.func_183027_f();
+        } catch (RuntimeException ex) {
+            return -1;
+        }
+    }
+
     private static ResourcePackRepository.Entry entry(String fileName) {
         if (fileName == null) return null;
         ResourcePackRepository.Entry ci = null;
-        for (ResourcePackRepository.Entry e : repo().getRepositoryEntriesAll()) {
+        for (ResourcePackRepository.Entry e : knownEntries()) {
             String name = e.getResourcePackName();
             if (fileName.equals(name)) return e;
             if (ci == null && fileName.equalsIgnoreCase(name)) ci = e;
@@ -191,8 +244,8 @@ public final class LegacyApplier {
     public String[] incompatibleQuestion(String fileName) {
         ResourcePackRepository.Entry e = entry(fileName);
         if (e == null) return null;
-        int fmt = e.func_183027_f();
-        if (fmt == 1) return null;
+        int fmt = format(e);
+        if (fmt == 1 || fmt < 0) return null;
         return new String[]{I18n.format("resourcePack.incompatible.confirm.title"),
                 I18n.format(fmt > 1 ? "resourcePack.incompatible.confirm.new" : "resourcePack.incompatible.confirm.old")};
     }
@@ -204,9 +257,14 @@ public final class LegacyApplier {
      */
     public boolean apply(String fileName, String title, Collection<String> replaces, boolean deleteReplaced,
                          long clickNanos, Done done) {
+        // Always scanned first: a listed file of the same name may be an older file the scan has
+        // not seen change (an update that got the name of the file it replaced). Unchanged files
+        // are not opened again, so this costs a folder listing.
+        rescan();
+        ResourcePackRepository.Entry e = entry(fileName);
+        if (e == null || format(e) < 0) return false;
+        fileName = e.getResourcePackName(); // the name as the game has it (case)
         String id = PackStack.fileId(fileName);
-        if (!isAvailable(fileName)) rescan();
-        if (!isAvailable(fileName)) return false;
         List<String> before = stack();
         List<String> replaceIds = new ArrayList<String>();
         if (replaces != null) {
@@ -224,6 +282,7 @@ public final class LegacyApplier {
         next.toastPack = title;
         next.toastKey = "packs.toast.applied";
         next.toastClickNanos = clickNanos;
+        next.target = fileName;
         request(after, done, title);
         return true;
     }
@@ -260,9 +319,7 @@ public final class LegacyApplier {
         next.toastPack = change.title;
         next.toastKey = "packs.toast.undone";
         next.toastClickNanos = System.nanoTime();
-        List<String> known = new ArrayList<String>();
-        for (ResourcePackRepository.Entry e : repo().getRepositoryEntriesAll()) known.add(PackStack.fileId(e.getResourcePackName()));
-        request(PackStack.available(change.before, known), done, change.title);
+        request(PackStack.available(change.before, knownIds()), done, change.title);
         return true;
     }
 
@@ -323,9 +380,7 @@ public final class LegacyApplier {
     }
 
     private static List<String> availableOf(List<String> wanted) {
-        List<String> known = new ArrayList<String>();
-        for (ResourcePackRepository.Entry e : repo().getRepositoryEntriesAll()) known.add(PackStack.fileId(e.getResourcePackName()));
-        return PackStack.available(wanted, known);
+        return PackStack.available(wanted, knownIds());
     }
 
     private void execute(Minecraft mc) {
@@ -334,28 +389,42 @@ public final class LegacyApplier {
         pending = null;
         Batch batch = next;
         next = new Batch();
+        List<ResourcePackRepository.Entry> before = new ArrayList<ResourcePackRepository.Entry>(repo.getRepositoryEntries());
         List<ResourcePackRepository.Entry> entries = new ArrayList<ResourcePackRepository.Entry>();
         for (String id : target) {
             ResourcePackRepository.Entry e = entry(PackStack.fileName(id));
             if (e != null) entries.add(e);
         }
-        repo.setRepositories(entries);
-        generation++;
-        writeOptions(mc, repo);
         reloads++;
         long start = System.nanoTime();
         Log.info("Packs: reloading resources for " + entries.size() + " selected packs");
-        Throwable error = null;
-        try {
-            mc.refreshResources();
-        } catch (RuntimeException e) {
-            error = e;
+        // Taken before the selection changes: what 1.8.9 knows now, and the entries it does not.
+        Kept kept = kept(mc);
+        Throwable error = reload(mc, repo, entries, kept);
+        // 1.8.9 catches a texture stitching error itself: it clears every pack, reloads the
+        // defaults and saves that. The packs from before (without the new one) go back on.
+        lastRolledBack = !entries.isEmpty() && repo.getRepositoryEntries().isEmpty();
+        if (lastRolledBack) {
+            Log.warn("Packs: the game could not load the textures and turned every pack off; restoring the packs from before");
+            List<ResourcePackRepository.Entry> restore = new ArrayList<ResourcePackRepository.Entry>();
+            for (ResourcePackRepository.Entry e : before) {
+                if (batch.target == null || !batch.target.equalsIgnoreCase(e.getResourcePackName())) restore.add(e);
+            }
+            if (!restore.isEmpty()) {
+                reloads++;
+                reload(mc, repo, restore, kept);
+            } else {
+                writeOptions(mc, repo, kept); // the game saved an empty list: the kept entries go back
+            }
+            batch.deleteAfter.clear(); // the older version of the pack stays
         }
         long now = System.nanoTime();
         long reloadMs = (now - start) / 1000000L;
         lastReloadMs = reloadMs;
         if (error != null) Log.warn("resource reload failed: " + error);
-        if (batch.toastPack != null) {
+        if (lastRolledBack && batch.toastPack != null) {
+            Toasts.show(I18n.format("packs.apply.textures_failed", Ui.trim(batch.toastPack, 110)));
+        } else if (batch.toastPack != null) {
             long total = (now - batch.toastClickNanos) / 1000000L;
             lastClickToAppliedMs = total;
             Log.info("Packs: applied, click to applied " + total + " ms (reload " + reloadMs + " ms)");
@@ -364,6 +433,21 @@ public final class LegacyApplier {
         }
         for (Done d : batch.callbacks) d.onDone(true, reloadMs);
         afterReload(batch);
+    }
+
+    /** Selects the entries, writes options.txt and reloads (synchronous); the error, if one got out. */
+    private Throwable reload(Minecraft mc, ResourcePackRepository repo, List<ResourcePackRepository.Entry> entries, Kept kept) {
+        repo.setRepositories(entries);
+        generation++;
+        writeOptions(mc, repo, kept);
+        try {
+            mc.refreshResources();
+            return null;
+        } catch (RuntimeException e) {
+            return e;
+        } finally {
+            generation++;
+        }
     }
 
     /** Old files leave once the reload let go of them; then the screens refresh. */
@@ -391,14 +475,46 @@ public final class LegacyApplier {
         for (Runnable r : listeners) r.run();
     }
 
-    /** options.txt as the vanilla 1.8.9 Resource Packs screen writes it. */
-    private static void writeOptions(Minecraft mc, ResourcePackRepository repo) {
+    /** options.txt entries 1.8.9 does not know (see {@link #writeOptions}). */
+    private static final class Kept {
+        final List<String> names = new ArrayList<String>();
+        final List<String> incompatible = new ArrayList<String>();
+    }
+
+    /**
+     * The entries of options.txt that are not packs 1.8.9 knows: neither in the folder scan nor
+     * selected. Taken before Packs changes the selection, so a pack it takes out (also one only
+     * the selection knows, like a Lunar Client subfolder pack) does not stay listed.
+     */
+    private static Kept kept(Minecraft mc) {
+        GameSettings gs = mc.gameSettings;
+        Set<String> known = new HashSet<String>();
+        for (ResourcePackRepository.Entry e : knownEntries()) known.add(e.getResourcePackName());
+        Kept kept = new Kept();
+        for (String name : gs.resourcePacks) {
+            if (!known.contains(name)) kept.names.add(name);
+        }
+        for (String name : gs.incompatibleResourcePacks) {
+            if (kept.names.contains(name)) kept.incompatible.add(name);
+        }
+        return kept;
+    }
+
+    /**
+     * options.txt as the vanilla 1.8.9 Resource Packs screen writes it, except that entries 1.8.9
+     * does not know stay first, in their order: on a client that shares options.txt between
+     * versions (Lunar Client) they are a newer version's packs ("file/..." ids, "vanilla"). 1.8.9
+     * itself skips names it does not find, so keeping them changes nothing here.
+     */
+    private static void writeOptions(Minecraft mc, ResourcePackRepository repo, Kept kept) {
         GameSettings gs = mc.gameSettings;
         gs.resourcePacks.clear();
         gs.incompatibleResourcePacks.clear();
+        gs.resourcePacks.addAll(kept.names);
+        gs.incompatibleResourcePacks.addAll(kept.incompatible);
         for (ResourcePackRepository.Entry e : repo.getRepositoryEntries()) {
             gs.resourcePacks.add(e.getResourcePackName());
-            if (e.func_183027_f() != 1) gs.incompatibleResourcePacks.add(e.getResourcePackName());
+            if (format(e) != 1) gs.incompatibleResourcePacks.add(e.getResourcePackName());
         }
         gs.saveOptions();
     }

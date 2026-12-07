@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+Fixes for Lunar Client and other launchers.
+
+- **Lunar Client:** applying a pack no longer says "The game did not accept this file", and a second pack applied right after the first one keeps both.
+- **Resource Packs screen:** pressing Done after using Packs no longer turns your new pack off, and no longer shows a second loading screen.
+- **Pack order:** moving a pack up or down before opening Packs is kept.
+- **Minecraft 1.8.9:** a pack whose textures fail to load no longer clears the packs your other Minecraft versions use, and a removed Lunar Client subfolder pack stays removed.
+
 ## 1.1.0
 
 A cleaner Packs that looks and feels like Minecraft.
