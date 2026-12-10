@@ -57,7 +57,10 @@ public final class PacksMod implements ClientModInitializer {
             return InteractionResult.PASS;
         });
         // The look-at card draws right after the crosshair it sits under.
-        //? if >=1.21.6 {
+        //? if >=26.4 {
+        /*HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(MOD_ID, "look_at_card"),
+                graphics -> ClientHooks.renderHud(Gfx.wrap(graphics)));
+        *///?} elif >=1.21.6 {
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(MOD_ID, "look_at_card"),
                 (graphics, delta) -> ClientHooks.renderHud(Gfx.wrap(graphics)));
         //?} else {

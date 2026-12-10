@@ -15,11 +15,19 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+*///?} else {
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//?}
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.gui.VanillaHudLayers;
+*///?} else {
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+//?}
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -38,7 +46,11 @@ public final class PacksNeoForge {
     public PacksNeoForge(IEventBus modBus, ModContainer container) {
         ClientHooks.init();
         modBus.addListener(RegisterKeyMappingsEvent.class, PacksNeoForge::onKeys);
+        //? if >=26.4 {
+        /*modBus.addListener(RegisterHudLayersEvent.class, PacksNeoForge::onGuiLayers);
+        *///?} else {
         modBus.addListener(RegisterGuiLayersEvent.class, PacksNeoForge::onGuiLayers);
+        //?}
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ClientHooks.endTick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, PacksNeoForge::onScreenInit);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.KeyPressed.Post.class, PacksNeoForge::onScreenKey);
@@ -57,11 +69,19 @@ public final class PacksNeoForge {
         event.register(ClientHooks.switcherKey());
     }
 
+    //? if >=26.4 {
+    /*private static void onGuiLayers(RegisterHudLayersEvent event) {
+        // The look-at card draws right after the crosshair it sits under.
+        event.registerAbove(VanillaHudLayers.CROSSHAIR, Identifier.fromNamespaceAndPath(ClientHooks.MOD_ID, "look_at_card"),
+                graphics -> ClientHooks.renderHud(Gfx.wrap(graphics)));
+    }
+    *///?} else {
     private static void onGuiLayers(RegisterGuiLayersEvent event) {
         // The look-at card draws right after the crosshair it sits under.
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Identifier.fromNamespaceAndPath(ClientHooks.MOD_ID, "look_at_card"),
                 (graphics, delta) -> ClientHooks.renderHud(Gfx.wrap(graphics)));
     }
+    //?}
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
         Screen screen = event.getScreen();

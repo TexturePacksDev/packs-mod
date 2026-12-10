@@ -62,7 +62,10 @@ public abstract class LoadingOverlayMixin {
         fadeInStart = System.nanoTime() / 1_000_000L - 2_000L;
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
+    private void packs$render(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    *///?} elif >=26.1 {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
     private void packs$render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
     //?} else {
@@ -93,7 +96,10 @@ public abstract class LoadingOverlayMixin {
             }
             Screen screen = Screens.current(minecraft);
             if (screen != null) {
-                //? if >=26.1 {
+                //? if >=26.4 {
+                /*screen.extractRenderStateWithTooltipAndSubtitles(graphics);
+                graphics.nextStratum();
+                *///?} elif >=26.1 {
                 screen.extractRenderStateWithTooltipAndSubtitles(graphics, mouseX, mouseY, delta);
                 graphics.nextStratum();
                 //?} elif >=1.21.9 {

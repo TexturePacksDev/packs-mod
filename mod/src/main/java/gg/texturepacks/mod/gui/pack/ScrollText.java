@@ -5,6 +5,7 @@ import gg.texturepacks.mod.gui.Theme;
 import gg.texturepacks.mod.gui.Ui;
 import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
+import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -115,7 +116,7 @@ public final class ScrollText extends PacksWidget {
         int w = textWidth();
         lines.addAll(font.split(text, w));
         if (expandable) {
-            for (FormattedText part : font.getSplitter().splitLines(text, w, Style.EMPTY)) plain.add(part.getString());
+            for (FormattedText part : font.getSplitter().splitLines(text, w, Style.EMPTY)) plain.add(Mc.plain(part));
         }
     }
 

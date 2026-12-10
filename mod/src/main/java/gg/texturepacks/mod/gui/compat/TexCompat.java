@@ -2,7 +2,15 @@ package gg.texturepacks.mod.gui.compat;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import gg.texturepacks.mod.core.images.DecodedImage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else {
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//?}
 //? if >=26.3 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -53,11 +61,29 @@ public final class TexCompat {
         return pixels;
     }
 
-    /** Creates a {@link DynamicTexture} with the requested filter mode (smooth photos vs crisp pixel art). */
-    public static DynamicTexture createDynamic(NativeImage pixels, boolean linear) {
-        return new FilteredTexture(pixels, linear);
+    /**
+     * Uploads {@code pixels} as a texture named {@code id}, with the requested filter mode (smooth
+     * photos vs crisp pixel art). Takes ownership of the pixels when it returns; the result
+     * releases the texture again.
+     */
+    public static Runnable register(Identifier id, NativeImage pixels, boolean linear) {
+        TextureManager textures = Minecraft.getInstance().getTextureManager();
+        //? if >=26.4 {
+        /*TextureResources resources = TextureResources.from2dImage(() -> "packs remote image", pixels,
+                RenderSystem.getSamplerCache().getClampToEdge(linear ? FilterMode.LINEAR : FilterMode.NEAREST));
+        pixels.close(); // copied to the GPU
+        textures.registerProvider(id, new ExternalTextureProvider(resources));
+        return () -> {
+            textures.release(id);
+            resources.close();
+        };
+        *///?} else {
+        textures.register(id, new FilteredTexture(pixels, linear));
+        return () -> textures.release(id);
+        //?}
     }
 
+    //? if <26.4 {
     private static final class FilteredTexture extends DynamicTexture {
         FilteredTexture(NativeImage pixels, boolean linear) {
             //? if >=1.21.11 {
@@ -72,4 +98,5 @@ public final class TexCompat {
             *///?}
         }
     }
+    //?}
 }

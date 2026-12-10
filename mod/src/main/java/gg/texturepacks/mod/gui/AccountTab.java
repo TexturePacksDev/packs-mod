@@ -1,5 +1,6 @@
 package gg.texturepacks.mod.gui;
 
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.api.ApiException;
@@ -171,7 +172,7 @@ public final class AccountTab extends PacksTab {
     /** The Safe Mode recovery button, as in the settings popup: shown while Safe Mode is on or waits for a restart. */
     private void syncSafeMode() {
         boolean on = SafeMode.on();
-        safeMode.visible = on || SafeMode.restartNeeded();
+        Widgets.setShown(safeMode, on || SafeMode.restartNeeded());
         safeMode.active = on;
         safeMode.setMessage(Component.translatable(on ? "packs.settings.safe_mode.leave" : "packs.settings.safe_mode.restart"));
     }
@@ -185,12 +186,12 @@ public final class AccountTab extends PacksTab {
         AuthService.Phase phase = phase();
         boolean signedIn = phase == AuthService.Phase.SIGNED_IN;
         AuthDtos.Me me = signedIn ? next.me : null;
-        signIn.visible = phase == AuthService.Phase.SIGNED_OUT || phase == AuthService.Phase.ERROR;
+        Widgets.setShown(signIn, phase == AuthService.Phase.SIGNED_OUT || phase == AuthService.Phase.ERROR);
         signIn.setMessage(Component.translatable(phase == AuthService.Phase.ERROR ? "packs.action.retry" : "packs.account.sign_in"));
         signIn.active = PacksClient.coreOrNull() != null;
-        enthusiasts.visible = signedIn && me != null && !me.isMember();
-        sharePack.visible = signedIn;
-        signOut.visible = signedIn;
+        Widgets.setShown(enthusiasts, signedIn && me != null && !me.isMember());
+        Widgets.setShown(sharePack, signedIn);
+        Widgets.setShown(signOut, signedIn);
         syncSafeMode();
         prepareTexts(phase, me);
         doLayout(area);
@@ -288,7 +289,7 @@ public final class AccountTab extends PacksTab {
         int colW = Math.min(COL_MAX_W, Math.max(200, rect.width() - 32));
         int x = rect.left() + (rect.width() - colW) / 2;
         boolean signedIn = phase() == AuthService.Phase.SIGNED_IN;
-        int toggles = sharePack.visible ? 3 : 2;
+        int toggles = Widgets.isShown(sharePack) ? 3 : 2;
 
         // The roomiest form that fits: 32 px rows with their sub-lines, then 22 px rows, then the
         // tight form (20 px rows, smaller gaps, the profile on one row, Safe Mode in the bottom row).
@@ -311,14 +312,14 @@ public final class AccountTab extends PacksTab {
         iconsOnOthers.setTooltip(subLines ? null : iconsTip);
         lookCard.setTooltip(subLines ? null : lookTip);
         boolean row = signedIn || tight;
-        boolean safeInRow = tight && safeMode.visible;
+        boolean safeInRow = tight && Widgets.isShown(safeMode);
         int profileH = view.measure(row);
 
         // Top aligned under the header; a window too short for the group titles drops them.
         boolean titles = !tight && TOP + 2 * (TITLE_ROW + TITLE_GAP) + bodyH <= rect.height() - GAP;
         int y = rect.top() + (titles ? TOP : Math.max(4, Math.min(TOP, rect.height() - bodyH - gap)));
-        profileTitle.visible = titles;
-        settingsTitle.visible = titles;
+        Widgets.setShown(profileTitle, titles);
+        Widgets.setShown(settingsTitle, titles);
 
         if (titles) {
             profileTitle.place(x, y, colW);
@@ -327,7 +328,7 @@ public final class AccountTab extends PacksTab {
         view.setPosition(x, y);
         view.setWidth(colW);
         view.setHeight(profileH);
-        if (enthusiasts.visible) {
+        if (Widgets.isShown(enthusiasts)) {
             int entW = Math.min(120, colW / 3);
             enthusiasts.setWidth(entW);
             enthusiasts.setHeight(BUTTON_H);
@@ -336,7 +337,7 @@ public final class AccountTab extends PacksTab {
         view.prepare(row);
         y += profileH;
 
-        if (signIn.visible) {
+        if (Widgets.isShown(signIn)) {
             y += gap;
             signIn.setPosition(x, y);
             signIn.setWidth(colW);
@@ -348,7 +349,7 @@ public final class AccountTab extends PacksTab {
             settingsTitle.place(x, y, colW);
             y += TITLE_ROW + TITLE_GAP;
         }
-        if (sharePack.visible) {
+        if (Widgets.isShown(sharePack)) {
             placeToggle(sharePack, x, y, colW, toggleH);
             y += toggleH + ROW_GAP;
         }
@@ -356,7 +357,7 @@ public final class AccountTab extends PacksTab {
         y += toggleH + ROW_GAP;
         placeToggle(lookCard, x, y, colW, toggleH);
         y += toggleH;
-        if (safeMode.visible && !safeInRow) {
+        if (Widgets.isShown(safeMode) && !safeInRow) {
             y += ROW_GAP;
             safeMode.setPosition(x, y);
             safeMode.setWidth(colW);
@@ -365,7 +366,7 @@ public final class AccountTab extends PacksTab {
         y += gap;
 
         // The bottom row: [Safe Mode] [Sign out], equal widths (empty when signed out).
-        int count = (safeInRow ? 1 : 0) + (signOut.visible ? 1 : 0);
+        int count = (safeInRow ? 1 : 0) + (Widgets.isShown(signOut) ? 1 : 0);
         if (count == 0) return;
         int bw = (colW - (count - 1) * GAP) / count;
         int bx = x;
@@ -374,7 +375,7 @@ public final class AccountTab extends PacksTab {
             safeMode.setWidth(bw);
             bx += bw + GAP;
         }
-        if (signOut.visible) {
+        if (Widgets.isShown(signOut)) {
             signOut.setPosition(bx, y);
             signOut.setWidth(x + colW - bx);
         }
@@ -389,11 +390,11 @@ public final class AccountTab extends PacksTab {
         boolean tight = level == 2;
         int gap = tight ? TIGHT_GAP : GAP;
         int h = view.measure(signedIn || tight);
-        if (signIn.visible) h += gap + BUTTON_H;
+        if (Widgets.isShown(signIn)) h += gap + BUTTON_H;
         h += tight ? TIGHT_GROUP_GAP : GROUP_GAP;
         h += toggles * toggleHeight(level) + (toggles - 1) * ROW_GAP;
-        if (safeMode.visible && !tight) h += ROW_GAP + BUTTON_H;
-        boolean bottomRow = signOut.visible || (tight && safeMode.visible);
+        if (Widgets.isShown(safeMode) && !tight) h += ROW_GAP + BUTTON_H;
+        boolean bottomRow = Widgets.isShown(signOut) || (tight && Widgets.isShown(safeMode));
         return bottomRow ? h + gap + BUTTON_H : h;
     }
 
@@ -487,7 +488,7 @@ public final class AccountTab extends PacksTab {
                 return;
             }
             int tx = x + PAD + HEAD_SIZE + 8;
-            int room = Math.max(20, (enthusiasts.visible ? enthusiasts.getX() - 8 : x + width - PAD) - tx);
+            int room = Math.max(20, (Widgets.isShown(enthusiasts) ? enthusiasts.getX() - 8 : x + width - PAD) - tx);
             nameText = Ui.trim(font, name, room);
             int ly = textTop(y) + LINE;
             if (linkedUser != null) {

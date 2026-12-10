@@ -7,7 +7,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
-//? if >=26.1 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+*///?} elif >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 //?} elif >=1.21.6 {
@@ -30,6 +33,14 @@ import gg.texturepacks.mod.gui.Screens;
  */
 public final class Gfx {
     private static final Gfx SHARED = new Gfx();
+
+    //? if >=26.4 {
+    /*private static final GuiPipeline GUI_TEXTURED = GuiPipeline.TEXTURED;
+    *///?} elif >=26.3 {
+    private static final com.mojang.renderpearl.api.pipeline.RenderPipeline GUI_TEXTURED = RenderPipelines.GUI_TEXTURED;
+    //?} elif >=1.21.6 {
+    /*private static final com.mojang.blaze3d.pipeline.RenderPipeline GUI_TEXTURED = RenderPipelines.GUI_TEXTURED;
+    *///?}
 
     //? if >=26.1 {
     private GuiGraphicsExtractor g;
@@ -203,7 +214,7 @@ public final class Gfx {
     /** A GUI atlas sprite (nine-sliced or stretched as its .mcmeta says), so resource packs restyle it. */
     public void sprite(Identifier sprite, int x, int y, int w, int h) {
         //? if >=1.21.6 {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+        g.blitSprite(GUI_TEXTURED, sprite, x, y, w, h);
         //?} elif >=1.21.2 {
         /*g.blitSprite(RenderType::guiTextured, sprite, x, y, w, h);
         *///?} else {
@@ -224,7 +235,7 @@ public final class Gfx {
         int srcH = Math.max(1, Math.round((v1 - v0) * texH));
         //? if >=1.21.6 {
         int color = (Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f) << 24) | 0xFFFFFF;
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, uPx, vPx, w, h, srcW, srcH, texW, texH, color);
+        g.blit(GUI_TEXTURED, texture, x, y, uPx, vPx, w, h, srcW, srcH, texW, texH, color);
         //?} elif >=1.21.2 {
         /*int color = (Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f) << 24) | 0xFFFFFF;
         g.blit(RenderType::guiTextured, texture, x, y, uPx, vPx, w, h, srcW, srcH, texW, texH, color);
@@ -239,7 +250,7 @@ public final class Gfx {
     /** A tiled texture region (menu backgrounds, separators), like vanilla's own blits of them. */
     public void tiled(Identifier texture, int x, int y, float u, float v, int w, int h, int texW, int texH) {
         //? if >=1.21.6 {
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, texW, texH);
+        g.blit(GUI_TEXTURED, texture, x, y, u, v, w, h, texW, texH);
         //?} elif >=1.21.2 {
         /*g.blit(RenderType::guiTextured, texture, x, y, u, v, w, h, texW, texH);
         *///?} else {

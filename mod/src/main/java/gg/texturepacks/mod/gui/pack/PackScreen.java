@@ -1,5 +1,6 @@
 package gg.texturepacks.mod.gui.pack;
 
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.apply.PackApplier;
 import gg.texturepacks.mod.core.PacksCore;
@@ -225,7 +226,7 @@ public final class PackScreen extends PacksPopupScreen {
         gallery.setOnChange(this::onGalleryChange);
 
         slots = new ItemSlots();
-        slots.visible = false;
+        Widgets.setShown(slots, false);
 
         get = new ProgressButton(Component.translatable("packs.pack.get"), this::onGet);
         get.setHeight(BUTTON_H);
@@ -249,10 +250,10 @@ public final class PackScreen extends PacksPopupScreen {
         statusAction = new SleekButton(60, BUTTON_H, Component.empty(), Theme.Style.SECONDARY, () -> {
             if (statusActionRun != null) statusActionRun.run();
         });
-        statusAction.visible = false;
+        Widgets.setShown(statusAction, false);
 
         related = new RelatedList(other -> Screens.set(minecraft, new PackScreen(root, this, other)));
-        related.visible = false;
+        Widgets.setShown(related, false);
 
         addRenderableWidget(gallery);
         addRenderableWidget(slots);
@@ -689,7 +690,7 @@ public final class PackScreen extends PacksPopupScreen {
             statusColors.clear();
             statusColors.addAll(colors);
             statusAction.setMessage(action == null ? Component.empty() : action);
-            statusAction.visible = action != null;
+            Widgets.setShown(statusAction, action != null);
             statusActionRun = actionRun;
             statusActionInline = inline;
             repositionElements();
@@ -798,24 +799,24 @@ public final class PackScreen extends PacksPopupScreen {
         if (twoColumns) {
             if (compact) gallery.layoutIconBox(innerLeft, innerTop, leftW);
             else gallery.layout(innerLeft, innerTop, leftW, strip);
-            gallery.visible = true;
+            Widgets.setShown(gallery, true);
             if (showItems) {
                 slots.layout(innerLeft, gallery.getY() + gallery.getHeight() + ITEM_GAP, leftW);
-                slots.visible = true;
+                Widgets.setShown(slots, true);
             } else {
-                slots.visible = false;
+                Widgets.setShown(slots, false);
             }
             rx = innerLeft + leftW + GAP;
             ry = innerTop;
         } else {
-            slots.visible = false;
+            Widgets.setShown(slots, false);
             rx = innerLeft;
             if (compact) {
-                gallery.visible = false;
+                Widgets.setShown(gallery, false);
                 ry = innerTop;
             } else {
                 gallery.layout(innerLeft + (innerMaxW - leftW) / 2, innerTop, leftW, strip);
-                gallery.visible = true;
+                Widgets.setShown(gallery, true);
                 ry = gallery.getY() + gallery.getHeight() + 8;
             }
         }
@@ -864,7 +865,7 @@ public final class PackScreen extends PacksPopupScreen {
         // Status: plain coloured text, its Undo or Remove inline on the right (as wide as Website),
         // or an error's action as a button under it
         statusY = y;
-        boolean inline = statusAction.visible && statusActionInline;
+        boolean inline = Widgets.isShown(statusAction) && statusActionInline;
         wrapStatus(inline ? rightW - last - 6 : rightW, rightW);
         if (inline) {
             statusTextY = statusY + (STATUS_ROW - 8) / 2;
@@ -875,7 +876,7 @@ public final class PackScreen extends PacksPopupScreen {
         } else {
             statusTextY = statusY;
             if (!statusDraw.isEmpty()) y += statusDraw.size() * 11 + BUTTON_GAP;
-            if (statusAction.visible) {
+            if (Widgets.isShown(statusAction)) {
                 statusAction.setPosition(rx, y);
                 statusAction.setWidth(Math.min(rightW, Math.max(96, font.width(statusAction.getMessage()) + 22)));
                 statusAction.setHeight(BUTTON_H);
@@ -918,18 +919,18 @@ public final class PackScreen extends PacksPopupScreen {
             related.setPosition(rx, listY);
             related.setWidth(rw);
             related.setHeight(listH);
-            related.visible = true;
+            Widgets.setShown(related, true);
         } else {
-            related.visible = false;
+            Widgets.setShown(related, false);
             relatedLabelY = -1;
         }
     }
 
     private int rightNeed(int w) {
         int h = ICON + 8 + STAT_H + 8 + BUTTON_H + BUTTON_GAP + BUTTON_H + BUTTON_GAP;
-        if (!statusLines.isEmpty() || statusAction.visible) {
-            h += (statusAction.visible && statusActionInline ? STATUS_ROW : statusLines.size() * 11) + BUTTON_GAP;
-            if (statusAction.visible && !statusActionInline) h += BUTTON_H + BUTTON_GAP;
+        if (!statusLines.isEmpty() || Widgets.isShown(statusAction)) {
+            h += (Widgets.isShown(statusAction) && statusActionInline ? STATUS_ROW : statusLines.size() * 11) + BUTTON_GAP;
+            if (Widgets.isShown(statusAction) && !statusActionInline) h += BUTTON_H + BUTTON_GAP;
         }
         if (loadError != null) h += LINE_H + RELATED_SPACE;
         if (related != null && related.count() > 0) {
@@ -987,7 +988,7 @@ public final class PackScreen extends PacksPopupScreen {
             if (sb.length() > 0) sb.append(" | ");
             sb.append(c.getString());
         }
-        if (statusAction.visible) sb.append(" [").append(statusAction.getMessage().getString()).append(']');
+        if (Widgets.isShown(statusAction)) sb.append(" [").append(statusAction.getMessage().getString()).append(']');
         return sb.toString();
     }
 
@@ -996,7 +997,7 @@ public final class PackScreen extends PacksPopupScreen {
     }
 
     public SleekButton inlineActionForTest() {
-        return statusAction.visible && statusActionInline ? statusAction : null;
+        return Widgets.isShown(statusAction) && statusActionInline ? statusAction : null;
     }
 
     public String statsLine() {
@@ -1154,7 +1155,7 @@ public final class PackScreen extends PacksPopupScreen {
         }
 
         // "MORE LIKE THIS"
-        if (relatedLabelY >= 0 && related.visible) {
+        if (relatedLabelY >= 0 && Widgets.isShown(related)) {
             Theme.sectionTitle(g, relatedX, relatedLabelY + 1, relatedTitle);
         }
     }

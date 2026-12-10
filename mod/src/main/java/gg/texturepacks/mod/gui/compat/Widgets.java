@@ -1,6 +1,7 @@
 package gg.texturepacks.mod.gui.compat;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -15,6 +16,23 @@ import java.util.function.Function;
 /** Factories for vanilla widgets whose builders differ between versions. */
 public final class Widgets {
     private Widgets() {
+    }
+
+    /** Whether a widget is shown (26.4 made the field private to the widget). */
+    public static boolean isShown(AbstractWidget widget) {
+        //? if >=26.4 {
+        /*return widget.isVisible();
+        *///?} else {
+        return widget.visible;
+        //?}
+    }
+
+    public static void setShown(AbstractWidget widget, boolean shown) {
+        //? if >=26.4 {
+        /*widget.setVisible(shown);
+        *///?} else {
+        widget.visible = shown;
+        //?}
     }
 
     /** A vanilla CycleButton over {@code values}, starting at {@code initial}. */

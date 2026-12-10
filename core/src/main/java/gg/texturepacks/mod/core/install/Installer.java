@@ -297,7 +297,9 @@ public final class Installer {
             entry.file = target.getName();
             entry.sha256 = sha;
             entry.size = target.length();
-            entry.fmt = ready.fmt != 0 ? ready.fmt : job.fmt;
+            // The format the install was for, which is what "installed" is checked against. The
+            // server may serve an older conversion when it has none for a new game version yet.
+            entry.fmt = job.fmt != 0 ? job.fmt : ready.fmt;
             entry.kind = ready.kind;
             entry.color = job.color;
             entry.installedAt = clock.now();

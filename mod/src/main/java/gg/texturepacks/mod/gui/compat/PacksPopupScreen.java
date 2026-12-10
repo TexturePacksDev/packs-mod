@@ -141,7 +141,23 @@ public abstract class PacksPopupScreen extends PacksBaseScreen {
         if (popupParent() == null) super.drawMenuBackground(g);
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        Screen parent = popupParent();
+        if (parent != null) {
+            // Vanilla's own way to draw a screen behind another: no hover or tooltips in it.
+            extractBackgroundScreen(graphics, parent);
+            graphics.nextStratum();
+            Gfx g = Gfx.wrap(graphics);
+            g.fill(0, 0, width, height, Theme.MODAL_SCRIM);
+            drawPopupChrome(g);
+        } else {
+            super.extractBackground(graphics);
+            drawPopupChrome(Gfx.wrap(graphics));
+        }
+    }
+    *///?} elif >=26.1 {
     @Override
     public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         Screen parent = popupParent();

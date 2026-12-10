@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -291,5 +292,13 @@ public final class Mc {
         //?} else {
         /*PlayerFaceRenderer.draw(g.raw(), faceSkin.get(), x, y, size);
         *///?}
+    }
+    /** The text without styles (26.4 made {@code getString} take a length limit). */
+    public static String plain(FormattedText text) {
+        //? if >=26.4 {
+        /*return text.getString(Integer.MAX_VALUE);
+        *///?} else {
+        return text.getString();
+        //?}
     }
 }

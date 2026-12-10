@@ -1,5 +1,6 @@
 package gg.texturepacks.mod.gui;
 
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.api.dto.AuthDtos;
@@ -169,9 +170,9 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
         qr.setHidden(hide || qrUrl == null);
         openBrowser.active = qrUrl != null;
         copyCode.active = hasLink;
-        copyCode.visible = !hide && error == null;
-        show.visible = hide && hasLink;
-        tryAgain.visible = error != null;
+        Widgets.setShown(copyCode, !hide && error == null);
+        Widgets.setShown(show, hide && hasLink);
+        Widgets.setShown(tryAgain, error != null);
     }
 
     @Override
@@ -199,7 +200,7 @@ public final class LinkScreen extends PacksBaseScreen implements AuthService.Lis
         cardY = Math.max(6, (height - cardH) / 2);
         int x0 = cardX + (cardW - total) / 2;
         int y0 = cardY + PAD + TITLE_H + ROW_GAP;
-        qr.visible = twoColumns;
+        Widgets.setShown(qr, twoColumns);
         qr.setPosition(x0, y0 + Math.max(0, (columnH - qrSide) / 2));
         qr.setWidth(qrSide);
         qr.setHeight(qrSide);

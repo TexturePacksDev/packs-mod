@@ -3,6 +3,7 @@ package gg.texturepacks.mod.dev.walk;
 import net.minecraft.client.Minecraft;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
@@ -38,10 +39,21 @@ public final class RealInput {
         long h = handle(mc);
         Method five = find(mouse.getClass(), "onMove", long.class, double.class, double.class, double.class, double.class);
         if (five != null) {
-            invoke(five, mouse, h, x, y, x - mc.mouseHandler.xpos(), y - mc.mouseHandler.ypos());
+            invoke(five, mouse, h, x, y, x - position(mouse, "xpos"), y - position(mouse, "ypos"));
             return;
         }
         invoke(need(mouse.getClass(), "onMove", long.class, double.class, double.class), mouse, h, x, y);
+    }
+
+    /** The pointer in window pixels, read from the field (26.4 dropped the getter). */
+    private static double position(Object mouse, String name) {
+        try {
+            Field field = mouse.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getDouble(mouse);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("no mouse position field " + name, e);
+        }
     }
 
     /** Presses or releases the game's mouse button {@code button}. */
@@ -63,7 +75,14 @@ public final class RealInput {
         long h = handle(mc);
         Class<?> keyEvent = classOrNull("net.minecraft.client.input.KeyEvent");
         if (keyEvent != null) {
-            Object event = construct(keyEvent, new Class<?>[]{int.class, int.class, int.class}, key, secondKeyField(key), 0);
+            Object event;
+            try {
+                // 26.4 added the repeat flag.
+                event = keyEvent.getConstructor(int.class, int.class, int.class, boolean.class)
+                        .newInstance(key, secondKeyField(key), 0, false);
+            } catch (ReflectiveOperationException e) {
+                event = construct(keyEvent, new Class<?>[]{int.class, int.class, int.class}, key, secondKeyField(key), 0);
+            }
             invoke(need(keyboard.getClass(), "keyPress", long.class, int.class, keyEvent), keyboard, h, down ? PRESS : RELEASE, event);
             return;
         }

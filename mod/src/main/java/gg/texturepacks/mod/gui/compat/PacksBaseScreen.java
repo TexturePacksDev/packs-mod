@@ -82,7 +82,26 @@ public abstract class PacksBaseScreen extends Screen {
         return false;
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        // A popup draws its parent screen too: only the current screen starts the frame budget.
+        boolean current = Screens.current(Minecraft.getInstance()) == this;
+        if (current) Textures.get().beginFrame();
+        boolean probe = current && FrameProbe.on();
+        long bytes = probe ? FrameProbe.allocated() : 0;
+        long t0 = probe ? System.nanoTime() : 0;
+        super.extractRenderState(graphics);
+        drawAfter(Gfx.wrap(graphics), graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+        if (probe) FrameProbe.record(System.nanoTime() - t0, FrameProbe.allocated() - bytes);
+    }
+
+    @Override
+    protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
+        raw = graphics;
+        drawMenuBackground(Gfx.wrap(graphics));
+    }
+    *///?} elif >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         // A popup draws its parent screen too: only the current screen starts the frame budget.

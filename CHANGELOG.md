@@ -4,6 +4,7 @@
 
 Fixes for Lunar Client and other launchers.
 
+- **Minecraft 26.4:** Packs now runs on Fabric and NeoForge for 26.4. On 26.4, a pack the site has not converted for it yet shows as installed after you get it.
 - **Lunar Client:** applying a pack no longer says "The game did not accept this file", and a second pack applied right after the first one keeps both.
 - **Resource Packs screen:** pressing Done after using Packs no longer turns your new pack off, and no longer shows a second loading screen.
 - **Pack order:** moving a pack up or down before opening Packs is kept.

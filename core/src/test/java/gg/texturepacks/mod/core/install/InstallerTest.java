@@ -123,6 +123,21 @@ class InstallerTest {
     }
 
     @Test
+    void anOlderConversionCountsAsInstalledForTheFormatAskedFor() throws Exception {
+        // A new game version the server has no conversion for yet: it answers fmt 97 for 104.
+        final byte[] zip = packZip("{\"pack\":{\"min_format\":[97,0],\"max_format\":[2147483647,0]}}");
+        final String sha = Hashing.sha256Hex(zip);
+        FakeHttp fake = new FakeHttp(r -> r.url.contains("/install")
+                ? FakeHttp.json(200, ready(zip, sha, "Pack.zip"))
+                : FakeHttp.bytes(200, zip, "application/zip"));
+        Installer.Job job = installer(fake).installNow("pack", "Pack", 104, null, 1L, j -> {
+        });
+
+        assertEquals(Installer.Phase.DONE, job.phase(), String.valueOf(job.failure()));
+        assertEquals(104, library.bySlug("pack").fmt);
+    }
+
+    @Test
     void secondInstallGetsAUniqueNameAndNeverOverwrites() throws Exception {
         final byte[] zip = packZip("{\"pack\":{\"pack_format\":97}}");
         final String sha = Hashing.sha256Hex(zip);

@@ -169,7 +169,7 @@ public final class LibraryTab extends PacksTab implements LibraryPanel.Actions {
         profileKey = state;
         boolean single = gg.texturepacks.mod.core.state.Profiles.SINGLEPLAYER.equals(key);
         // Outside a world there is no server to save packs for: no button at all.
-        profile.visible = key != null;
+        Widgets.setShown(profile, key != null);
         profile.active = key != null;
         profile.setMessage(Component.translatable(single ? "packs.library.profile.single" : "packs.library.profile"));
         profile.setTooltip(Tooltip.create(Component.translatable(key == null ? "packs.library.profile.no_world"
@@ -186,7 +186,7 @@ public final class LibraryTab extends PacksTab implements LibraryPanel.Actions {
 
     /** True while "Use for this server" is shown (tests: only in a world). */
     public boolean profileVisible() {
-        return profile.visible;
+        return Widgets.isShown(profile);
     }
 
     /** Presses "Use for this server" (tests). */

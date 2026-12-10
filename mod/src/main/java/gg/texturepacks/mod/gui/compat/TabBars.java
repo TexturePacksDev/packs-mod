@@ -6,6 +6,9 @@ import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 //? if >=26.2 {
 import net.minecraft.client.gui.components.tabs.MenuTabBar;
 //?}
+//? if >=26.4 {
+/*import net.minecraft.network.chat.Component;
+*///?}
 //? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 //?}
@@ -16,7 +19,13 @@ public final class TabBars {
     }
 
     public static TabNavigationBar create(TabManager manager, int width, Tab... tabs) {
-        //? if >=26.2 {
+        //? if >=26.4 {
+        /*MenuTabBar.Builder builder = MenuTabBar.builder(manager, width);
+        for (Tab tab : tabs) {
+            builder.addTab(tab instanceof PacksTab packs ? packs.getTabTitle() : Component.empty(), tab);
+        }
+        return builder.build();
+        *///?} elif >=26.2 {
         return MenuTabBar.builder(manager, width).addTabs(tabs).build();
         //?} else {
         /*return TabNavigationBar.builder(manager, width).addTabs(tabs).build();

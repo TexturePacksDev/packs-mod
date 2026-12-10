@@ -168,7 +168,16 @@ public abstract class PacksWidget extends AbstractWidget {
         playDownSound(Minecraft.getInstance().getSoundManager());
     }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        draw(Gfx.wrap(graphics), graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    }
+
+    protected final boolean isHoveredOrFocused() {
+        return isHighlighted();
+    }
+    *///?} elif >=26.1 {
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         draw(Gfx.wrap(graphics), mouseX, mouseY, delta);

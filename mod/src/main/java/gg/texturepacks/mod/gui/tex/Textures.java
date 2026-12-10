@@ -63,6 +63,8 @@ public final class Textures {
         final boolean linear;
         int state = NONE;
         Identifier id;
+        /** Releases the registered texture; set while {@link #state} is READY. */
+        Runnable release;
         int width;
         int height;
         long bytes;
@@ -274,7 +276,7 @@ public final class Textures {
             NativeImage pixels = TexCompat.toNativeImage(image);
             Identifier id = Identifier.fromNamespaceAndPath("packs", "remote/" + Integer.toHexString(++counter));
             try {
-                Minecraft.getInstance().getTextureManager().register(id, TexCompat.createDynamic(pixels, tex.linear));
+                tex.release = TexCompat.register(id, pixels, tex.linear);
             } catch (RuntimeException e) {
                 pixels.close(); // the texture never took ownership of the native memory
                 throw e;
@@ -329,7 +331,8 @@ public final class Textures {
 
     private void release(Tex tex) {
         if (tex.state != Tex.READY) return;
-        Minecraft.getInstance().getTextureManager().release(tex.id);
+        tex.release.run();
+        tex.release = null;
         liveTextures--;
         liveBytes -= tex.bytes;
         tex.id = null;

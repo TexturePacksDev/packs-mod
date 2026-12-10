@@ -23,7 +23,7 @@ public abstract class PacksTab implements Tab {
         return Component.empty();
     }
 
-    @Override
+    /** Part of vanilla's {@link Tab} before 26.4, where the tab bar takes the title itself. */
     public Component getTabTitle() {
         return title;
     }

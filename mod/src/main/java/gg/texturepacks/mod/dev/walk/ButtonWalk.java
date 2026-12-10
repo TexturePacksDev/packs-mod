@@ -3,6 +3,7 @@ package gg.texturepacks.mod.dev.walk;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.ClientHooks;
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.apply.PackApplier;
@@ -940,7 +941,7 @@ public final class ButtonWalk {
                                 Map<String, Integer> owners, int sw, int top, int bottom) {
         for (GuiEventListener c : children) {
             if (c instanceof PacksWidget p) {
-                if (!p.visible) continue;
+                if (!Widgets.isShown(p)) continue;
                 List<PacksWidget.TestTarget> targets = p.clickTargetsForTest();
                 if (targets.isEmpty()) continue;
                 // Keys without the label where the label follows state (Get, Remove; Like, Remove like).
@@ -957,7 +958,7 @@ public final class ButtonWalk {
                 continue;
             }
             if (c instanceof AbstractWidget wd && clickable(wd)) {
-                if (wd.visible && wd.active && !(wd instanceof TabButton tb && tb.isSelected()) && !(wd instanceof EditBox e && e.isFocused())) {
+                if (Widgets.isShown(wd) && wd.active && !(wd instanceof TabButton tb && tb.isSelected()) && !(wd instanceof EditBox e && e.isFocused())) {
                     String label = wd.getMessage().getString();
                     String key = langKey(wd.getMessage());
                     String kind = wd instanceof TabButton ? "tab" : wd instanceof EditBox ? "edit" : wd instanceof Checkbox ? "checkbox"
@@ -1356,7 +1357,7 @@ public final class ButtonWalk {
         if (screen != null) {
             for (GuiEventListener c : screen.children()) {
                 if (c instanceof ScrollText t) s.expanded = t.expanded();
-                if (c instanceof AbstractWidget w && w.visible && "packs.link.copy".equals(langKey(w.getMessage()))) s.copyVisible = true;
+                if (c instanceof AbstractWidget w && Widgets.isShown(w) && "packs.link.copy".equals(langKey(w.getMessage()))) s.copyVisible = true;
             }
         }
         if (screen instanceof PacksScreen) {
@@ -1374,7 +1375,7 @@ public final class ButtonWalk {
         for (GuiEventListener c : children) {
             if (c instanceof AbstractWidget w) {
                 StringBuilder b = new StringBuilder();
-                b.append(w.getMessage().getString()).append('|').append(w.active).append(w.visible);
+                b.append(w.getMessage().getString()).append('|').append(w.active).append(Widgets.isShown(w));
                 if (w instanceof EditBox e) b.append(" focused ").append(e.isFocused()).append(" value ").append(e.getValue());
                 if (w instanceof Checkbox cb) b.append(" selected ").append(cb.selected());
                 if (w instanceof TabButton tb) b.append(" selected ").append(tb.isSelected());

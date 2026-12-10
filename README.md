@@ -19,8 +19,8 @@ Press **B** in game, or click **Browse Packs** on the Resource Packs screen.
 
 ## Supported Versions
 
-- **Fabric:** 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1 (requires Fabric API).
-- **NeoForge:** 26.3, 1.21.11, 1.21.1.
+- **Fabric:** 26.4, 26.3, 26.2, 26.1 to 26.1.2, 1.21.11, 1.21.9 to 1.21.10, 1.21.6 to 1.21.8, 1.21.5, 1.21.4, 1.21 to 1.21.1 (requires Fabric API).
+- **NeoForge:** 26.4, 26.3, 1.21.11, 1.21.1.
 - **Ornithe:** 1.8.9 (requires Ornithe Standard Libraries; compatible with OneClient 1.8.9).
 - **Forge:** 1.8.9.
 

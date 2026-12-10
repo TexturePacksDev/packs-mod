@@ -83,6 +83,7 @@ their own build script (`mod/build.neoforge.gradle.kts`, ModDevGradle 2.0.148). 
 
 | Change | First version with it |
 |---|---|
+| `extractRenderState` and `extractWidgetRenderState` take only the graphics object (mouse and delta read from it), `AbstractWidget.visible` private (`setVisible`), `isHighlighted` for hover or focus, `GuiPipeline.TEXTURED`, textures through `TextureManager.registerProvider` (no `DynamicTexture`), tab titles passed to `MenuTabBar.Builder.addTab`, bounded `FormattedText.getString`, NeoForge `RegisterHudLayersEvent` | 26.4 |
 | `InputConstants.Type.KEYBOARD`, `Blaze3D.openUri/openPath`, `com.mojang.renderpearl` `FilterMode`, `NarrationTrigger` | 26.3 |
 | Screens in `Minecraft.gui` (`screen()`, `setScreen`, `overlay()`), `gui.hud`, `gui.toastManager()`, `MenuTabBar`, `Tab.getLayout`, `TabNavigationBar.arrangeElements(int)`, `GameRenderer.mainRenderTarget()`, gametest `getConnection()` | 26.2 |
 | `GuiGraphicsExtractor`, `PlayerFaceExtractor`, `LevelSettings.DifficultySettings`, `TabNavigationBar.updateWidth`, gametest `getClientLevel()`, **render layer picked from the texture** (`ChunkSectionLayer.byTransparency`) | 26.1 (seen in 26.1.2) |
@@ -122,7 +123,8 @@ the sampler cache and `getTabExtraNarration` at 1.21.5 and 1.21.11 (1.21.11 and 
   never in a release jar). Never put the PacksMC jar there.
 
 - The gametests need `fixtures/files/` with converted zips for the node's pack format
-  (`dewier-140k-<fmt>.zip`; 26.x also `bare-bones-<fmt>.zip`): formats 97 (26.3), 88 (26.2),
+  (`dewier-140k-<fmt>.zip`; 26.x also `bare-bones-<fmt>.zip`): formats 104 (26.4; copies of the 97
+  zips, which is what the live server serves until it converts to 104), 97 (26.3), 88 (26.2),
   84 (26.1 to 26.1.2), 75 (1.21.11), 69 (1.21.9, 1.21.10), 64 (1.21.7, 1.21.8), 63 (1.21.6),
   55 (1.21.5), 46 (1.21.4). Made with the
   backend converter (`scripts/convert_pack.ts`, target as a version string, for example `1.21.8`).
