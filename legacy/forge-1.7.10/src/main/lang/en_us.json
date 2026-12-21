@@ -1,0 +1,15 @@
+{
+  "packs.apply.applying": "Applying %s...",
+  "packs.title.button": "Packs",
+  "packs.get.enthusiasts_unlock": "Unlock it with your weekly pick",
+  "packs.get.enthusiasts_next_pick": "Your next weekly pick opens in %s",
+  "packs.action.unlock": "Unlock",
+  "packs.time.days": "%s days",
+  "packs.keys.conflict.title": "Packs key not set",
+  "packs.keys.conflict": "%s is used by %s",
+  "packs.pack.liked": "Liked",
+  "packs.pack.website": "Website",
+  "packs.get.textures_failed": "The game could not load this pack's textures (it may be too big for your graphics card). Your other packs were put back.",
+  "packs.apply.textures_failed": "%s could not be loaded. Your other packs were put back.",
+  "packs.library.not_accepted": "Minecraft 1.7.10 did not accept %s as a resource pack"
+}

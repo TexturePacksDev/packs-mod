@@ -8,6 +8,13 @@ pluginManagement {
         }
         maven("https://maven.ornithemc.net/releases/") { name = "Ornithe" }
         exclusiveContent {
+            forRepository { maven("https://nexus.gtnewhorizons.com/repository/public/") { name = "GTNH" } }
+            filter {
+                includeGroup("com.gtnewhorizons")
+                includeGroupByRegex("com\\.gtnewhorizons\\..+")
+            }
+        }
+        exclusiveContent {
             forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" } }
             filter { includeGroupAndSubgroups("dev.kikugie") }
         }
@@ -19,6 +26,8 @@ pluginManagement {
         id("net.neoforged.moddev") version "2.0.148"
         // Ornithe legacy Fabric toolchain (legacy/ornithe-1.8.9).
         id("ploceus") version "1.19.2"
+        // RetroFuturaGradle for Minecraft 1.7.10 Forge (legacy/forge-1.7.10).
+        id("com.gtnewhorizons.retrofuturagradle") version "2.0.10"
     }
 }
 
@@ -37,6 +46,9 @@ include("core")
 // Ornithe 1.8.9 (Fabric Loader + Calamus Gen 2 + Ploceus + OSL), shares :core directly.
 include("ornithe-1.8.9")
 project(":ornithe-1.8.9").projectDir = file("legacy/ornithe-1.8.9")
+// Forge 1.7.10 (RetroFuturaGradle 2.x + Forge 10.13.4.1614 + MCP stable_12), shares :core directly.
+include("forge-1.7.10")
+project(":forge-1.7.10").projectDir = file("legacy/forge-1.7.10")
 
 // Declarative version/loader matrix loaded from versions.json (add new MC versions or loaders there).
 @Suppress("UNCHECKED_CAST")

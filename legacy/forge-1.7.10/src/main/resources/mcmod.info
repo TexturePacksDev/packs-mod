@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "packs",
+    "name": "Packs",
+    "description": "Discover and apply thousands of texture packs across any Minecraft version, right in game. Not an official Minecraft product.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://texturepacks.gg",
+    "authorList": ["texturepacks.gg"],
+    "credits": "",
+    "logoFile": "assets/packs/icon.png",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
