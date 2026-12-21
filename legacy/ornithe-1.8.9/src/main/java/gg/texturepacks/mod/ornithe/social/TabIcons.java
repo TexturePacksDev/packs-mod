@@ -17,8 +17,17 @@ import java.util.UUID;
 public final class TabIcons {
     static final String PAD = "   ";
     private static int drawn;
+    private static int frame;
 
     private TabIcons() {
+    }
+
+    public static int frame() {
+        return frame;
+    }
+
+    public static void endFrame() {
+        frame++;
     }
 
     public static int drawn() {
@@ -45,13 +54,14 @@ public final class TabIcons {
         if (tier == 0) return;
         Minecraft mc = Minecraft.getInstance();
         boolean heads = mc.isIntegratedServerRunning()
-                || (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection().isEncrypted());
+                || (mc.getNetworkHandler() != null
+                && mc.getNetworkHandler().getConnection() != null
+                && mc.getNetworkHandler().getConnection().isEncrypted());
         int ix = x + (heads ? 9 : 0) + 1;
         mc.getTextureManager().bind(Ui.BADGES);
         GlStateManager.enableBlend();
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         GuiElement.drawTexture(ix, y, tier == 2 ? 8 : 0, 0, 8, 8, 16, 8);
-        GlStateManager.disableBlend();
         drawn++;
     }
 }

@@ -41,9 +41,35 @@ def is_unobfuscated(mc: str) -> bool:
     return bool(parts) and parts[0] >= 26
 
 
+PRERELEASE_RE = re.compile(r"-(?:alpha|beta|rc)(?:[.\d-]|$)", re.IGNORECASE)
+
+
+def is_prerelease(version: str) -> bool:
+    return bool(PRERELEASE_RE.search(version))
+
+
+def version_key(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]]:
+    """Sort key ordering versions numerically by semver core, with stable > pre-release."""
+    base = version.split("+", 1)[0]
+    if "-" in base:
+        core, pre = base.split("-", 1)
+        pre_flag = 0
+        pre_key = tuple(
+            (0, int(tok), "") if tok.isdigit() else (1, 0, tok.lower())
+            for tok in re.split(r"[.-]", pre)
+            if tok
+        )
+    else:
+        core = base
+        pre_flag = 1
+        pre_key = ()
+    core_nums = tuple(int(p) for p in re.findall(r"\d+", core))
+    return (core_nums, pre_flag, pre_key)
+
+
 def latest_matching(versions: list[str], predicate) -> str | None:
     matches = [v for v in versions if predicate(v)]
-    return matches[-1] if matches else None
+    return max(matches, key=version_key) if matches else None
 
 
 def resolve_fabric_deps(mc: str) -> dict[str, str]:
@@ -55,30 +81,34 @@ def resolve_fabric_deps(mc: str) -> dict[str, str]:
 
     try:
         mm_all = fetch_versions(MODMENU_META)
-        modmenu = latest_matching(mm_all, lambda v: "alpha" not in v.lower() and "beta" not in v.lower()) or mm_all[-1]
-        props["deps.modmenu"] = modmenu
+        modmenu = latest_matching(mm_all, lambda v: not is_prerelease(v)) or latest_matching(mm_all, lambda _: True)
+        if modmenu:
+            props["deps.modmenu"] = modmenu
     except Exception:
         props["deps.modmenu"] = "21.0.0"
 
     if not is_unobfuscated(mc):
         try:
-            parchment = fetch_versions(PARCHMENT_META.format(mc=mc))[-1]
-            props["deps.parchment_mc"] = mc
-            props["deps.parchment"] = parchment
+            parchment = latest_matching(fetch_versions(PARCHMENT_META.format(mc=mc)), lambda _: True)
+            if parchment:
+                props["deps.parchment_mc"] = mc
+                props["deps.parchment"] = parchment
         except Exception:
             pass
     return props
 
 
 def resolve_neoforge_deps(mc: str) -> dict[str, str]:
-    # NeoForge versions are either 26.x.y.z (on 26.x) or 21.x.y (on 1.21.x).
-    prefix = f"{mc}." if is_unobfuscated(mc) else f"{mc.removeprefix('1.')}."
-    neo = latest_matching(
-        fetch_versions(NEOFORGE_META),
-        lambda v: v.startswith(prefix) and "beta" not in v.lower(),
-    )
+    # NeoForge versions are either 26.x.y.z (on 26.x) or 21.x.y (on 1.21.x; 1.21 maps to 21.0.).
+    if is_unobfuscated(mc):
+        prefix = f"{mc}."
+    else:
+        minor = mc.removeprefix("1.")
+        prefix = f"{minor}." if "." in minor else f"{minor}.0."
+    neo_versions = fetch_versions(NEOFORGE_META)
+    neo = latest_matching(neo_versions, lambda v: v.startswith(prefix) and not is_prerelease(v))
     if not neo:
-        neo = latest_matching(fetch_versions(NEOFORGE_META), lambda v: v.startswith(prefix))
+        neo = latest_matching(neo_versions, lambda v: v.startswith(prefix))
     if not neo:
         raise RuntimeError(f"No NeoForge release found for Minecraft {mc}")
     props: dict[str, str] = {
@@ -88,9 +118,10 @@ def resolve_neoforge_deps(mc: str) -> dict[str, str]:
     }
     if not is_unobfuscated(mc):
         try:
-            parchment = fetch_versions(PARCHMENT_META.format(mc=mc))[-1]
-            props["deps.parchment_mc"] = mc
-            props["deps.parchment"] = parchment
+            parchment = latest_matching(fetch_versions(PARCHMENT_META.format(mc=mc)), lambda _: True)
+            if parchment:
+                props["deps.parchment_mc"] = mc
+                props["deps.parchment"] = parchment
         except Exception:
             pass
     return props

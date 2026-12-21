@@ -39,7 +39,13 @@ public final class Recents {
         }
     }
 
+    /** Writes any pending state to disk immediately (shutdown). */
+    public void flush() {
+        file.writeNow();
+    }
+
     public void push(String slug) {
+        if (!ModCard.isValidSlug(slug)) return;
         synchronized (file) {
             List<String> slugs = data().slugs;
             slugs.remove(slug);

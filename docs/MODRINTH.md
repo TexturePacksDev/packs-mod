@@ -19,24 +19,27 @@
 | Website | https://texturepacks.gg |
 | Discord | https://discord.gg/resourcepack |
 
-## Versions (1.1.1)
+## Versions (1.1.2)
 
 | File | Game version | Loader | Dependencies |
 |---|---|---|---|
-| `packs-1.1.1+fabric-26.3.jar` | 26.3 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-26.2.jar` | 26.2 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-26.1.2.jar` | 26.1, 26.1.1, 26.1.2 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.11.jar` | 1.21.11 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.10.jar` | 1.21.9, 1.21.10 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.8.jar` | 1.21.6, 1.21.7, 1.21.8 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.5.jar` | 1.21.5 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.4.jar` | 1.21.4 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+fabric-1.21.1.jar` | 1.21, 1.21.1 | Fabric | Fabric API (required), Mod Menu (optional) |
-| `packs-1.1.1+neoforge-26.3.jar` | 26.3 | NeoForge | none |
-| `packs-1.1.1+neoforge-1.21.11.jar` | 1.21.11 | NeoForge | none |
-| `packs-1.1.1+neoforge-1.21.1.jar` | 1.21.1 | NeoForge | none |
-| `packs-1.1.1+ornithe-1.8.9.jar` | 1.8.9 | Ornithe | Ornithe Standard Libraries (required) |
-| `packs-1.1.1+forge-1.8.9.jar` | 1.8.9 | Forge | none |
+| `packs-1.1.2+fabric-26.4.jar` | 26.4 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-26.3.jar` | 26.3 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-26.2.jar` | 26.2 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-26.1.2.jar` | 26.1, 26.1.1, 26.1.2 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.11.jar` | 1.21.11 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.10.jar` | 1.21.9, 1.21.10 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.8.jar` | 1.21.6, 1.21.7, 1.21.8 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.5.jar` | 1.21.5 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.4.jar` | 1.21.4 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+fabric-1.21.1.jar` | 1.21, 1.21.1 | Fabric | Fabric API (required), Mod Menu (optional) |
+| `packs-1.1.2+neoforge-26.4.jar` | 26.4 | NeoForge | none |
+| `packs-1.1.2+neoforge-26.3.jar` | 26.3 | NeoForge | none |
+| `packs-1.1.2+neoforge-1.21.11.jar` | 1.21.11 | NeoForge | none |
+| `packs-1.1.2+neoforge-1.21.1.jar` | 1.21.1 | NeoForge | none |
+| `packs-1.1.2+ornithe-1.8.9.jar` | 1.8.9 | Ornithe | Ornithe Standard Libraries (required) |
+| `packs-1.1.2+forge-1.8.9.jar` | 1.8.9 | Forge | none |
+| `packs-1.1.2+forge-1.7.10.jar` | 1.7.10 | Forge | none |
 
 ---
 
@@ -46,7 +49,7 @@
 
 ## Features
 
-- **Any pack, any version.** Play 1.8.9 PvP packs on 26.3 or modern packs on 1.21.
+- **Any pack, any version.** Play 1.8.9 PvP packs on 26.4 or modern packs on 1.21.
 - **No loading screen.** The pack goes on while your screen stays up.
 - **Feels like the game.** Vanilla buttons, font and screens. Your resource pack restyles Packs too.
 - **Recolor** any pack with a live preview.

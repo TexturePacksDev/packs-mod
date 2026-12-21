@@ -40,6 +40,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
     private ToggleButton others;
     private ToggleButton card;
     private AuthService.State state;
+    private boolean active = true;
     private boolean listening;
     private String memberLine;
     private ButtonWidget[] all = new ButtonWidget[0];
@@ -58,6 +59,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void init(int width, int height) {
+        active = true;
         int colW = colW();
         sign = (ColorButton) addList(new ColorButton(ID_SIGN, 0, 0, colW, 20, "", LABEL, LABEL_HOT));
         enthusiasts = (ColorButton) addList(new ColorButton(ID_ENTHUSIASTS, 0, 0, colW - 2 * PAD, 20,
@@ -82,6 +84,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         OrnitheClient.whenReady(new Runnable() {
             @Override
             public void run() {
+                if (!active) return;
                 PacksCore core = OrnitheClient.coreOrNull();
                 if (core == null) return;
                 if (!listening) {
@@ -262,7 +265,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         Settings st = core.settings();
         switch (b.id) {
             case ID_SIGN:
-                if (core.auth().state().phase == AuthService.Phase.SIGNED_IN) {
+                if (core.auth().state().phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken()) {
                     core.auth().signOut();
                 } else {
                     SignIn.ensure(new SignIn.Result() {
@@ -316,6 +319,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void removed() {
+        active = false;
         PacksCore core = OrnitheClient.coreOrNull();
         if (core != null && listening) core.auth().removeListener(this);
         listening = false;

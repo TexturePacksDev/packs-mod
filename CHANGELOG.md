@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2
+
+Minecraft 1.7.10 Forge support and a broad bug-fix wave across all versions and loaders.
+
+- **Minecraft 1.7.10 (Forge):** full support on Forge 10.13.4.1614 with Discover, instant pack equip/undo, Recolor, Account linking, NameTags, TabIcons, and Look-at Card.
+- **Core reliability & privacy:** stopped presence lookups from retrying after leaving a world, fixed sign-out races resurrecting signed-in sessions, fixed disk cache trim concurrency and ZIP64 size overflow checks, persisted offline library hashes, flushed state files on shutdown, fixed Windows `auth.json` read-only toggling, and hardened HTTP redirects, `429` backoffs, and single-flight caching.
+- **Modern (1.21.1–26.4 Fabric & NeoForge):** fixed 26.4 texture registration GPU leak and `NativeImage` double-close, fixed per-class hidden pack detection, fixed queued remove toast/undo edge cases, guarded async FiltersScreen rebuilds, fixed Look-at Card key highlight matching, and keyed cached textures by filter mode.
+- **Legacy (1.8.9 Forge, 1.8.9 Ornithe, 1.7.10 Forge):** fixed hardcoded `1.0.0` version reporting that caused false update prompts, closed replaced/removed pack zip handles to avoid Windows file locks, added lenient `pack.mcmeta` parsing (BOM/comments/`supported_formats`), fixed case-insensitive cleanup, fixed `B`-key Resource Packs screen refresh, flushed pending Recolor hex inputs on click, fixed Ornithe tab-list blend leak and `whenReady` listener leaks, and fixed Look-at Card F1/F3 and spectator checks.
+
 ## 1.1.1
 
 Fixes for Lunar Client and other launchers.

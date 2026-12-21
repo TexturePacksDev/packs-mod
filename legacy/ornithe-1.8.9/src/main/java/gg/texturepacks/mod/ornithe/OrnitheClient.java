@@ -126,6 +126,7 @@ public final class OrnitheClient {
         startError = e;
         synchronized (OrnitheClient.class) {
             starting = false;
+            waiting.clear();
         }
     }
 

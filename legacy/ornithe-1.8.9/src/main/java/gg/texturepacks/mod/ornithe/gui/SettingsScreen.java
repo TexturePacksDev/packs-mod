@@ -27,6 +27,7 @@ public final class SettingsScreen extends OptionsGui {
     public void init() {
         buttons.clear();
         rows = 0;
+        int doneY = Math.min(height / 6 + 168, height - 28);
         PacksCore core = OrnitheClient.coreOrNull();
         if (core == null) {
             OrnitheClient.whenReady(new Runnable() {
@@ -35,7 +36,7 @@ public final class SettingsScreen extends OptionsGui {
                     if (minecraft.screen == SettingsScreen.this) init();
                 }
             });
-            buttons.add(new ButtonWidget(ID_DONE, width / 2 - 100, height / 6 + 168, 200, 20, Ui.tr("gui.done")));
+            buttons.add(new ButtonWidget(ID_DONE, width / 2 - 100, doneY, 200, 20, Ui.tr("gui.done")));
             return;
         }
         Settings s = core.settings();
@@ -43,12 +44,13 @@ public final class SettingsScreen extends OptionsGui {
         y = row(ID_ICONS, y, "packs.settings.show_icons", s.showIconsOnOthers);
         y = row(ID_CARD, y, "packs.settings.look_card", s.lookAtCard);
         row(ID_SHARE, y, "packs.settings.share_pack", s.sharePack);
-        buttons.add(new ButtonWidget(ID_DONE, width / 2 - 100, height / 6 + 168, 200, 20, Ui.tr("gui.done")));
+        buttons.add(new ButtonWidget(ID_DONE, width / 2 - 100, doneY, 200, 20, Ui.tr("gui.done")));
     }
 
     private int row(int id, int y, String key, boolean on) {
         int x = width / 2 - COLUMN_W / 2;
         ToggleButton b = new ToggleButton(id, x + COLUMN_W - ToggleButton.W, y, on);
+        if (id == ID_SHARE) b.active = !Sharing.busy();
         tooltip(b, Ui.tr(key + ".tooltip"));
         buttons.add(b);
         rowLabels[rows] = Ui.trim(Ui.tr(key), COLUMN_W - ToggleButton.W - 8);

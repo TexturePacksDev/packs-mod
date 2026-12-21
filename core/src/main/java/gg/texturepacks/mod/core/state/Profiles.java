@@ -43,6 +43,11 @@ public final class Profiles {
         }
     }
 
+    /** Writes any pending state to disk immediately (shutdown). */
+    public void flush() {
+        file.writeNow();
+    }
+
     /**
      * The key of a server address: lower case, no spaces, the default port dropped, so
      * "Play.Example.net:25565" and "play.example.net" share one profile. Null for a blank address.

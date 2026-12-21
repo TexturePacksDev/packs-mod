@@ -26,7 +26,10 @@ final class TestCompat {
 
     /** Ctrl+Tab (or Ctrl+Shift+Tab) straight to the screen's keyPressed, modifiers in the event. */
     static void ctrlTab(ClientGameTestContext context, boolean shift) {
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*context.runOnClient(client -> Screens.current(client).keyPressed(
+                new KeyEvent(InputConstants.KEY_TAB, 9, InputConstants.MOD_CONTROL | (shift ? InputConstants.MOD_SHIFT : 0), false)));
+        *///?} elif >=1.21.9 {
         context.runOnClient(client -> Screens.current(client).keyPressed(
                 new KeyEvent(InputConstants.KEY_TAB, 9, InputConstants.MOD_CONTROL | (shift ? InputConstants.MOD_SHIFT : 0))));
         //?} else {

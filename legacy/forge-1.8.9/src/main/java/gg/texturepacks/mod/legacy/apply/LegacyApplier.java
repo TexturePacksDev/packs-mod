@@ -2,7 +2,10 @@ package gg.texturepacks.mod.legacy.apply;
 
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.ApplyHistory;
+import gg.texturepacks.mod.core.install.PackMeta;
 import gg.texturepacks.mod.core.install.PackStack;
+import gg.texturepacks.mod.core.util.Io;
+import gg.texturepacks.mod.core.util.Json;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.legacy.LegacyClient;
 import gg.texturepacks.mod.legacy.gui.Toasts;
@@ -12,9 +15,12 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.ResourcePackRepository;
+import net.minecraft.client.resources.data.PackMetadataSection;
 import net.minecraft.client.settings.GameSettings;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -142,14 +148,17 @@ public final class LegacyApplier {
         return selected.contains(fileName.toLowerCase(Locale.ROOT));
     }
 
-    /** File names of the selected packs (never deleted). */
+    /** File names of the selected packs (lowercased, never deleted). */
     public Set<String> selectedFiles() {
         Set<String> out = new HashSet<String>();
-        for (String id : liveStack()) out.add(PackStack.fileName(id));
+        for (String id : liveStack()) {
+            String f = PackStack.fileName(id);
+            if (f != null) out.add(f.toLowerCase(Locale.ROOT));
+        }
         if (pending != null) {
             for (String id : pending) {
                 String f = PackStack.fileName(id);
-                if (f != null) out.add(f);
+                if (f != null) out.add(f.toLowerCase(Locale.ROOT));
             }
         }
         return out;
@@ -207,14 +216,67 @@ public final class LegacyApplier {
     }
 
     /**
-     * The pack format, or -1 when the pack.mcmeta has no "pack" section: the 1.8.9 scan lists such a
-     * file, but its format getter throws.
+     * Reads {@code pack_format} from the pack's {@code pack.mcmeta} using the core's lenient
+     * {@link PackMeta} parser (tolerant of BOMs, comments, string numbers, and {@code supported_formats}),
+     * closing any opened zip handle immediately so Windows can still delete replaced files.
+     * Returns {@code 1} when format 1 is supported or {@code pack_format} is omitted inside a valid
+     * {@code "pack"} object, or {@code -1} if {@code pack.mcmeta} is missing or unreadable.
      */
     private static int format(ResourcePackRepository.Entry e) {
+        String name = e.getResourcePackName();
+        File file = new File(repo().getDirResourcepacks(), name);
+        if (file.isDirectory()) {
+            File metaFile = new File(file, "pack.mcmeta");
+            if (!metaFile.isFile()) return -1;
+            InputStream in = null;
+            try {
+                in = new FileInputStream(metaFile);
+                String text = stripBom(new String(Io.readAll(in, 256 * 1024), Json.UTF8));
+                return formatOf(PackMeta.parse(text));
+            } catch (Exception ex) {
+                return -1;
+            } finally {
+                closeQuietly(in);
+            }
+        }
+        if (file.isFile()) {
+            try {
+                PackMeta meta = PackMeta.read(file);
+                if (meta != null) return formatOf(meta);
+            } catch (Exception ignored) {
+            }
+        }
         try {
-            return e.func_183027_f();
-        } catch (RuntimeException ex) {
+            PackMetadataSection section = (PackMetadataSection) e.getResourcePack()
+                    .getPackMetadata(repo().rprMetadataSerializer, "pack");
+            return section == null ? -1 : section.getPackFormat();
+        } catch (Exception ex) {
             return -1;
+        } finally {
+            // Avoid leaking an open FileResourcePack handle if this entry isn't active yet.
+            if (!repo().getRepositoryEntries().contains(e)) {
+                e.closeResourcePack();
+            }
+        }
+    }
+
+    private static int formatOf(PackMeta meta) {
+        if (meta == null) return -1;
+        if (meta.supports(1)) return 1;
+        if (meta.packFormat != null) return meta.packFormat.major;
+        return 1;
+    }
+
+    private static String stripBom(String text) {
+        return text != null && !text.isEmpty() && text.charAt(0) == '\uFEFF' ? text.substring(1) : text;
+    }
+
+    private static void closeQuietly(InputStream in) {
+        if (in != null) {
+            try {
+                in.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -293,6 +355,7 @@ public final class LegacyApplier {
         List<String> after = PackStack.without(before, PackStack.fileId(fileName), null);
         core().history().record(before, after, title, false, System.currentTimeMillis());
         next.toastPack = null;
+        if (fileName != null && fileName.equalsIgnoreCase(next.target)) next.target = null;
         request(after, done, title);
     }
 
@@ -393,7 +456,14 @@ public final class LegacyApplier {
         List<ResourcePackRepository.Entry> entries = new ArrayList<ResourcePackRepository.Entry>();
         for (String id : target) {
             ResourcePackRepository.Entry e = entry(PackStack.fileName(id));
-            if (e != null) entries.add(e);
+            if (e != null) {
+                // If an updated zip overwrote the same filename, close its cached ZipFile so
+                // refreshResources() reads the fresh archive instead of a stale handle.
+                if (batch.target != null && batch.target.equalsIgnoreCase(e.getResourcePackName())) {
+                    e.closeResourcePack();
+                }
+                entries.add(e);
+            }
         }
         reloads++;
         long start = System.nanoTime();
@@ -401,6 +471,11 @@ public final class LegacyApplier {
         // Taken before the selection changes: what 1.8.9 knows now, and the entries it does not.
         Kept kept = kept(mc);
         Throwable error = reload(mc, repo, entries, kept);
+        // Release Windows zip locks on packs that were removed or replaced so deleteAfter succeeds.
+        List<ResourcePackRepository.Entry> activeNow = repo.getRepositoryEntries();
+        for (ResourcePackRepository.Entry prev : before) {
+            if (!activeNow.contains(prev)) prev.closeResourcePack();
+        }
         // 1.8.9 catches a texture stitching error itself: it clears every pack, reloads the
         // defaults and saves that. The packs from before (without the new one) go back on.
         lastRolledBack = !entries.isEmpty() && repo.getRepositoryEntries().isEmpty();
@@ -462,7 +537,7 @@ public final class LegacyApplier {
                 public void run() {
                     try {
                         for (String f : delete) {
-                            if (!inUse.contains(f)) core.library().deleteManaged(dir, f);
+                            if (f != null && !inUse.contains(f.toLowerCase(Locale.ROOT))) core.library().deleteManaged(dir, f);
                         }
                         core.library().retryDeletes(dir, inUse);
                     } catch (Exception e) {

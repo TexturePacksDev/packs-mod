@@ -47,7 +47,7 @@ public final class UpdatePromptScreen extends Screen {
         buttons.add(new ProgressButton(ID_OPEN, left, btnY, rowW, 20, Ui.tr("packs.update.open")));
         buttons.add(new ButtonWidget(ID_SKIP, left, btnY + 26, halfW, 20, Ui.tr("packs.update.skip")));
         buttons.add(new ButtonWidget(ID_LATER, left + halfW + BUTTON_GAP, btnY + 26, halfW, 20, Ui.tr("packs.update.later")));
-        versions = "v" + update.currentVersion + "  ->  v" + update.latestVersion;
+        versions = Ui.tr("packs.update.versions", update.currentVersion, update.latestVersion);
         detail.clear();
         detail.addAll(textRenderer.split(Ui.tr("packs.update.detail"), Math.max(200, Math.min(300, width - 48))));
         int top = height / 2 - 58;

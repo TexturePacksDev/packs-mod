@@ -160,7 +160,7 @@ public final class PacksScreen extends PacksGui {
                     : file.endsWith(".zip") ? file.substring(0, file.length() - 4) : file;
         }
         tooltip(resourcePacks, name == null ? Ui.trOr("packs.footer.no_active", "No pack active")
-                : Ui.trOr("packs.footer.active", "Active: %s").replace("%s", name));
+                : Ui.tr("packs.footer.active", name));
     }
 
     @Override

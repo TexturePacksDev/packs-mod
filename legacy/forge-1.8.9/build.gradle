@@ -139,6 +139,7 @@ gradle.taskGraph.whenReady { graph ->
 
 jar {
     exclude 'META-INF/*.RSA', 'META-INF/*.SF', 'META-INF/*.DSA', 'packs-certs/README.md'
+    from('../../LICENSE') { rename { 'LICENSE_packs' } }
     manifest {
         attributes([
                 'Specification-Title'   : 'packs',
@@ -162,6 +163,7 @@ task checkSrgNames {
         def zip = new java.util.zip.ZipFile(jarFile)
         def classes = zip.entries().findAll { it.name.endsWith('.class') && it.name.startsWith('gg/texturepacks/mod/legacy/') }.collect { it.name.replace('.class', '').replace('/', '.') }
         zip.close()
+        if (classes.isEmpty()) throw new GradleException('reobf jar contains no gg.texturepacks.mod.legacy classes')
         def proc = ([javap.absolutePath, '-c', '-p', '-classpath', jarFile.absolutePath] + classes).execute()
         def out = new StringBuilder(), err = new StringBuilder()
         proc.waitForProcessOutput(out, err)

@@ -35,16 +35,22 @@ public final class Io {
         File dir = target.getAbsoluteFile().getParentFile();
         if (dir != null) mkdirs(dir);
         File tmp = new File(dir, target.getName() + ".tmp" + Long.toHexString(ThreadLocalRandom.current().nextLong() & Long.MAX_VALUE));
-        FileOutputStream out = new FileOutputStream(tmp);
+        boolean ok = false;
         try {
-            out.write(data);
-        } catch (IOException e) {
-            closeQuietly(out);
-            tmp.delete();
-            throw e;
+            FileOutputStream out = new FileOutputStream(tmp);
+            boolean written = false;
+            try {
+                out.write(data);
+                written = true;
+            } finally {
+                if (written) out.close();
+                else closeQuietly(out);
+            }
+            moveAtomic(tmp, target);
+            ok = true;
+        } finally {
+            if (!ok) tmp.delete();
         }
-        out.close();
-        moveAtomic(tmp, target);
     }
 
     /** Moves a file, atomically where the file system allows it, replacing the target. */
@@ -53,9 +59,6 @@ public final class Io {
             Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            from.delete();
-            throw e;
         }
     }
 

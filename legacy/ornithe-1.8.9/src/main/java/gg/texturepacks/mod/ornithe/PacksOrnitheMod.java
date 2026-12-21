@@ -13,10 +13,10 @@ import gg.texturepacks.mod.ornithe.gui.UpdatePromptScreen;
 import gg.texturepacks.mod.ornithe.platform.Log4jSink;
 import gg.texturepacks.mod.ornithe.social.LookAtCard;
 import gg.texturepacks.mod.ornithe.social.Presence;
+import gg.texturepacks.mod.ornithe.social.TabIcons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.menu.TitleScreen;
 import net.minecraft.client.options.KeyBinding;
 import net.minecraft.client.resource.manager.ReloadableResourceManager;
 import net.minecraft.client.resource.manager.ResourceManager;
@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  */
 public final class PacksOrnitheMod implements ClientModInitializer {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.2";
     private static final int PREWARM_IDLE_TICKS = 40;
 
     private static KeyBinding openKey;
@@ -100,8 +100,9 @@ public final class PacksOrnitheMod implements ClientModInitializer {
         return openKey;
     }
 
-    /** Hook for frame-end diagnostics if needed. */
+    /** Hook for frame-end cleanup and diagnostics. */
     public static void afterFrame() {
+        TabIcons.endFrame();
         if (dev != null) dev.afterFrame();
     }
 

@@ -3,6 +3,8 @@ package gg.texturepacks.mod.gui.compat;
 import net.minecraft.server.packs.repository.Pack;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Packs that options.txt never lists although they are selected: loaders hide their mods' own
@@ -21,8 +23,8 @@ public final class HiddenPacks {
     //?} else {
     /*private static final String[] NAMES = {"fabric$isHidden", "isHidden"};
     *///?}
-    private static volatile Method method;
-    private static volatile boolean looked;
+    private static final ConcurrentHashMap<Class<?>, Optional<Method>> CACHE =
+            new ConcurrentHashMap<Class<?>, Optional<Method>>();
 
     private HiddenPacks() {
     }
@@ -38,22 +40,21 @@ public final class HiddenPacks {
     }
 
     private static Method method(Pack pack) {
-        if (looked) return method;
-        Method found = null;
+        return CACHE.computeIfAbsent(pack.getClass(), HiddenPacks::find).orElse(null);
+    }
+
+    private static Optional<Method> find(Class<?> type) {
         for (String name : NAMES) {
             try {
-                Method m = pack.getClass().getMethod(name);
+                Method m = type.getMethod(name);
                 if (m.getReturnType() == boolean.class) {
                     m.setAccessible(true);
-                    found = m;
-                    break;
+                    return Optional.of(m);
                 }
             } catch (Throwable ignored) {
                 // not this loader
             }
         }
-        method = found;
-        looked = true;
-        return found;
+        return Optional.empty();
     }
 }

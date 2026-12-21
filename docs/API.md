@@ -18,7 +18,7 @@ Host: `https://api.texturepacks.gg`. All paths below are relative to it and star
 `GET /mod/v1/config` (public, `s-maxage=300`)
 ```json
 {
-  "minModVersion": "0.1.0", "latestModVersion": "0.1.0", "message": null,
+  "minModVersion": "1.1.2", "latestModVersion": "1.1.2", "message": null,
   "features": { "presence": true, "recolor": true, "enthusiasts": true, "install": true },
   "presence": { "heartbeatSeconds": 90, "lookupTtlSeconds": 300, "maxBatch": 200 },
   "limits": { "free": { "packs": 50, "recolors": 5 }, "member": { "packs": 250, "recolors": 50 }, "conversions": "unlimited" },
@@ -39,7 +39,7 @@ The site's media is WebP; Minecraft cannot decode it and we will not bundle a de
 
 ## Sign-in: Mojang session handshake
 
-1. `POST /mod/v1/auth/challenge` `{ "uuid": "<dashed>", "name": "Steve", "installId": "<uuid>", "client": { "mc": "1.21.11", "loader": "fabric", "loaderVersion": "0.20.1", "mod": "0.1.0", "os": "windows" } }`
+1. `POST /mod/v1/auth/challenge` `{ "uuid": "<dashed>", "name": "Steve", "installId": "<uuid>", "client": { "mc": "1.21.11", "loader": "fabric", "loaderVersion": "0.20.1", "mod": "1.1.2", "os": "windows" } }`
    → `{ "challengeId": "<opaque>", "serverId": "<vanilla-form hash>", "expiresIn": 30 }`. Redis TTL 30 s, single use. 20/min per network. `challengeId` is 8 to 256 chars of `[A-Za-z0-9._~-]` (the mod refuses anything else).
 2. The mod computes the join id itself, never trusting the answer's `serverId`: `serverId = minecraftDigest("texturepacks.gg/mod:" + challengeId)`, where `minecraftDigest` is SHA-1 of the UTF-8 text written as Java's `new BigInteger(sha1).toString(16)` (signed, no leading zeros; the backend's `minecraftDigest()` in `src/mod/minecraft-digest.ts` already does this). The server must generate the same value for the challenge and may keep returning it in the answer (the mod logs a warning when they differ). Domain separation means a compromised server or a `packs.api` override can never hand the mod the `serverId` of a real server login (relay attack). The mod then calls Mojang `join` through the game's own session service with that `serverId` (the access token never reaches Packs).
    - Changed 2026-11-07 (M1 review fix): before, the mod joined with the server's random `serverId`. Backend: replace `newServerId()` with `minecraftDigest("texturepacks.gg/mod:" + challengeId)` and keep using it for `hasJoined`.

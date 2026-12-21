@@ -342,7 +342,7 @@ public final class PresenceService {
             synchronized (lock) {
                 if (e.isRateLimited()) pausedUntil = clock.now() + Math.max(10, e.retryAfterSeconds) * 1000L;
                 else pausedUntil = clock.now() + 30_000L;
-                pending.addAll(batch);
+                if (inWorld && enabled()) pending.addAll(batch);
                 // Our entry was not refreshed: announce again once the pause is over.
                 if (announce && inWorld) heartbeatDue = true;
             }
@@ -350,7 +350,7 @@ public final class PresenceService {
         } finally {
             synchronized (lock) {
                 calling = false;
-                scheduleFlushLocked(0);
+                if (inWorld) scheduleFlushLocked(0);
             }
         }
     }

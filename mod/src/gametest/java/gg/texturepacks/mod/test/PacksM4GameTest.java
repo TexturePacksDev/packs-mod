@@ -27,6 +27,7 @@ import gg.texturepacks.mod.gui.QuickSwitcher;
 import gg.texturepacks.mod.gui.Screens;
 import gg.texturepacks.mod.gui.WhatPacksSendsScreen;
 import gg.texturepacks.mod.gui.compat.FrameProbe;
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.gui.discover.DiscoverState;
 import gg.texturepacks.mod.gui.discover.Sections;
 import gg.texturepacks.mod.gui.pack.PackScreen;
@@ -1234,7 +1235,7 @@ public class PacksM4GameTest implements FabricClientGameTest {
 
     private static void collect(List<? extends GuiEventListener> children, List<AbstractWidget> out) {
         for (GuiEventListener c : children) {
-            if (c instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0) out.add(w);
+            if (c instanceof AbstractWidget w && Widgets.isShown(w) && w.getWidth() > 0 && w.getHeight() > 0) out.add(w);
             else if (c instanceof net.minecraft.client.gui.components.events.ContainerEventHandler h
                     && !(c instanceof net.minecraft.client.gui.components.AbstractSelectionList<?>)) collect(h.children(), out);
         }

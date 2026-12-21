@@ -4,6 +4,8 @@ import gg.texturepacks.mod.core.platform.GameInfo;
 import gg.texturepacks.mod.legacy.PacksLegacyMod;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.ForgeVersion;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 
 import java.io.File;
 
@@ -22,6 +24,17 @@ public final class LegacyGameInfo implements GameInfo {
 
     @Override
     public String modVersion() {
+        Loader loader = Loader.instance();
+        if (loader != null) {
+            ModContainer container = loader.getIndexedModList().get(PacksLegacyMod.MOD_ID);
+            if (container != null) {
+                String v = container.getVersion();
+                if (v != null && !v.isEmpty()) {
+                    int plus = v.indexOf('+');
+                    return plus > 0 ? v.substring(0, plus) : v;
+                }
+            }
+        }
         return PacksLegacyMod.VERSION;
     }
 

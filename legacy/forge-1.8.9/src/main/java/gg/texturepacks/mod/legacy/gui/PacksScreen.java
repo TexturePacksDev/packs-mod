@@ -273,6 +273,7 @@ public final class PacksScreen extends PacksGui {
 
     @Override
     public void onGuiClosed() {
+        Keyboard.enableRepeatEvents(false);
         super.onGuiClosed();
         for (Panel p : panels) {
             if (p != null) p.removed();

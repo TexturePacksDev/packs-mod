@@ -84,7 +84,7 @@ public final class Toasts {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(BACKGROUND);
         new Gui().drawTexturedModalRect(x, y, 96, 202, 160, 32);
-        Ui.image(Ui.PACKS_ICON, x + 8, y + 8, 15, 15, 15, 15, 1f);
+        Ui.image(Ui.PACKS_ICON, x + 8, y + 8, 16, 16, 16, 16, 1f);
         if (line2 == null) {
             mc.fontRendererObj.drawString(line1, x + 30, y + 12, 0xFFFFFFFF);
         } else {

@@ -11,7 +11,7 @@ import gg.texturepacks.mod.core.util.Log;
  * enabled and syncs {@code sharePack} locally and with {@code PUT /mod/v1/me/presence}.
  */
 public final class SharingController {
-    private boolean busy;
+    private volatile boolean busy;
     private String lastReconcile;
     private long lastReconcileAt;
 
@@ -59,11 +59,12 @@ public final class SharingController {
                 core.api().putPresenceSettings(icon, share);
             } catch (ApiException e) {
                 Log.debug("presence settings failed: " + e.code);
+            } finally {
+                core.mainThread().execute(() -> {
+                    busy = false;
+                    core.auth().refreshMe();
+                });
             }
-            core.mainThread().execute(() -> {
-                busy = false;
-                core.auth().refreshMe();
-            });
             return null;
         });
     }

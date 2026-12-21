@@ -97,6 +97,11 @@ public final class Likes {
         }
     }
 
+    /** Writes any pending state to disk immediately (shutdown). */
+    public void flush() {
+        file.writeNow();
+    }
+
     public void addListener(Listener listener) {
         listeners.add(listener);
     }

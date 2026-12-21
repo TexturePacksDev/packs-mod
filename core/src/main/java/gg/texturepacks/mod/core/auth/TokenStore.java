@@ -186,7 +186,8 @@ public class TokenStore {
     }
 
     private static void restrict(File f) {
-        // Best effort: owner-only on POSIX systems. Windows profiles are private to the user already.
+        // Best effort: owner-only on POSIX systems. On Windows these calls toggle the read-only attribute.
+        if (File.separatorChar != '/') return;
         f.setReadable(false, false);
         f.setReadable(true, true);
         f.setWritable(false, false);

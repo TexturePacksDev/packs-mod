@@ -71,8 +71,13 @@ public final class TexCompat {
         //? if >=26.4 {
         /*TextureResources resources = TextureResources.from2dImage(() -> "packs remote image", pixels,
                 RenderSystem.getSamplerCache().getClampToEdge(linear ? FilterMode.LINEAR : FilterMode.NEAREST));
+        try {
+            textures.registerProvider(id, new ExternalTextureProvider(resources));
+        } catch (RuntimeException e) {
+            resources.close();
+            throw e;
+        }
         pixels.close(); // copied to the GPU
-        textures.registerProvider(id, new ExternalTextureProvider(resources));
         return () -> {
             textures.release(id);
             resources.close();

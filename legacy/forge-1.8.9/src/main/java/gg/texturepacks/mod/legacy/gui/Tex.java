@@ -56,22 +56,22 @@ public final class Tex {
 
         public final String url;
         final boolean linear;
-        int state;
+        volatile int state;
         /** The GL texture name, 0 when none. */
         int glId;
         public int width;
         public int height;
         long bytes;
         long readyAt;
-        long failedAt;
+        volatile long failedAt;
         /** When the first request was sent (gallery load times). */
         long requestedAt;
-        int failures;
+        volatile int failures;
         /** The server has no such image, or its bytes are not a picture: never asked again. */
-        boolean gone;
+        volatile boolean gone;
         int lastFrame;
-        ImageService.Request request;
-        DecodedImage pending;
+        volatile ImageService.Request request;
+        volatile DecodedImage pending;
 
         Image(String url, boolean linear) {
             this.url = url;
@@ -355,11 +355,15 @@ public final class Tex {
     private final List<String> goneUrls = new ArrayList<String>();
 
     private void noteGone(String url) {
-        if (goneUrls.size() < 50) goneUrls.add(url);
+        synchronized (goneUrls) {
+            if (goneUrls.size() < 50) goneUrls.add(url);
+        }
     }
 
     public List<String> goneUrls() {
-        return new ArrayList<String>(goneUrls);
+        synchronized (goneUrls) {
+            return new ArrayList<String>(goneUrls);
+        }
     }
 
     /** Textures alive right now (smoke log). */

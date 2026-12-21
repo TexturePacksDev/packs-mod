@@ -13,6 +13,7 @@ import java.util.Optional;
 public final class OrnitheGameInfo implements GameInfo {
     private final File gameDir;
     private final File resourcePacksDir;
+    private final String modVersion;
     private final String loaderVersion;
 
     /** Main thread (asks the game for its folders, no disk access). */
@@ -20,13 +21,21 @@ public final class OrnitheGameInfo implements GameInfo {
         Minecraft mc = Minecraft.getInstance();
         this.gameDir = mc.gameDir;
         this.resourcePacksDir = mc.getResourcePacks().getDirectory();
+        Optional<ModContainer> self = FabricLoader.getInstance().getModContainer(PacksOrnitheMod.MOD_ID);
+        String resolved = self.isPresent() ? self.get().getMetadata().getVersion().getFriendlyString() : null;
+        if (resolved != null && !resolved.isEmpty()) {
+            int plus = resolved.indexOf('+');
+            this.modVersion = plus > 0 ? resolved.substring(0, plus) : resolved;
+        } else {
+            this.modVersion = PacksOrnitheMod.VERSION;
+        }
         Optional<ModContainer> loader = FabricLoader.getInstance().getModContainer("fabricloader");
         this.loaderVersion = loader.isPresent() ? loader.get().getMetadata().getVersion().getFriendlyString() : "unknown";
     }
 
     @Override
     public String modVersion() {
-        return PacksOrnitheMod.VERSION;
+        return modVersion;
     }
 
     @Override

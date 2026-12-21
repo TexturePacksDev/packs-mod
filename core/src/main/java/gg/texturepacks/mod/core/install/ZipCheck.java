@@ -87,12 +87,9 @@ public final class ZipCheck {
                 if (!safeName(name)) throw new Rejected("unsafe path in zip");
                 long size = e.getSize();
                 long compressed = e.getCompressedSize();
-                if (size > 0) {
-                    total += size;
-                    if (total > MAX_UNCOMPRESSED) throw new Rejected("unpacks too large");
-                    if (compressed > 0 && size > 16L * 1024 * 1024 && size / compressed > MAX_RATIO) {
-                        throw new Rejected("suspicious compression");
-                    }
+                total = addEntrySize(total, size);
+                if (size > 0 && compressed > 0 && size > 16L * 1024 * 1024 && size / compressed > MAX_RATIO) {
+                    throw new Rejected("suspicious compression");
                 }
                 if (!e.isDirectory() && name.equals("pack.mcmeta")) packMeta = true;
             }
@@ -101,6 +98,16 @@ public final class ZipCheck {
         } finally {
             zip.close();
         }
+    }
+
+    /** Adds an entry's reported uncompressed size without signed overflow. */
+    static long addEntrySize(long total, long size) throws Rejected {
+        if (size < -1) throw new Rejected("invalid entry size");
+        if (size > 0) {
+            if (size > MAX_UNCOMPRESSED - total) throw new Rejected("unpacks too large");
+            return total + size;
+        }
+        return total;
     }
 
     /** Relative, no parent segments, no drive letters, no NUL. */

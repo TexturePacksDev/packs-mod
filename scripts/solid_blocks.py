@@ -92,126 +92,126 @@ def model_refs(state):
 
 
 def solid_sets(jar_path):
-    z = zipfile.ZipFile(jar_path)
-    names = set(z.namelist())
-    models = {}
-    for n in names:
-        if n.startswith("assets/minecraft/models/block/") and n.endswith(".json"):
-            name = "minecraft:block/" + n[len("assets/minecraft/models/block/"):-5]
-            try:
-                models[name] = json.loads(z.read(n))
-            except Exception:
-                pass
+    with zipfile.ZipFile(jar_path) as z:
+        names = set(z.namelist())
+        models = {}
+        for n in names:
+            if n.startswith("assets/minecraft/models/block/") and n.endswith(".json"):
+                name = "minecraft:block/" + n[len("assets/minecraft/models/block/"):-5]
+                try:
+                    models[name] = json.loads(z.read(n))
+                except Exception:
+                    pass
 
-    def chain(name):
-        seen = set()
-        out = []
-        while name and name not in seen:
-            seen.add(name)
-            out.append(name)
-            m = models.get(name)
-            if m is None:
-                break
-            name = norm(m.get("parent"))
-        return out
+        def chain(name):
+            seen = set()
+            out = []
+            while name and name not in seen:
+                seen.add(name)
+                out.append(name)
+                m = models.get(name)
+                if m is None:
+                    break
+                name = norm(m.get("parent"))
+            return out
 
-    shapes = {}
-    for name in models:
-        elements = None
-        for p in chain(name):
-            mm = models.get(p) or {}
-            if "elements" in mm:
-                elements = mm["elements"]
-                break
-        if elements is None or (isinstance(elements, list) and not elements):
-            shapes[name] = "empty"
-        elif full_cube(elements):
-            shapes[name] = "full"
-        else:
-            shapes[name] = "partial"
+        shapes = {}
+        for name in models:
+            elements = None
+            for p in chain(name):
+                mm = models.get(p) or {}
+                if "elements" in mm:
+                    elements = mm["elements"]
+                    break
+            if elements is None or (isinstance(elements, list) and not elements):
+                shapes[name] = "empty"
+            elif full_cube(elements):
+                shapes[name] = "full"
+            else:
+                shapes[name] = "partial"
 
-    cube_models = {}
-    texture_folder = {}
-    for name, m in models.items():
-        parents = chain(name)
-        elements = None
-        for p in parents:
-            mm = models.get(p) or {}
-            if "elements" in mm:
-                elements = mm["elements"]
-                break
-        if not full_cube(elements):
-            continue
-        if any(p in SKIP_PARENTS for p in parents):
-            continue
-        # Models that render cutout or translucent say so (render_type) in some versions.
-        rt = None
-        for p in parents:
-            mm = models.get(p) or {}
-            if "render_type" in mm:
-                rt = mm["render_type"]
-                break
-        if rt and "solid" not in rt:
-            continue
-        tex = {}
-        for p in reversed(parents):
-            tex.update((models.get(p) or {}).get("textures", {}))
-        used = set()
-        for key, ref in tex.items():
-            if isinstance(ref, dict):
-                ref = ref.get("sprite")
-            if not isinstance(ref, str) or ref.startswith("#"):
+        cube_models = {}
+        texture_folder = {}
+        for name, m in models.items():
+            parents = chain(name)
+            elements = None
+            for p in parents:
+                mm = models.get(p) or {}
+                if "elements" in mm:
+                    elements = mm["elements"]
+                    break
+            if not full_cube(elements):
                 continue
-            ref = tex_norm(ref)
-            # 1.13 and newer keep block textures in textures/block/, 1.8 to 1.12 in textures/blocks/.
-            for folder in TEXTURE_FOLDERS:
-                if ref.startswith("minecraft:" + folder + "/"):
-                    used.add(ref[len("minecraft:" + folder + "/"):])
-                    texture_folder[ref[len("minecraft:" + folder + "/"):]] = folder
-        if used:
-            cube_models[name] = used
+            if any(p in SKIP_PARENTS for p in parents):
+                continue
+            # Models that render cutout or translucent say so (render_type) in some versions.
+            rt = None
+            for p in parents:
+                mm = models.get(p) or {}
+                if "render_type" in mm:
+                    rt = mm["render_type"]
+                    break
+            if rt and "solid" not in rt:
+                continue
+            tex = {}
+            for p in reversed(parents):
+                tex.update((models.get(p) or {}).get("textures", {}))
+            used = set()
+            for key, ref in tex.items():
+                if isinstance(ref, dict):
+                    ref = ref.get("sprite")
+                if not isinstance(ref, str) or ref.startswith("#"):
+                    continue
+                ref = tex_norm(ref)
+                # 1.13 and newer keep block textures in textures/block/, 1.8 to 1.12 in textures/blocks/.
+                for folder in TEXTURE_FOLDERS:
+                    if ref.startswith("minecraft:" + folder + "/"):
+                        used.add(ref[len("minecraft:" + folder + "/"):])
+                        texture_folder[ref[len("minecraft:" + folder + "/"):]] = folder
+            if used:
+                cube_models[name] = used
 
-    textures = set()
-    for used in cube_models.values():
-        textures |= used
-    solid_textures = set()
-    for t in textures:
-        path = "assets/minecraft/textures/" + texture_folder.get(t, "block") + "/" + t + ".png"
-        if path not in names:
-            continue
-        if path + ".mcmeta" in names:
-            continue  # animated (fire, magma, sea lantern frames): skip, strips are tall
-        img = Image.open(io.BytesIO(z.read(path))).convert("RGBA")
-        if img.getchannel("A").getextrema()[0] < 255:
-            continue
-        solid_textures.add(t)
+        textures = set()
+        for used in cube_models.values():
+            textures |= used
+        solid_textures = set()
+        for t in textures:
+            path = "assets/minecraft/textures/" + texture_folder.get(t, "block") + "/" + t + ".png"
+            if path not in names:
+                continue
+            if path + ".mcmeta" in names:
+                continue  # animated (fire, magma, sea lantern frames): skip, strips are tall
+            img = Image.open(io.BytesIO(z.read(path))).convert("RGBA")
+            if img.getchannel("A").getextrema()[0] < 255:
+                continue
+            solid_textures.add(t)
 
-    solid_models = {n[len("minecraft:block/"):] for n, used in cube_models.items() if used <= solid_textures}
+        solid_models = {n[len("minecraft:block/"):] for n, used in cube_models.items() if used <= solid_textures}
 
-    parents = {}
-    for model in solid_models:
-        for p in chain("minecraft:block/" + model):
-            mm = models.get(p)
-            if mm is None or "elements" in mm:
-                break
-            parent = norm(mm.get("parent"))
-            if parent is None or not parent.startswith("minecraft:block/"):
-                break
-            parents[p[len("minecraft:block/"):]] = parent[len("minecraft:block/"):]
+        parents = {}
+        for model in solid_models:
+            for p in chain("minecraft:block/" + model):
+                mm = models.get(p)
+                if mm is None or "elements" in mm:
+                    break
+                parent = norm(mm.get("parent"))
+                if parent is None or not parent.startswith("minecraft:block/"):
+                    break
+                parents[p[len("minecraft:block/"):]] = parent[len("minecraft:block/"):]
 
-    solid_blocks = set()
-    for n in names:
-        if not (n.startswith("assets/minecraft/blockstates/") and n.endswith(".json")):
-            continue
-        try:
-            state = json.loads(z.read(n))
-        except Exception:
-            continue
-        refs = model_refs(state)
-        if refs and all(r.startswith("minecraft:block/") and r[len("minecraft:block/"):] in solid_models for r in refs):
-            solid_blocks.add(n[len("assets/minecraft/blockstates/"):-5])
-    plain_shapes = {n[len("minecraft:block/"):]: v for n, v in shapes.items()}
-    return solid_textures, solid_models, solid_blocks, plain_shapes, parents
+        solid_blocks = set()
+        for n in names:
+            if not (n.startswith("assets/minecraft/blockstates/") and n.endswith(".json")):
+                continue
+            try:
+                state = json.loads(z.read(n))
+            except Exception:
+                continue
+            refs = model_refs(state)
+            if refs and all(r.startswith("minecraft:block/") and r[len("minecraft:block/"):] in solid_models for r in refs):
+                solid_blocks.add(n[len("assets/minecraft/blockstates/"):-5])
+        plain_shapes = {n[len("minecraft:block/"):]: v for n, v in shapes.items()}
+        return solid_textures, solid_models, solid_blocks, plain_shapes, parents
 
 
 def main(jars):

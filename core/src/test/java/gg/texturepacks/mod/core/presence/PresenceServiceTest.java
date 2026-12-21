@@ -122,6 +122,7 @@ class PresenceServiceTest {
     @Test
     void batchesAreCappedAndRateLimited() {
         PresenceService service = service();
+        service.onWorldJoin();
         List<UUID> crowd = new ArrayList<UUID>();
         for (int i = 0; i < 120; i++) crowd.add(v4("cccc", i));
         service.request(crowd);
@@ -202,6 +203,7 @@ class PresenceServiceTest {
     @Test
     void failuresBackOffAndRetry() {
         PresenceService service = service();
+        service.onWorldJoin();
         fake.setHandler(r -> FakeHttp.withHeader(FakeHttp.json(429, "{\"error\":\"rate-limited\",\"retryAfterSeconds\":20}"), "Retry-After", "20"));
         UUID member = v4("aaaa", 9);
         service.get(member);

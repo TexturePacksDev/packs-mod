@@ -106,7 +106,9 @@ public final class HttpPipeline {
         if (!"GET".equals(request.method) || request.stream) {
             return run(request);
         }
-        String key = request.url + "|" + (request.header("Authorization") != null ? "auth" : "anon");
+        String inm = request.header("If-None-Match");
+        String key = request.url + "|" + (request.header("Authorization") != null ? "auth" : "anon")
+                + "|" + (inm != null ? inm : "");
         CompletableFuture<HttpResponse> mine = new CompletableFuture<HttpResponse>();
         CompletableFuture<HttpResponse> existing = inFlight.putIfAbsent(key, mine);
         if (existing != null) {
@@ -183,7 +185,11 @@ public final class HttpPipeline {
             response = gunzip(response, original.maxBytes);
         }
         if (response.status == 429 && !isQuotaAnswer(response)) {
-            int seconds = retryAfterSeconds(response.header("retry-after"));
+            int seconds = retryAfterSeconds(response.header("retry-after"), clock.now());
+            if (seconds <= 0 && response.body != null && response.body.length > 0) {
+                Integer bodyRetry = Json.integer(Json.parseObjectOrNull(new String(response.body, Json.UTF8)), "retryAfterSeconds");
+                if (bodyRetry != null && bodyRetry > 0) seconds = bodyRetry;
+            }
             pause(original.method, original.url, seconds <= 0 ? 30 : seconds);
         }
         if (original.etag && response.status == 200 && response.body != null) {
@@ -203,7 +209,12 @@ public final class HttpPipeline {
             if (location == null || hop >= MAX_REDIRECTS) {
                 throw new ApiException(response.status, ApiException.BAD_RESPONSE, "Too many redirects", 0, null, null);
             }
-            String next = URI.create(current.url).resolve(location.trim()).toString();
+            String next;
+            try {
+                next = URI.create(current.url).resolve(location.trim()).toString();
+            } catch (IllegalArgumentException e) {
+                throw ApiException.badResponse(response.status, e);
+            }
             HttpRequest.Builder b = current.toBuilder().url(next).removeHeader("If-None-Match");
             if (response.status == 303 || ((response.status == 301 || response.status == 302) && !"GET".equals(current.method))) {
                 b.method("GET").body(null, null).removeHeader("Content-Type");
@@ -227,7 +238,15 @@ public final class HttpPipeline {
 
     private static boolean isTrustedScheme(String url) {
         String lower = url.toLowerCase(Locale.ROOT);
-        return lower.startsWith("https://") || lower.startsWith("http://localhost") || lower.startsWith("http://127.0.0.1");
+        if (lower.startsWith("https://")) return true;
+        return isLocalHttpPrefix(lower, "http://localhost") || isLocalHttpPrefix(lower, "http://127.0.0.1");
+    }
+
+    private static boolean isLocalHttpPrefix(String lowerUrl, String prefix) {
+        if (!lowerUrl.startsWith(prefix)) return false;
+        if (lowerUrl.length() == prefix.length()) return true;
+        char next = lowerUrl.charAt(prefix.length());
+        return next == ':' || next == '/';
     }
 
     /**
@@ -346,6 +365,11 @@ public final class HttpPipeline {
 
     /** Parses Retry-After as seconds or an HTTP date. Returns 0 when absent or unparsable. */
     public static int retryAfterSeconds(String value) {
+        return retryAfterSeconds(value, System.currentTimeMillis());
+    }
+
+    /** Parses Retry-After as seconds or an HTTP date relative to {@code nowMs}. Returns 0 when absent or unparsable. */
+    public static int retryAfterSeconds(String value, long nowMs) {
         if (value == null) return 0;
         String v = value.trim();
         try {
@@ -356,7 +380,7 @@ public final class HttpPipeline {
         SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
         format.setTimeZone(TimeZone.getTimeZone("GMT"));
         try {
-            long millis = format.parse(v).getTime() - System.currentTimeMillis();
+            long millis = format.parse(v).getTime() - nowMs;
             // Clamp: a date far in the future must not overflow into "retry now".
             return (int) Math.max(0, Math.min(86_400L, (millis + 999) / 1000));
         } catch (ParseException e) {

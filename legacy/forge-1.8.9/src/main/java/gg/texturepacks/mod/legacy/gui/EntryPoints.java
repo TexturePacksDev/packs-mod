@@ -172,7 +172,13 @@ public final class EntryPoints {
     private static void open(GuiScreen s) {
         if (GuiScreen.isCtrlKeyDown()) return;
         if (s instanceof GuiMainMenu || s instanceof GuiIngameMenu || s instanceof GuiOptions || s instanceof GuiScreenResourcePacks) {
-            if (Minecraft.getMinecraft().currentScreen == s) LegacyClient.openScreen(s);
+            if (Minecraft.getMinecraft().currentScreen == s) {
+                if (s instanceof GuiScreenResourcePacks) {
+                    browsedFrom = new WeakReference<GuiScreen>(s);
+                    reloadsAtBrowse = LegacyApplier.get().reloads();
+                }
+                LegacyClient.openScreen(s);
+            }
         }
     }
 }

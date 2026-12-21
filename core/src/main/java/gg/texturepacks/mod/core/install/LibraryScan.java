@@ -14,10 +14,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What is in resourcepacks/ for the Library tab: the packs the mod installed (with fresh cards
@@ -164,11 +167,15 @@ public final class LibraryScan {
             sort(listed);
             progress.onListed(listed);
         }
+        boolean changed = false;
         for (Item item : items) {
-            if (item.sha256 == null && !item.folder) item.sha256 = hash(new File(dir, item.file), item);
+            if (item.sha256 == null && !item.folder) {
+                item.sha256 = hash(new File(dir, item.file), item);
+                if (item.sha256 != null) changed = true;
+            }
         }
         // Forget what we knew about files that are gone.
-        boolean changed = known.files.keySet().retainAll(names(items));
+        changed |= known.files.keySet().retainAll(names(items));
         if (online) changed |= ask(items, now);
         for (Item item : items) {
             Known k = known.files.get(item.file);
@@ -191,43 +198,54 @@ public final class LibraryScan {
     /** Batch for the mod's installs (fresh cards), identify for the player's unknown zips. */
     private boolean ask(List<Item> items, long now) {
         boolean changed = false;
-        List<String> slugs = new ArrayList<String>();
+        Set<String> slugSet = new LinkedHashSet<String>();
         for (Item item : items) {
-            if (item.entry != null && !slugs.contains(item.entry.slug) && slugs.size() < 100) slugs.add(item.entry.slug);
+            if (item.entry != null && item.entry.slug != null) slugSet.add(item.entry.slug);
         }
-        if (!slugs.isEmpty()) {
-            try {
-                Map<String, ModCard> bySlug = new HashMap<String, ModCard>();
-                for (ModCard c : api.batch(slugs).items) bySlug.put(c.slug, c);
-                for (Item item : items) {
-                    if (item.entry != null) item.card = bySlug.get(item.entry.slug);
+        if (!slugSet.isEmpty()) {
+            List<String> slugs = new ArrayList<String>(slugSet);
+            Map<String, ModCard> bySlug = new HashMap<String, ModCard>();
+            for (int i = 0; i < slugs.size(); i += 100) {
+                List<String> chunk = slugs.subList(i, Math.min(i + 100, slugs.size()));
+                try {
+                    for (ModCard c : api.batch(chunk).items) bySlug.put(c.slug, c);
+                } catch (ApiException e) {
+                    Log.debug("library batch failed: " + e.code);
+                    break;
                 }
-            } catch (ApiException e) {
-                Log.debug("library batch failed: " + e.code);
+            }
+            for (Item item : items) {
+                if (item.entry != null) item.card = bySlug.get(item.entry.slug);
             }
         }
-        List<String> unknown = new ArrayList<String>();
+        Set<String> unknownSet = new LinkedHashSet<String>();
         for (Item item : items) {
             if (item.entry != null || item.sha256 == null) continue;
             Known k = known.files.get(item.file);
             if (k != null && (k.card != null || (k.checkedAt > 0 && now - k.checkedAt < IDENTIFY_AGAIN_MS))) continue;
-            if (!unknown.contains(item.sha256) && unknown.size() < 100) unknown.add(item.sha256);
+            unknownSet.add(item.sha256);
         }
-        if (!unknown.isEmpty()) {
-            try {
-                Map<String, ModCard> matches = api.identify(unknown).matches;
-                Map<String, ModCard> lower = new HashMap<String, ModCard>();
-                for (Map.Entry<String, ModCard> e : matches.entrySet()) lower.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
-                for (Item item : items) {
-                    if (item.entry != null || item.sha256 == null || !unknown.contains(item.sha256)) continue;
-                    Known k = known.files.get(item.file);
-                    if (k == null) continue;
-                    k.card = lower.get(item.sha256);
-                    k.checkedAt = now;
-                    changed = true;
+        if (!unknownSet.isEmpty()) {
+            List<String> unknown = new ArrayList<String>(unknownSet);
+            for (int i = 0; i < unknown.size(); i += 100) {
+                List<String> chunk = unknown.subList(i, Math.min(i + 100, unknown.size()));
+                Set<String> chunkSet = new HashSet<String>(chunk);
+                try {
+                    Map<String, ModCard> matches = api.identify(chunk).matches;
+                    Map<String, ModCard> lower = new HashMap<String, ModCard>();
+                    for (Map.Entry<String, ModCard> e : matches.entrySet()) lower.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
+                    for (Item item : items) {
+                        if (item.entry != null || item.sha256 == null || !chunkSet.contains(item.sha256)) continue;
+                        Known k = known.files.get(item.file);
+                        if (k == null) continue;
+                        k.card = lower.get(item.sha256);
+                        k.checkedAt = now;
+                        changed = true;
+                    }
+                } catch (ApiException e) {
+                    Log.debug("identify failed: " + e.code);
+                    break;
                 }
-            } catch (ApiException e) {
-                Log.debug("identify failed: " + e.code);
             }
         }
         return changed;

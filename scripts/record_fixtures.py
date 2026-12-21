@@ -35,7 +35,7 @@ from PIL import Image
 
 API = "https://api.texturepacks.gg"
 MOD_IMG = API + "/mod/v1/img"
-UA = "PacksMod/0.1.0-dev (fixture recorder; +https://texturepacks.gg)"
+UA = "PacksMod/1.1.2 (fixture recorder; +https://texturepacks.gg)"
 PACE_SECONDS = 0.25
 SITE_COLORS = ["red", "orange", "yellow", "lime", "green", "cyan", "blue", "purple", "pink",
                "brown", "white", "gray", "black"]
@@ -259,6 +259,8 @@ def recorded(out, url):
     if not m:
         return False
     img = os.path.join(out, "img")
+    if not os.path.isdir(img):
+        return False
     return any(os.path.isfile(os.path.join(img, w, m.group(2) + "." + m.group(3))) for w in os.listdir(img))
 
 
@@ -322,7 +324,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--packs", type=int, default=60)
     parser.add_argument("--gallery-packs", type=int, default=15)
-    parser.add_argument("--target-fmt", type=int, default=97, help="pack format the detail install block is written for")
+    parser.add_argument("--target-fmt", type=int, default=104, help="pack format the detail install block is written for")
     parser.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fixtures"))
     parser.add_argument("--fill-images", action="store_true", help="only make every referenced image exist (see above)")
     args = parser.parse_args()
@@ -395,7 +397,7 @@ def main():
         json.dump({"resolutions": [r["value"] for r in filters.get("resolutions") or []],
                    "tags": tags, "sorts": ["popular", "trending", "new", "liked"]}, f, indent=1)
     config = {
-        "minModVersion": "0.1.0", "latestModVersion": "0.1.0", "message": None,
+        "minModVersion": "1.1.2", "latestModVersion": "1.1.2", "message": None,
         "features": {"presence": True, "recolor": True, "enthusiasts": True, "install": True},
         "presence": {"heartbeatSeconds": 90, "lookupTtlSeconds": 300, "maxBatch": 200},
         "limits": {"free": {"packs": 50, "recolors": 5}, "member": {"packs": 250, "recolors": 50}, "conversions": "unlimited"},

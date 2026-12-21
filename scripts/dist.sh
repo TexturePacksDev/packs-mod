@@ -2,10 +2,10 @@
 # Builds the release jars of every node from this checkout into dist/ (gitignored) with clear names,
 # and writes dist/README.txt (which file goes with which Minecraft version and loader, sizes, SHA-256).
 #
-#   scripts/dist.sh            # core tests, every modern node, the 1.8.9 Forge jar
+#   scripts/dist.sh            # core tests, every modern node, 1.8.9 & 1.7.10 legacy jars
 #   scripts/dist.sh --no-build # only collect jars that were already built
 #
-# Needs JDK 25 (JAVA_HOME, or the Eclipse Adoptium default path) for the modern build and a JDK 8
+# Needs JDK 25 (JAVA_HOME, or auto-detected JDK 25) for the modern build and a JDK 8
 # for 1.8.9 (PACKS_JDK8_HOME, else the Eclipse Adoptium jdk-8* folder). Machine rules: 4 workers,
 # the 2 GB heaps from gradle.properties, no daemon left behind by the legacy build.
 set -euo pipefail
@@ -14,9 +14,22 @@ ROOT=$(pwd)
 VERSION=$(grep '^mod.version=' gradle.properties | cut -d= -f2)
 
 if [ "${1:-}" != "--no-build" ]; then
-  export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot}"
+  if [ -z "${JAVA_HOME:-}" ]; then
+    for cand in \
+      "/c/Program Files/Eclipse Adoptium/"jdk-25* \
+      "/c/Program Files/Java/"jdk-25* \
+      /c/Users/*/.jdks/*25* \
+      "/usr/lib/jvm/"java-25* \
+      "${HOME:-}"/.jdks/*25*; do
+      if [ -x "$cand/bin/java" ] || [ -x "$cand/bin/java.exe" ]; then
+        export JAVA_HOME="$cand"
+        break
+      fi
+    done
+    if [ -z "${JAVA_HOME:-}" ]; then echo "no JDK 25 found: set JAVA_HOME" >&2; exit 1; fi
+  fi
   # No build cache: release jars and the test run come from this checkout's sources alone.
-  ./gradlew clean :core:test assemble --no-build-cache --max-workers=4
+  ./gradlew clean :checkCompatBoundary :core:checkNoMinecraft :core:test assemble :forge-1.7.10:checkSrgNames --no-build-cache --max-workers=4
   JDK8="${PACKS_JDK8_HOME:-}"
   if [ -z "$JDK8" ]; then JDK8=$(ls -d "/c/Program Files/Eclipse Adoptium/"jdk-8* 2>/dev/null | head -1 || true); fi
   if [ -z "$JDK8" ]; then echo "no JDK 8 found: set PACKS_JDK8_HOME" >&2; exit 1; fi
@@ -85,9 +98,14 @@ if [ ! -f "$ornithe" ]; then echo "missing $ornithe (build it with ./gradlew :or
 cp "$ornithe" "dist/packs-$VERSION+ornithe-1.8.9.jar"
 row "packs-$VERSION+ornithe-1.8.9.jar" "1.8.9" "ornithe" "8+" "Fabric Loader 0.16+, Ornithe Standard Libraries (OSL). Tested on OneClient 1.8.9."
 
+forge17=legacy/forge-1.7.10/build/libs/packs-"$VERSION"+forge-1.7.10.jar
+if [ ! -f "$forge17" ]; then echo "missing $forge17 (build it with ./gradlew :forge-1.7.10:build)" >&2; exit 1; fi
+cp "$forge17" "dist/packs-$VERSION+forge-1.7.10.jar"
+row "packs-$VERSION+forge-1.7.10.jar" "1.7.10" "forge" "8" "Forge 10.13.4.1614 (1.7.10)."
+
 {
   echo
-  echo "Not listed, not claimed: 26.1, 26.1.1, 1.21.9, 1.21.6, 1.21.7, 1.21.2, 1.21.3, 1.21, 1.20.x."
+  echo "Not listed, not claimed: 1.21.2, 1.21.3, 1.20.x."
   echo
   echo "Sizes and SHA-256:"
   for f in dist/*.jar; do

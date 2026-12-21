@@ -189,10 +189,11 @@ public final class Textures {
      */
     public Tex get(String url, int priority, boolean linear) {
         if (url == null || url.isEmpty()) return null;
-        Tex tex = byUrl.get(url);
+        String key = linear ? url + "|L" : url + "|N";
+        Tex tex = byUrl.get(key);
         if (tex == null) {
             tex = new Tex(url, linear);
-            byUrl.put(url, tex);
+            byUrl.put(key, tex);
         }
         tex.lastFrame = frame;
         if (tex.state == Tex.LOADING && priority < tex.priority) {

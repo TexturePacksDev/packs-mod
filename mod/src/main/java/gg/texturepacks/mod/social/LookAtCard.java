@@ -79,6 +79,7 @@ public final class LookAtCard {
     private static String hintKey = "";
     private static boolean showHint = true;
 
+    private static final String KEY_TOKEN = "\uE000PACKS_KEY\uE001";
     // The card's layout, prepared each tick so a frame only draws (no allocation)
     private static String keyLabel = "B";
     /** The hint split around the key name; {@code hintSplit} false draws {@link #hint} whole. */
@@ -141,24 +142,29 @@ public final class LookAtCard {
         if (hint == null || !keyName.getString().equals(hintKey)) {
             hintKey = keyName.getString();
             hint = Component.translatable("packs.look.view", keyName);
+            String template = Component.translatable("packs.look.view", KEY_TOKEN).getString();
+            int tokenIdx = template.indexOf(KEY_TOKEN);
+            hintSplit = tokenIdx >= 0 && template.indexOf(KEY_TOKEN, tokenIdx + KEY_TOKEN.length()) < 0;
+            if (hintSplit) {
+                hintBefore = template.substring(0, tokenIdx);
+                hintAfter = template.substring(tokenIdx + KEY_TOKEN.length());
+            } else {
+                hintBefore = "";
+                hintAfter = "";
+            }
         }
         // Key Hints off: the card shows the pack only.
         showHint = core.settings().keybindHint;
         layout(mc);
     }
 
-    /** Splits the hint around the key name ("Press ", key cap, " to view") and sizes the card. */
+    /** Sizes the card around the prepared hint split ("Press ", key cap, " to view"). */
     private static void layout(Minecraft mc) {
         keyLabel = hintKey.isEmpty() ? "B" : hintKey;
-        String hintStr = showHint && hint != null ? hint.getString() : "";
-        int keyIdx = showHint ? hintStr.indexOf(keyLabel) : -1;
-        hintSplit = keyIdx >= 0;
         keyLabelW = mc.font.width(keyLabel);
         keyCapW = Math.max(12, keyLabelW + 6);
         int hintW = 0;
-        if (hintSplit) {
-            hintBefore = hintStr.substring(0, keyIdx);
-            hintAfter = hintStr.substring(keyIdx + keyLabel.length());
+        if (showHint && hintSplit) {
             hintBeforeW = mc.font.width(hintBefore);
             hintW = hintBeforeW + keyCapW + mc.font.width(hintAfter);
         } else if (showHint && hint != null) {

@@ -32,6 +32,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -560,6 +561,11 @@ public final class AccountTab extends PacksTab {
                 g.text(line1Text, tx, ty + LINE, line1Color, true);
             }
             if (line2Text != null) g.text(line2Text, tx, ty + 2 * LINE, line2Color, true);
+        }
+
+        @Override
+        public List<TestTarget> clickTargetsForTest() {
+            return Collections.emptyList();
         }
 
         @Override

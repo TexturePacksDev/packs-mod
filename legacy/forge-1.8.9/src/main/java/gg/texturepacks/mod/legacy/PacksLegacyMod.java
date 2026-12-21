@@ -45,7 +45,7 @@ import org.lwjgl.input.Keyboard;
         acceptedMinecraftVersions = "[1.8.9]")
 public final class PacksLegacyMod {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.2";
     private static final int PREWARM_IDLE_TICKS = 40;
 
     private static KeyBinding openKey;

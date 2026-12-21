@@ -204,10 +204,11 @@ public final class DiskCache {
         for (Map.Entry<String, long[]> e : entries) {
             synchronized (lock) {
                 if (totalBytes <= target) return;
-                if (index.remove(e.getKey()) == null) continue;
+                if (index.get(e.getKey()) != e.getValue()) continue;
+                index.remove(e.getKey());
                 totalBytes -= e.getValue()[0];
+                new File(new File(dir, e.getKey().substring(0, 2)), e.getKey()).delete();
             }
-            new File(new File(dir, e.getKey().substring(0, 2)), e.getKey()).delete();
         }
     }
 

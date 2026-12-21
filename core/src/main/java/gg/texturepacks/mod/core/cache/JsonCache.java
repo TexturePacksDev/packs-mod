@@ -192,7 +192,7 @@ public final class JsonCache {
     public void expireAll() {
         for (String path : memory.keys()) {
             Slot s = memory.get(path);
-            if (s != null) memory.put(path, new Slot(s.value, 0L, s.etag));
+            if (s != null) memory.put(path, new Slot(s.value, Long.MIN_VALUE / 2, s.etag));
         }
     }
 }

@@ -93,6 +93,7 @@ public final class DiscoverPanel extends Panel {
     private boolean lastEnthusiast;
     private int playerTick;
 
+    private boolean active = true;
     private boolean narrow;
     private int left;
     private int contentW;
@@ -150,6 +151,7 @@ public final class DiscoverPanel extends Panel {
 
     @Override
     public void init(int width, int height) {
+        active = true;
         contentW = Ui.contentWidth(width);
         left = Ui.contentLeft(width);
         int right = left + contentW;
@@ -189,7 +191,7 @@ public final class DiscoverPanel extends Panel {
         OrnitheClient.whenReady(new Runnable() {
             @Override
             public void run() {
-                start();
+                if (active) start();
             }
         });
         scroll.value = (float) (DiscoverState.resultsMode() ? DiscoverState.resultsScroll : DiscoverState.homeScroll);
@@ -206,7 +208,7 @@ public final class DiscoverPanel extends Panel {
 
     private void start() {
         PacksCore core = OrnitheClient.coreOrNull();
-        if (core == null) return;
+        if (!active || core == null) return;
         recent = core.recents().cards(12);
         if (DiscoverState.resultsMode()) {
             ensureResults(core);
@@ -1110,6 +1112,7 @@ public final class DiscoverPanel extends Panel {
 
     @Override
     public void removed() {
+        active = false;
         if (homeLoad != null) homeLoad.cancel();
         homeLoad = null;
         for (Cancellable c : categoryLoads.values()) c.cancel();

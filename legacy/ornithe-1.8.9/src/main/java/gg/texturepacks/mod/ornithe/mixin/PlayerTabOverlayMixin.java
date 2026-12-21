@@ -21,27 +21,37 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PlayerTabOverlayMixin {
     @Unique
     private boolean packs$rendering;
+    @Unique
+    private int packs$renderFrame = -1;
 
     @Inject(method = "render(ILnet/minecraft/scoreboard/Scoreboard;Lnet/minecraft/scoreboard/ScoreboardObjective;)V", at = @At("HEAD"))
     private void packs$beginRender(int width, Scoreboard scoreboard, ScoreboardObjective objective, CallbackInfo ci) {
         packs$rendering = true;
+        packs$renderFrame = TabIcons.frame();
     }
 
     @Inject(method = "render(ILnet/minecraft/scoreboard/Scoreboard;Lnet/minecraft/scoreboard/ScoreboardObjective;)V", at = @At("RETURN"))
     private void packs$endRender(int width, Scoreboard scoreboard, ScoreboardObjective objective, CallbackInfo ci) {
         packs$rendering = false;
+        packs$renderFrame = -1;
     }
 
     @Inject(method = "getDisplayName(Lnet/minecraft/client/network/PlayerInfo;)Ljava/lang/String;", at = @At("RETURN"), cancellable = true)
     private void packs$padDisplayName(PlayerInfo info, CallbackInfoReturnable<String> cir) {
-        if (!packs$rendering) return;
+        if (!packs$rendering || packs$renderFrame != TabIcons.frame()) {
+            packs$rendering = false;
+            return;
+        }
         String padded = TabIcons.padName(info, cir.getReturnValue());
         if (padded != null) cir.setReturnValue(padded);
     }
 
     @Inject(method = "renderPing(IIILnet/minecraft/client/network/PlayerInfo;)V", at = @At("TAIL"))
     private void packs$drawTabIcon(int columnWidth, int x, int y, PlayerInfo info, CallbackInfo ci) {
-        if (!packs$rendering) return;
+        if (!packs$rendering || packs$renderFrame != TabIcons.frame()) {
+            packs$rendering = false;
+            return;
+        }
         TabIcons.drawIcon(x, y, info);
     }
 }

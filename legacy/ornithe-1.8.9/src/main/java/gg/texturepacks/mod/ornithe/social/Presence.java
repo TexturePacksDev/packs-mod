@@ -55,6 +55,7 @@ public final class Presence {
             } else {
                 core.presence().onWorldLeave();
                 LookAtCard.reset();
+                LookAtCard.clearCombat();
             }
         }
         if (!now || ticks++ % COLLECT_EVERY_TICKS != 0) return;

@@ -33,20 +33,23 @@ button). Release jars are collected into `dist/` via `scripts/dist.sh`.
 
 | Minecraft | Loader | Java | Release jar | Verification | Notes |
 |---|---|---|---|---|---|
-| 26.3 | Fabric (Loader 0.20.1+, Fabric API 0.165.2) | 25 | `packs-0.1.0+fabric-26.3.jar` | client gametests + live Modrinth profile tested | |
-| 26.2 | Fabric (Fabric API 0.161.0) | 25 | `packs-0.1.0+fabric-26.2.jar`, 563,109 B | gametests: 174 PASS; Get 1357 ms | `_gametest-26.2.log`, `26.2-*.png` | |
-| 26.1.2 | Fabric (Fabric API 0.155.3) | 25 | `packs-0.1.0+fabric-26.1.2.jar`, 562,980 B | gametests: 174 PASS; Get 1354 ms | `_gametest-26.1.2.log`, `26.1.2-*.png` | |
-| 1.21.11 | Fabric (Fabric API 0.141.6) | 21 | `packs-0.1.0+fabric-1.21.11.jar`, 554,993 B | gametests: 174 PASS; Get 1304 ms | `_gametest-1.21.11.log`, `1.21.11-*.png` | |
-| 1.21.10 | Fabric (Fabric API 0.138.4) | 21 | `packs-0.1.0+fabric-1.21.10.jar`, 554,755 B | gametests: 174 PASS; Get 1293 ms | `_gametest-1.21.10.log`, `1.21.10-*.png` | |
-| 1.21.8 | Fabric (Fabric API 0.136.1) | 21 | `packs-0.1.0+fabric-1.21.8.jar`, 554,293 B | gametests: 174 PASS; Get 1282 ms | `_gametest-1.21.8.log`, `1.21.8-*.png` | |
-| 1.21.5 | Fabric (Fabric API 0.128.2) | 21 | `packs-0.1.0+fabric-1.21.5.jar`, 554,813 B | gametests: 174 PASS; Get 1269 ms | `_gametest-1.21.5.log`, `1.21.5-*.png` | |
-| 1.21.4 | Fabric (Fabric API 0.119.4) | 21 | `packs-0.1.0+fabric-1.21.4.jar`, 554,057 B | gametests: 174 PASS; Get 1274 ms | `_gametest-1.21.4.log`, `1.21.4-*.png` | |
-| 1.21.1 | Fabric (Fabric API 0.116.17) | 21 | `packs-0.1.0+fabric-1.21.1.jar`, 553,866 B | smoke walk: Get with 1 reload (1276 ms), hooks ran (name tag 728, tab list 976, repository 5), fake player is a Packs player | `_smoke-1.21.1.log`, `smoke-1.21.1/` (11 shots) | no client gametest API: recolor, QoL, layout passes not exercised there |
-| 26.3 | NeoForge 26.3.0.101+ | 25 | `packs-0.1.0+neoforge-26.3.jar`, 561,991 B | smoke walk: Get 1 reload (1359 ms), hooks (1760, 824, 5), Mods list Config opens Packs Settings | `_smoke-26.3-neoforge.log`, `smoke-26.3-neoforge/` (12 shots) | smoke walk only (no gametest framework on NeoForge) |
-| 1.21.11 | NeoForge 21.11.48+ | 21 | `packs-0.1.0+neoforge-1.21.11.jar`, 558,823 B | smoke walk: Get 1 reload (1345 ms), hooks (671, 862, 5), Mods list Config | `_smoke-1.21.11-neoforge.log`, `smoke-1.21.11-neoforge/` | smoke walk only |
-| 1.21.1 | NeoForge 21.1.265+ | 21 | `packs-0.1.0+neoforge-1.21.1.jar`, 557,721 B | smoke walk: Get 1 reload (1250 ms), hooks (730, 978, 5), Mods list Config | `_smoke-1.21.1-neoforge.log`, `smoke-1.21.1-neoforge/` | smoke walk only |
-| 1.8.9 | Ornithe (Fabric Loader 0.16+, OSL) | 8+ | `packs-0.1.0+ornithe-1.8.9.jar` | Live OneClient 1.8.9 E2E verified (239 mods, Java 25, Argentum, Cera, OneConfig, PolyPlus, Packed Packs): 0 failures, download + auto-equip + Undo + PackedPacksScreen Browse button | Calamus Gen 2 (`ploceus` 1.19.2, Feather `build.2`) |
-| 1.8.9 | Forge 11.15.1.2318 | 8 | `packs-0.1.0+forge-1.8.9.jar` (SRG checked) | 1.8.9 live smoke walk: 0 failures, fresh download + auto-equip + undo + recolor + world features | `legacy/forge-1.8.9/build/dist/` |
+| 26.4 | Fabric (Loader 0.20.1+, Fabric API 0.169.3) | 25 | `packs-1.1.2+fabric-26.4.jar` | smoke walk (Get 1 reload / 803 ms, seamless 17 frames / 0 fallbacks, hooks 356/446/5, fake player true) + ButtonWalk (124 PASS, 0 FAIL) | |
+| 26.3 | Fabric (Loader 0.20.1+, Fabric API 0.165.2) | 25 | `packs-1.1.2+fabric-26.3.jar` | client gametests + live Modrinth profile tested | |
+| 26.2 | Fabric (Fabric API 0.161.0) | 25 | `packs-1.1.2+fabric-26.2.jar`, 563,109 B | gametests: 174 PASS; Get 1357 ms | `_gametest-26.2.log`, `26.2-*.png` | |
+| 26.1.2 | Fabric (Fabric API 0.155.3) | 25 | `packs-1.1.2+fabric-26.1.2.jar`, 562,980 B | gametests: 174 PASS; Get 1354 ms | `_gametest-26.1.2.log`, `26.1.2-*.png` | |
+| 1.21.11 | Fabric (Fabric API 0.141.6) | 21 | `packs-1.1.2+fabric-1.21.11.jar`, 554,993 B | gametests: 174 PASS; Get 1304 ms | `_gametest-1.21.11.log`, `1.21.11-*.png` | |
+| 1.21.10 | Fabric (Fabric API 0.138.4) | 21 | `packs-1.1.2+fabric-1.21.10.jar`, 554,755 B | gametests: 174 PASS; Get 1293 ms | `_gametest-1.21.10.log`, `1.21.10-*.png` | |
+| 1.21.8 | Fabric (Fabric API 0.136.1) | 21 | `packs-1.1.2+fabric-1.21.8.jar`, 554,293 B | gametests: 174 PASS; Get 1282 ms | `_gametest-1.21.8.log`, `1.21.8-*.png` | |
+| 1.21.5 | Fabric (Fabric API 0.128.2) | 21 | `packs-1.1.2+fabric-1.21.5.jar`, 554,813 B | gametests: 174 PASS; Get 1269 ms | `_gametest-1.21.5.log`, `1.21.5-*.png` | |
+| 1.21.4 | Fabric (Fabric API 0.119.4) | 21 | `packs-1.1.2+fabric-1.21.4.jar`, 554,057 B | gametests: 174 PASS; Get 1274 ms | `_gametest-1.21.4.log`, `1.21.4-*.png` | |
+| 1.21.1 | Fabric (Fabric API 0.116.17) | 21 | `packs-1.1.2+fabric-1.21.1.jar`, 553,866 B | smoke walk: Get with 1 reload (1276 ms), hooks ran (name tag 728, tab list 976, repository 5), fake player is a Packs player | `_smoke-1.21.1.log`, `smoke-1.21.1/` (11 shots) | no client gametest API: recolor, QoL, layout passes not exercised there |
+| 26.4 | NeoForge 26.4.0.10-beta+ | 25 | `packs-1.1.2+neoforge-26.4.jar` | smoke walk (Get 1 reload / 1485 ms, seamless 10 frames / 0 fallbacks, hooks 469/242/5, Mods Config, fake player true) | |
+| 26.3 | NeoForge 26.3.0.101+ | 25 | `packs-1.1.2+neoforge-26.3.jar`, 561,991 B | smoke walk: Get 1 reload (1359 ms), hooks (1760, 824, 5), Mods list Config opens Packs Settings | `_smoke-26.3-neoforge.log`, `smoke-26.3-neoforge/` (12 shots) | smoke walk only (no gametest framework on NeoForge) |
+| 1.21.11 | NeoForge 21.11.48+ | 21 | `packs-1.1.2+neoforge-1.21.11.jar`, 558,823 B | smoke walk: Get 1 reload (1345 ms), hooks (671, 862, 5), Mods list Config | `_smoke-1.21.11-neoforge.log`, `smoke-1.21.11-neoforge/` | smoke walk only |
+| 1.21.1 | NeoForge 21.1.265+ | 21 | `packs-1.1.2+neoforge-1.21.1.jar`, 557,721 B | smoke walk: Get 1 reload (1250 ms), hooks (730, 978, 5), Mods list Config | `_smoke-1.21.1-neoforge.log`, `smoke-1.21.1-neoforge/` | smoke walk only |
+| 1.8.9 | Ornithe (Fabric Loader 0.16+, OSL) | 8+ | `packs-1.1.2+ornithe-1.8.9.jar` | Live OneClient 1.8.9 E2E verified (239 mods, Java 25, Argentum, Cera, OneConfig, PolyPlus, Packed Packs): 0 failures, download + auto-equip + Undo + PackedPacksScreen Browse button | Calamus Gen 2 (`ploceus` 1.19.2, Feather `build.2`) |
+| 1.8.9 | Forge 11.15.1.2318 | 8 | `packs-1.1.2+forge-1.8.9.jar` (SRG checked) | 1.8.9 live smoke walk: 0 failures, fresh download + auto-equip + undo + recolor + world features | `legacy/forge-1.8.9/build/dist/` |
+| 1.7.10 | Forge 10.13.4.1614 | 8 | `packs-1.1.2+forge-1.7.10.jar` (SRG checked) | 1.7.10 obfuscated `runObfClient` fixture smoke walk (135/135 PASS, 0 failures, 57/57 clicks, instant equip + undo + recolor + world features) + live API walk | `legacy/forge-1.7.10/build/libs/` (RetroFuturaGradle 2.0.10, MCP `stable_12`) |
 | 1.20.1 | Fabric | 17 | no (not a node) | no | | see below |
 
 At REL every jar claimed exactly the version it was launched on. Since P1 (above) four Fabric jars
@@ -190,7 +193,7 @@ continues without sound.
 
 Check the jar by hand (SRG names, size):
 ```
-javap -c -p -classpath build/dist/packs-forge-0.1.0+1.8.9.jar gg.texturepacks.mod.legacy.apply.LegacyApplier | grep func_
+javap -c -p -classpath build/dist/packs-forge-1.1.2+1.8.9.jar gg.texturepacks.mod.legacy.apply.LegacyApplier | grep func_
 ```
 
 ### Why ForgeGradle 2.1
@@ -230,3 +233,26 @@ It is a battle-tested toolchain for Minecraft 1.8.9 and still resolves cleanly
   must keep their SRG names after reobf (`func_175249_a`, `func_175243_a`, `func_175245_a`; check
   with javap on `TabIcons$Overlay`).
 - `KeyBinding.hash` keeps one binding per key code: two mods on one key means one never fires.
+
+## 1.7.10 Forge (RetroFuturaGradle 2.x, JDK 8 toolchain)
+
+Built inside the root Gradle 9 build as `:forge-1.7.10` (`legacy/forge-1.7.10/`) using RetroFuturaGradle
+2.0.10 (Forge `10.13.4.1614`, MCP `stable_12`, Java 8 toolchain). Bundles `:core` directly and runs
+`checkSrgNames` after `reobfJar`.
+
+```
+./gradlew :forge-1.7.10:build --max-workers=4                                           # verified SRG jar -> legacy/forge-1.7.10/build/libs/packs-<v>+forge-1.7.10.jar
+./gradlew :forge-1.7.10:runObfClient -Ppacks.fixtures -Ppacks.fixtures.account=member \
+    -Ppacks.smoke=<out dir> -Ppacks.width=1920 -Ppacks.height=1080 --max-workers=4      # full E2E walk on the obfuscated jar
+./gradlew :forge-1.7.10:runObfClient -Ppacks.smoke=<out dir> -Ppacks.smoke.live=true \
+    -Ppacks.width=1920 -Ppacks.height=1080 --max-workers=4                              # live API walk
+```
+
+### 1.7.10 traps
+- `FMLCommonHandler.instance().bus()` and `MinecraftForge.EVENT_BUS` are separate buses (`TickEvent` fires on FML bus; `GuiScreenEvent` / `RenderGameOverlayEvent` / `RenderLivingEvent` fire on Forge bus).
+- `Minecraft.addScheduledTask` does not exist: `LegacyMainThread` drains a `ConcurrentLinkedQueue` at `ClientTickEvent.Phase.START`.
+- `World.func_147447_a` mutates its first `Vec3` argument in place: always pass a copy so subsequent entity raycasts (`LookAtCard`) keep the true eye origin.
+- `GuiScreenEvent.KeyboardInputEvent` and `MouseInputEvent` do not exist in Forge 10.13.4.1614: `EntryPoints.onClientTickEnd` polls rising edges on supported menu screens.
+- There is no `GuiPlayerTabOverlay` or `NetworkPlayerInfo`: `TabIcons` hooks `RenderGameOverlayEvent.Pre` (`ElementType.PLAYER_LIST`), mirrors `GuiIngameForge.renderPlayerList`, and resolves player UUIDs from `Presence.uuidForName(...)` (backed by `theWorld.playerEntities`).
+- 1.7.10 skins are 64×32 (not 64×64) and there are no JSON block models (`SeeThroughGuard` allows apply immediately without false model warnings).
+- `ResourcePackRepository.func_148527_a` and `Minecraft.refreshResources()` do not close old `FileResourcePack` zip handles: `LegacyApplier` closes target/removed `Entry` zip handles explicitly so Windows file replacements and deletions always succeed.

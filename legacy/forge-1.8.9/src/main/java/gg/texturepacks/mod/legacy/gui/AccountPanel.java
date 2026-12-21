@@ -43,6 +43,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
     private GuiButton others;
     private GuiButton card;
     private AuthService.State state;
+    private boolean active;
     private boolean listening;
     private String memberLine;
     private GuiButton[] all = new GuiButton[0];
@@ -88,9 +89,11 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         screen.setTooltip(share, Ui.tr("packs.settings.share_pack.tooltip"));
         screen.setTooltip(others, Ui.tr("packs.settings.show_icons.tooltip"));
         screen.setTooltip(card, Ui.tr("packs.settings.look_card.tooltip"));
+        active = true;
         LegacyClient.whenReady(new Runnable() {
             @Override
             public void run() {
+                if (!active) return;
                 PacksCore core = LegacyClient.coreOrNull();
                 if (core == null) return;
                 if (!listening) {
@@ -279,7 +282,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
         Settings st = core.settings();
         switch (b.id) {
             case ID_SIGN:
-                if (core.auth().state().phase == AuthService.Phase.SIGNED_IN) {
+                if (core.auth().state().phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken()) {
                     core.auth().signOut();
                 } else {
                     SignIn.ensure(new SignIn.Result() {
@@ -334,6 +337,7 @@ public final class AccountPanel extends Panel implements AuthService.Listener {
 
     @Override
     public void removed() {
+        active = false;
         PacksCore core = LegacyClient.coreOrNull();
         if (core != null && listening) core.auth().removeListener(this);
         listening = false;

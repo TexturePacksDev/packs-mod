@@ -7,6 +7,7 @@ import gg.texturepacks.mod.core.api.dto.Catalog;
 import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.gui.discover.DiscoverState;
 import gg.texturepacks.mod.gui.pack.Gallery;
 import gg.texturepacks.mod.gui.pack.PackScreen;
@@ -103,7 +104,7 @@ public class PacksP2GameTest implements FabricClientGameTest {
                             PackScreen p = (PackScreen) Screens.current(client);
                             gg.texturepacks.mod.gui.pack.RelatedList r = p.relatedForTest();
                             Gallery g = p.galleryForTest();
-                            return r.visible && r.rows() >= 2 && r.bottomForTest() == g.getY() + g.getHeight() ? "" : "rows " + r.rows() + " visible " + r.visible
+                            return Widgets.isShown(r) && r.rows() >= 2 && r.bottomForTest() == g.getY() + g.getHeight() ? "" : "rows " + r.rows() + " visible " + Widgets.isShown(r)
                                     + " list bottom " + r.bottomForTest() + " gallery bottom " + (g.getY() + g.getHeight());
                         });
                         check(filled.isEmpty(), "More like this fills the right column down to the strip on " + name + (filled.isEmpty() ? "" : ": " + filled));
@@ -375,7 +376,7 @@ public class PacksP2GameTest implements FabricClientGameTest {
         AbstractWidget get = screen.getButtonForTest();
         int getRight = get.getX() + get.getWidth();
         gg.texturepacks.mod.gui.pack.ItemSlots slots = screen.slotsForTest();
-        if (slots.visible) {
+        if (Widgets.isShown(slots)) {
             int[] sl = slots.slotsForTest();
             if (sl[0] != get.getX() || sl[gg.texturepacks.mod.gui.pack.ItemSlots.SLOTS - 1] + sl[gg.texturepacks.mod.gui.pack.ItemSlots.SLOTS] != getRight) {
                 sb.append("item row spans ").append(sl[0]).append("..").append(sl[gg.texturepacks.mod.gui.pack.ItemSlots.SLOTS - 1] + sl[gg.texturepacks.mod.gui.pack.ItemSlots.SLOTS])
@@ -384,7 +385,7 @@ public class PacksP2GameTest implements FabricClientGameTest {
         }
         gg.texturepacks.mod.gui.pack.RelatedList related = screen.relatedForTest();
         boolean twoColumns = get.getX() > g.getX() + g.getWidth();
-        if (related.visible) {
+        if (Widgets.isShown(related)) {
             if (related.getX() != get.getX() || related.getX() + related.getWidth() != getRight) {
                 sb.append("related list spans ").append(related.getX()).append("..").append(related.getX() + related.getWidth())
                         .append(" not ").append(get.getX()).append("..").append(getRight).append("; ");
@@ -449,7 +450,7 @@ public class PacksP2GameTest implements FabricClientGameTest {
 
     private static void collect(List<? extends GuiEventListener> children, List<AbstractWidget> out) {
         for (GuiEventListener c : children) {
-            if (c instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0) out.add(w);
+            if (c instanceof AbstractWidget w && Widgets.isShown(w) && w.getWidth() > 0 && w.getHeight() > 0) out.add(w);
             else if (c instanceof net.minecraft.client.gui.components.events.ContainerEventHandler h
                     && !(c instanceof net.minecraft.client.gui.components.AbstractSelectionList<?>)) collect(h.children(), out);
         }

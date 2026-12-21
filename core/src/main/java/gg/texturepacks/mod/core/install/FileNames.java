@@ -46,7 +46,12 @@ public final class FileNames {
         // No leading dots (hidden files) and no trailing dots or spaces (Windows strips them).
         while (clean.startsWith(".")) clean = clean.substring(1);
         while (clean.endsWith(".") || clean.endsWith(" ")) clean = clean.substring(0, clean.length() - 1);
-        if (clean.length() > MAX_BASE) clean = clean.substring(0, MAX_BASE).trim();
+        if (clean.length() > MAX_BASE) {
+            int end = MAX_BASE;
+            if (Character.isHighSurrogate(clean.charAt(end - 1))) end--;
+            clean = clean.substring(0, end);
+            while (clean.endsWith(".") || clean.endsWith(" ")) clean = clean.substring(0, clean.length() - 1);
+        }
         if (clean.isEmpty()) clean = fallback == null || fallback.isEmpty() ? "pack" : sanitize(fallback, "pack").replaceAll("\\.zip$", "");
         String lower = clean.toLowerCase(Locale.ROOT);
         for (String r : RESERVED) {

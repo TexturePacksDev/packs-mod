@@ -11,6 +11,7 @@ import gg.texturepacks.mod.core.tasks.Clock;
 import gg.texturepacks.mod.core.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -107,6 +108,7 @@ public final class AuthService implements ApiClient.TokenProvider {
     private volatile State state = State.of(Phase.SIGNED_OUT);
     private volatile TokenStore.Saved current;
     private volatile String currentUuid;
+    private long authGeneration;
     private CompletableFuture<State> inFlight;
     private final List<CompletableFuture<State>> waiters = new ArrayList<CompletableFuture<State>>();
     private CancelToken linkPoll;
@@ -163,6 +165,7 @@ public final class AuthService implements ApiClient.TokenProvider {
         synchronized (lock) {
             if (inFlight != null && !inFlight.isDone()) return inFlight;
             if (state.phase == Phase.LINK_REQUIRED) return CompletableFuture.completedFuture(state);
+            final long gen = authGeneration;
             final CompletableFuture<State> future = new CompletableFuture<State>();
             inFlight = future;
             final Runnable work = new Runnable() {
@@ -170,9 +173,15 @@ public final class AuthService implements ApiClient.TokenProvider {
                 public void run() {
                     State result;
                     try {
-                        result = handshake(false, false);
+                        result = handshake(false, false, gen);
                     } catch (RuntimeException e) {
                         Log.warn("sign-in crashed", e);
+                        synchronized (lock) {
+                            if (gen != authGeneration) {
+                                future.complete(state);
+                                return;
+                            }
+                        }
                         result = setState(State.error(ApiException.HTTP, "Sign-in failed", 0));
                     }
                     future.complete(result);
@@ -201,11 +210,13 @@ public final class AuthService implements ApiClient.TokenProvider {
      * offline accounts at once.
      */
     public CompletableFuture<State> restore() {
+        final long gen;
         synchronized (lock) {
             if (inFlight != null && !inFlight.isDone()) return inFlight;
             CompletableFuture<State> running = renewalLocked();
             if (running != null) return running;
             if (state.phase != Phase.SIGNED_OUT) return CompletableFuture.completedFuture(state);
+            gen = authGeneration;
         }
         final CompletableFuture<State> future = new CompletableFuture<State>();
         background.execute(new Runnable() {
@@ -224,11 +235,22 @@ public final class AuthService implements ApiClient.TokenProvider {
                         return;
                     }
                     TokenStore.Saved saved = store.get(uuid);
-                    if (saved != null && saved.token != null && saved.expiresAt - clock.now() > REFRESH_WINDOW_MS
-                            && state.phase == Phase.SIGNED_OUT) {
-                        current = saved;
-                        // The last /me paints at once; refreshMe swaps in the fresh one.
-                        State signedIn = setState(new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0));
+                    if (saved != null && saved.token != null && saved.expiresAt - clock.now() > REFRESH_WINDOW_MS) {
+                        final State signedIn;
+                        final List<CompletableFuture<State>> done = new ArrayList<CompletableFuture<State>>();
+                        synchronized (lock) {
+                            if (gen != authGeneration || state.phase != Phase.SIGNED_OUT) {
+                                future.complete(state);
+                                return;
+                            }
+                            current = saved;
+                            // The last /me paints at once; refreshMe swaps in the fresh one.
+                            signedIn = new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0);
+                            state = signedIn;
+                            done.addAll(waiters);
+                            waiters.clear();
+                        }
+                        finishStateChange(signedIn, done);
                         refreshMe();
                         future.complete(signedIn);
                         return;
@@ -253,6 +275,7 @@ public final class AuthService implements ApiClient.TokenProvider {
      */
     public CompletableFuture<State> restoreOrRenew() {
         final CompletableFuture<State> future;
+        final long gen;
         synchronized (lock) {
             if (inFlight != null && !inFlight.isDone()) return inFlight;
             CompletableFuture<State> running = renewalLocked();
@@ -261,6 +284,7 @@ public final class AuthService implements ApiClient.TokenProvider {
                     || (state.phase == Phase.SIGNED_IN && current != null && current.expiresAt - clock.now() > REFRESH_WINDOW_MS)) {
                 return CompletableFuture.completedFuture(state);
             }
+            gen = authGeneration;
             future = new CompletableFuture<State>();
             renewal = future;
         }
@@ -269,7 +293,7 @@ public final class AuthService implements ApiClient.TokenProvider {
             public void run() {
                 State result = state;
                 try {
-                    result = renew();
+                    result = renew(gen);
                 } catch (RuntimeException e) {
                     Log.warn("renewing the sign-in failed", e);
                 } finally {
@@ -280,7 +304,7 @@ public final class AuthService implements ApiClient.TokenProvider {
         return future;
     }
 
-    private State renew() {
+    private State renew(long gen) {
         UUID profile = session.profileId();
         if (profile == null) return state;
         String uuid = profile.toString();
@@ -289,16 +313,27 @@ public final class AuthService implements ApiClient.TokenProvider {
         TokenStore.Saved saved = store.get(uuid);
         if (saved == null || saved.token == null) return state; // never signed in here: no Mojang call
         long left = saved.expiresAt - clock.now();
-        if (left > 0 && state.phase != Phase.SIGNED_IN) {
-            current = saved;
-            setState(new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0));
+        if (left > 0) {
+            State signedIn = null;
+            List<CompletableFuture<State>> done = new ArrayList<CompletableFuture<State>>();
+            synchronized (lock) {
+                if (gen != authGeneration) return state;
+                if (state.phase != Phase.SIGNED_IN) {
+                    current = saved;
+                    signedIn = new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0);
+                    state = signedIn;
+                    done.addAll(waiters);
+                    waiters.clear();
+                }
+            }
+            if (signedIn != null) finishStateChange(signedIn, done);
         }
         if (left > REFRESH_WINDOW_MS) {
             refreshMe();
             return state;
         }
         // Near or past expiry: a fresh token without the browser (the old one keeps working meanwhile).
-        return handshake(left > 0, true);
+        return handshake(left > 0, true, gen);
     }
 
     /** Completes when the state reaches SIGNED_IN, ERROR, OFFLINE_ACCOUNT or SIGNED_OUT. */
@@ -322,10 +357,16 @@ public final class AuthService implements ApiClient.TokenProvider {
 
     /** Revokes the session on the server and forgets the token. */
     public CompletableFuture<Void> signOut() {
-        final TokenStore.Saved saved = current;
-        final String uuid = currentUuid;
-        current = null;
-        cancelLink();
+        final TokenStore.Saved saved;
+        final String uuid;
+        synchronized (lock) {
+            authGeneration++;
+            saved = current;
+            uuid = currentUuid;
+            current = null;
+            if (linkPoll != null) linkPoll.cancel();
+            linkPoll = null;
+        }
         setState(State.of(Phase.SIGNED_OUT));
         final CompletableFuture<Void> done = new CompletableFuture<Void>();
         // auth.json is written on the background executor, never on the caller's (render) thread.
@@ -346,17 +387,32 @@ public final class AuthService implements ApiClient.TokenProvider {
 
     /** Fetches /me in the background and publishes it with the SIGNED_IN state. */
     public void refreshMe() {
-        if (state.phase != Phase.SIGNED_IN) return;
+        final long gen;
+        synchronized (lock) {
+            if (state.phase != Phase.SIGNED_IN) return;
+            gen = authGeneration;
+        }
         background.execute(new Runnable() {
             @Override
             public void run() {
                 try {
                     AuthDtos.Me me = api.me();
-                    if (state.phase == Phase.SIGNED_IN) {
-                        setState(new State(Phase.SIGNED_IN, me, null, null, null, 0));
-                        String uuid = currentUuid;
-                        if (uuid != null) store.putMe(uuid, me);
+                    final String uuid;
+                    final State next = new State(Phase.SIGNED_IN, me, null, null, null, 0);
+                    final List<CompletableFuture<State>> done = new ArrayList<CompletableFuture<State>>();
+                    synchronized (lock) {
+                        if (gen != authGeneration || state.phase != Phase.SIGNED_IN || current == null) return;
+                        uuid = currentUuid;
+                        state = next;
+                        done.addAll(waiters);
+                        waiters.clear();
                     }
+                    finishStateChange(next, done);
+                    boolean stillCurrent;
+                    synchronized (lock) {
+                        stillCurrent = gen == authGeneration;
+                    }
+                    if (stillCurrent && uuid != null) store.putMe(uuid, me);
                 } catch (ApiException e) {
                     Log.debug("me failed: " + e.code);
                 }
@@ -379,12 +435,13 @@ public final class AuthService implements ApiClient.TokenProvider {
             // Re-handshake in the background; the current token still works meanwhile.
             synchronized (lock) {
                 if ((inFlight == null || inFlight.isDone()) && renewalLocked() == null) {
+                    final long gen = authGeneration;
                     final CompletableFuture<State> future = new CompletableFuture<State>();
                     inFlight = future;
                     background.execute(new Runnable() {
                         @Override
                         public void run() {
-                            future.complete(handshake(true, false));
+                            future.complete(handshake(true, false, gen));
                         }
                     });
                 }
@@ -395,10 +452,14 @@ public final class AuthService implements ApiClient.TokenProvider {
 
     @Override
     public void onUnauthorized(String token) {
-        TokenStore.Saved saved = current;
-        if (saved == null || !saved.token.equals(token)) return;
-        current = null;
-        final String uuid = currentUuid;
+        final String uuid;
+        synchronized (lock) {
+            TokenStore.Saved saved = current;
+            if (saved == null || !saved.token.equals(token)) return;
+            authGeneration++;
+            current = null;
+            uuid = currentUuid;
+        }
         if (uuid != null) {
             background.execute(new Runnable() {
                 @Override
@@ -417,7 +478,7 @@ public final class AuthService implements ApiClient.TokenProvider {
      * @param silent   in the background without the player asking: a needed link is not started
      *                 and failures end SIGNED_OUT instead of showing an error
      */
-    private State handshake(boolean forceNew, boolean silent) {
+    private State handshake(boolean forceNew, boolean silent, long gen) {
         UUID profile = session.profileId();
         if (profile == null) return setState(State.error(ERR_NO_ACCOUNT, "No Minecraft account", 0));
         String uuid = profile.toString();
@@ -429,13 +490,27 @@ public final class AuthService implements ApiClient.TokenProvider {
         if (!forceNew) {
             TokenStore.Saved saved = store.get(uuid);
             if (saved != null && saved.token != null && saved.expiresAt - clock.now() > REFRESH_WINDOW_MS) {
-                current = saved;
-                State signedIn = setState(new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0));
+                final State signedIn;
+                final List<CompletableFuture<State>> done = new ArrayList<CompletableFuture<State>>();
+                synchronized (lock) {
+                    if (gen != authGeneration) return state;
+                    current = saved;
+                    signedIn = new State(Phase.SIGNED_IN, state.me != null ? state.me : saved.me, null, null, null, 0);
+                    state = signedIn;
+                    done.addAll(waiters);
+                    waiters.clear();
+                }
+                finishStateChange(signedIn, done);
                 refreshMe();
                 return signedIn;
             }
         }
-        if (!forceNew && !silent) setState(State.of(Phase.WORKING));
+        if (!forceNew && !silent) {
+            synchronized (lock) {
+                if (gen != authGeneration) return state;
+            }
+            setState(State.of(Phase.WORKING));
+        }
         try {
             AuthDtos.ChallengeRequest request = new AuthDtos.ChallengeRequest();
             request.uuid = uuid;
@@ -463,19 +538,28 @@ public final class AuthService implements ApiClient.TokenProvider {
             } catch (Exception e) {
                 String code = joinRefusal(e);
                 Log.info("Mojang join refused: " + Log.safe(e.getClass().getSimpleName()) + " (" + code + ")");
+                synchronized (lock) {
+                    if (gen != authGeneration) return state;
+                }
                 if (forceNew && current != null) return state; // keep the still valid token
                 return silent ? quietlySignedOut() : setState(State.error(code, "Minecraft could not confirm your account", 0));
             }
             AuthDtos.Result result = api.authVerify(challenge.challengeId);
             if (silent && !result.isSignedIn()) {
+                synchronized (lock) {
+                    if (gen != authGeneration) return state;
+                }
                 // The account is no longer linked (the player unlinked it on the website): forget the
                 // saved sign-in, so later world joins stop identifying this install. The browser step
                 // waits until the player asks for it.
                 forget(uuid);
                 return quietlySignedOut();
             }
-            return apply(uuid, result);
+            return apply(uuid, result, gen);
         } catch (ApiException e) {
+            synchronized (lock) {
+                if (gen != authGeneration) return state;
+            }
             if (silent && ACCOUNT_UNAVAILABLE.equals(e.code) && !e.isCloudflare()) {
                 // The Packs account is disabled (account-unavailable): the saved sign-in is of no use.
                 // Matched by the API's code, never by the status: a Cloudflare challenge or block page
@@ -532,32 +616,54 @@ public final class AuthService implements ApiClient.TokenProvider {
         return state.phase == Phase.SIGNED_OUT ? state : setState(State.of(Phase.SIGNED_OUT));
     }
 
-    private State apply(String uuid, AuthDtos.Result result) {
+    private State apply(String uuid, AuthDtos.Result result, long gen) {
         if (result.isSignedIn()) {
             TokenStore.Saved saved = new TokenStore.Saved(result.token, Iso.parseMillis(result.expiresAt, clock.now() + 23 * 3600_000L));
             saved.me = result.me;
-            current = saved;
-            store.put(uuid, saved);
-            return setState(new State(Phase.SIGNED_IN, result.me, null, null, null, 0));
+            final State next = new State(Phase.SIGNED_IN, result.me, null, null, null, 0);
+            final List<CompletableFuture<State>> done = new ArrayList<CompletableFuture<State>>();
+            synchronized (lock) {
+                if (gen != authGeneration) return state;
+                current = saved;
+                state = next;
+                done.addAll(waiters);
+                waiters.clear();
+            }
+            finishStateChange(next, done);
+            boolean stillCurrent;
+            synchronized (lock) {
+                stillCurrent = gen == authGeneration;
+            }
+            if (stillCurrent) store.put(uuid, saved);
+            return next;
         }
         if (AuthDtos.LINK_REQUIRED.equals(result.state) && result.link != null && result.link.pollToken != null) {
-            State linkState = setState(new State(Phase.LINK_REQUIRED, null, result.link, null, null, 0));
-            startLinkPoll(uuid, result.link);
+            final State linkState = new State(Phase.LINK_REQUIRED, null, result.link, null, null, 0);
+            synchronized (lock) {
+                if (gen != authGeneration) return state;
+                state = linkState;
+            }
+            finishStateChange(linkState, Collections.<CompletableFuture<State>>emptyList());
+            startLinkPoll(uuid, result.link, gen);
             return linkState;
+        }
+        synchronized (lock) {
+            if (gen != authGeneration) return state;
         }
         return setState(State.error(ApiException.BAD_RESPONSE, "Unexpected sign-in answer", 0));
     }
 
-    private void startLinkPoll(final String uuid, final AuthDtos.Link link) {
+    private void startLinkPoll(final String uuid, final AuthDtos.Link link, final long gen) {
         final CancelToken token = new CancelToken();
         synchronized (lock) {
+            if (gen != authGeneration) return;
             if (linkPoll != null) linkPoll.cancel();
             linkPoll = token;
         }
         background.execute(new Runnable() {
             @Override
             public void run() {
-                pollLink(uuid, link, token);
+                pollLink(uuid, link, token, gen);
             }
         });
     }
@@ -567,7 +673,7 @@ public final class AuthService implements ApiClient.TokenProvider {
         return gg.texturepacks.mod.core.util.Hashing.minecraftDigest(SERVER_ID_PREFIX + challengeId);
     }
 
-    private void pollLink(String uuid, AuthDtos.Link link, CancelToken token) {
+    private void pollLink(String uuid, AuthDtos.Link link, CancelToken token, long gen) {
         long expires = Iso.parseMillis(link.expiresAt, clock.now() + 10 * 60_000L);
         long backoff = 2000;
         long unknownBackoff = unknownStateBackoffMs;
@@ -597,7 +703,7 @@ public final class AuthService implements ApiClient.TokenProvider {
             }
             if (token.isCancelled()) return;
             if (result.isSignedIn()) {
-                apply(uuid, result);
+                apply(uuid, result, gen);
                 return;
             }
             if (AuthDtos.EXPIRED.equals(result.state)) {
@@ -627,6 +733,11 @@ public final class AuthService implements ApiClient.TokenProvider {
                 waiters.clear();
             }
         }
+        finishStateChange(next, done);
+        return next;
+    }
+
+    private void finishStateChange(final State next, List<CompletableFuture<State>> done) {
         for (CompletableFuture<State> f : done) f.complete(next);
         if (!listeners.isEmpty()) {
             main.execute(new Runnable() {
@@ -636,6 +747,5 @@ public final class AuthService implements ApiClient.TokenProvider {
                 }
             });
         }
-        return next;
     }
 }

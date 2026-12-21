@@ -120,7 +120,7 @@ public final class LookAtCard {
         PlayerEntity best = null;
         double bestDist = limit;
         for (PlayerEntity p : mc.world.players) {
-            if (p == view || p.isInvisibleTo(mc.player)) continue;
+            if (p == view || p.isSpectator() || p.isInvisibleTo(mc.player)) continue;
             if (p.squaredDistanceTo(view) > RANGE * RANGE) continue;
             Box box = p.getShape().expanded(0.1D, 0.1D, 0.1D);
             HitResult m = box.clip(eyes, end);
@@ -139,7 +139,7 @@ public final class LookAtCard {
     }
 
     public static boolean openIfShowing(Minecraft mc) {
-        if (showing == null) return false;
+        if (showing == null || mc.options.hideGui || mc.options.debugEnabled) return false;
         ModCard card = new ModCard();
         card.slug = showing.slug;
         card.title = showing.title;
@@ -161,7 +161,8 @@ public final class LookAtCard {
         int code = key == null ? 0 : key.getKeyCode();
         if (code == 0) return null;
         String language = Minecraft.getInstance().options.language;
-        if (hintCached == null || code != hintKeyCode || language != hintLanguage) {
+        if (hintCached == null || code != hintKeyCode
+                || !(language == null ? hintLanguage == null : language.equals(hintLanguage))) {
             hintKeyCode = code;
             hintLanguage = language;
             hintCached = Ui.tr("packs.look.view", GameOptions.getKeyName(code));

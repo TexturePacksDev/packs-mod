@@ -918,7 +918,7 @@ public final class PackScreen extends PacksGui {
             @Override
             public void failed(AuthService.State state) {
                 likeBusy = false;
-                Log.info("Packs like: sign-in did not finish (" + state.phase + ")");
+                Log.info("Packs like: sign-in did not finish (" + (state == null ? "unknown" : state.phase) + ")");
             }
         });
     }

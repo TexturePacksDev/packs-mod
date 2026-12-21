@@ -35,7 +35,7 @@ import org.lwjgl.input.Keyboard;
         acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*")
 public final class PacksLegacyMod {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "1.1.1";
+    public static final String VERSION = "1.1.2";
 
     private static KeyBinding openKey;
 

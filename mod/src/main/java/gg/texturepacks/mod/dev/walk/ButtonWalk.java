@@ -23,6 +23,7 @@ import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.PacksSettingsScreen;
 import gg.texturepacks.mod.gui.QuickSwitcher;
 import gg.texturepacks.mod.gui.Screens;
+import gg.texturepacks.mod.gui.SleekToggle;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.Mc;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
@@ -670,6 +671,8 @@ public final class ButtonWalk {
             d.screen(() -> null);
             return;
         }
+        // Click mutating Get/Apply/Remove last so it does not shrink RelatedList before later rows are clicked.
+        chosen.sort((a, b) -> Boolean.compare(a.widget instanceof ProgressButton, b.widget instanceof ProgressButton));
         // Right clicks: on the opened screen, one after another (none may change anything).
         for (Spot s : chosen) rightClickNoOp(screen, s);
         // Left clicks.
@@ -946,9 +949,11 @@ public final class ButtonWalk {
                 if (targets.isEmpty()) continue;
                 // Keys without the label where the label follows state (Get, Remove; Like, Remove like).
                 String owner = ownerKey(owners, p.getClass().getSimpleName());
+                String key = targets.size() == 1 ? langKey(p.getMessage()) : null;
+                String kind = p instanceof SleekToggle ? "toggle" : "packs";
                 for (PacksWidget.TestTarget t : targets) {
                     String base = p.getClass().getSimpleName() + (targets.size() == 1 && t.expect() == null ? "" : ":" + t.label());
-                    Spot s = add(out, seen, base, t.label(), null, "packs", t.expect(),
+                    Spot s = add(out, seen, base, t.label(), key, kind, t.expect(),
                             t.x() + t.w() / 2.0, t.y() + Math.min(t.h(), 30) / 2.0, sw, top, bottom, p);
                     if (s != null) {
                         s.ownerKey = owner;
@@ -1091,6 +1096,7 @@ public final class ButtonWalk {
         BUTTONS.put("packs.discover.filters", "screen:FiltersScreen");
         BUTTONS.put("packs.library.undo", "undo");
         BUTTONS.put("packs.library.folder_button", "opened:folder");
+        BUTTONS.put("packs.footer.resource_packs", "screen:PackSelectionScreen");
         BUTTONS.put("packs.library.order", "screen:PackSelectionScreen");
         BUTTONS.put("packs.library.profile", "profile");
         BUTTONS.put("packs.account.sign_in", "signin");
@@ -1133,8 +1139,15 @@ public final class ButtonWalk {
         if ("edit".equals(s.kind)) return "focus";
         if ("checkbox".equals(s.kind)) return "checkbox";
         String key = s.langKey;
+        if ("toggle".equals(s.kind)) {
+            if (key != null && SETTING_FIELDS.containsKey(key)) return "setting:" + SETTING_FIELDS.get(key);
+            return "toggle";
+        }
+        if ("\u2715".equals(s.label) || "\u2039 Back".equals(s.label)) return "leave:";
         if (key != null && back.containsKey(key)) return "leave:" + back.get(key);
         if ("gui.done".equals(key) || "gui.back".equals(key) || "gui.cancel".equals(key)) return "leave:";
+        if (key != null && key.startsWith("packs.sort.")) return "sort";
+        if ("packs.tab.discover".equals(key) || "packs.tab.account".equals(key)) return "tab:" + s.label;
         if ("cycle".equals(s.kind)) {
             if (key != null && SETTING_FIELDS.containsKey(key)) return "setting:" + SETTING_FIELDS.get(key);
             if ("packs.discover.sort".equals(key)) return "sort";
@@ -1191,6 +1204,7 @@ public final class ButtonWalk {
             case "focus":
                 return a.focused == spot.widget ? null : "focus on " + a.focusedName;
             case "checkbox":
+            case "toggle":
             case "label":
             case "cycle": {
                 String was = b.widgets.get(spot.widget);
@@ -1205,8 +1219,12 @@ public final class ButtonWalk {
             }
             case "sort":
                 return !a.sort.equals(b.sort) ? null : "sort still " + a.sort;
+            case "filter-chip":
+                return !a.discover.equals(b.discover) ? null : "discover state " + a.discover;
             case "filter-enthusiasts":
-                return !a.enthusiasts.equals(b.enthusiasts) ? null : "filter still " + a.enthusiasts;
+                return arg.isEmpty()
+                        ? (!a.enthusiasts.equals(b.enthusiasts) ? null : "filter still " + a.enthusiasts)
+                        : (arg.equals(a.enthusiasts) ? null : "filter is " + a.enthusiasts + ", expected " + arg);
             case "filters-cleared":
                 return a.filters == 0 && b.filters > 0 ? null : "filters " + b.filters + " -> " + a.filters;
             case "undo":
@@ -1360,7 +1378,9 @@ public final class ButtonWalk {
                 if (c instanceof AbstractWidget w && Widgets.isShown(w) && "packs.link.copy".equals(langKey(w.getMessage()))) s.copyVisible = true;
             }
         }
-        if (screen instanceof PacksScreen) {
+        if (screen instanceof PacksScreen ps) {
+            s.tab = ps.selectedTab() == 0 ? Component.translatable("packs.tab.discover").getString()
+                    : Component.translatable("packs.tab.account").getString();
             for (GuiEventListener c : screen.children()) collectTab(c, s);
         }
         return s;
@@ -1378,6 +1398,7 @@ public final class ButtonWalk {
                 b.append(w.getMessage().getString()).append('|').append(w.active).append(Widgets.isShown(w));
                 if (w instanceof EditBox e) b.append(" focused ").append(e.isFocused()).append(" value ").append(e.getValue());
                 if (w instanceof Checkbox cb) b.append(" selected ").append(cb.selected());
+                if (w instanceof SleekToggle st) b.append(" value ").append(st.value());
                 if (w instanceof TabButton tb) b.append(" selected ").append(tb.isSelected());
                 if (w instanceof PacksWidget p) b.append(" state ").append(p.stateForTest());
                 s.widgets.put(w, b.toString());
@@ -1511,8 +1532,9 @@ public final class ButtonWalk {
             PacksClient.coreOrNull().recents().clear();
         });
         d.screen(() -> new PacksScreen(new TitleScreen()));
+        d.until(mc -> Screens.current(mc) instanceof PacksScreen, "Packs open");
+        d.run(mc -> ((PacksScreen) Screens.current(mc)).selectTab(tab));
         d.until(mc -> Screens.current(mc) instanceof PacksScreen s && s.isSettled(), "Discover settled");
-        if (tab != 0) d.run(mc -> ((PacksScreen) Screens.current(mc)).selectTab(tab));
         d.ticks(8);
         waitImages();
     }

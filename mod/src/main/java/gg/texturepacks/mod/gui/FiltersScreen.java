@@ -10,6 +10,7 @@ import gg.texturepacks.mod.gui.compat.Gfx;
 import gg.texturepacks.mod.gui.compat.Keys;
 import gg.texturepacks.mod.gui.compat.PacksPopupScreen;
 import gg.texturepacks.mod.gui.compat.PacksWidget;
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.gui.discover.DiscoverState;
 import net.minecraft.client.gui.layouts.Layout;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -20,6 +21,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -108,7 +110,7 @@ public final class FiltersScreen extends PacksPopupScreen {
                             public void onData(Catalog.Filters data, boolean fresh) {
                                 boolean first = filters == null;
                                 filters = data;
-                                if (first) rebuildWidgets();
+                                if (first && Screens.current(minecraft) == FiltersScreen.this) rebuildWidgets();
                             }
 
                             @Override
@@ -211,7 +213,7 @@ public final class FiltersScreen extends PacksPopupScreen {
             final String val = entVals[i];
             int w = i == entVals.length - 1 ? innerW - i * (segW + GAP) : segW;
             String lbl = Component.translatable("packs.filters.enthusiasts." + val).getString();
-            ChipToggle seg = new ChipToggle(x0 + i * (segW + GAP), y, w, CHIP_H, lbl,
+            ChipToggle seg = new ChipToggle(x0 + i * (segW + GAP), y, w, CHIP_H, lbl, "filter-enthusiasts:" + val,
                     () -> val.equals(DiscoverState.enthusiasts),
                     () -> {
                         DiscoverState.enthusiasts = val;
@@ -251,7 +253,7 @@ public final class FiltersScreen extends PacksPopupScreen {
         int col = i % COLS;
         int row = i / COLS;
         int w = col == COLS - 1 ? innerW - col * (chipW + GAP) : chipW;
-        return new ChipToggle(x0 + col * (chipW + GAP), y + row * (CHIP_H + GAP), w, CHIP_H, label, selected, onToggle);
+        return new ChipToggle(x0 + col * (chipW + GAP), y + row * (CHIP_H + GAP), w, CHIP_H, label, "filter-chip", selected, onToggle);
     }
 
     private void syncReset() {
@@ -288,14 +290,23 @@ public final class FiltersScreen extends PacksPopupScreen {
     /** A filter chip (vanilla button face) backed by a live selection predicate. */
     private static final class ChipToggle extends PacksWidget {
         private final String label;
+        private final String expect;
         private final java.util.function.BooleanSupplier selected;
         private final Runnable onToggle;
 
-        ChipToggle(int x, int y, int w, int h, String label, java.util.function.BooleanSupplier selected, Runnable onToggle) {
+        ChipToggle(int x, int y, int w, int h, String label, String expect,
+                   java.util.function.BooleanSupplier selected, Runnable onToggle) {
             super(x, y, w, h, Component.literal(label));
             this.label = label;
+            this.expect = expect;
             this.selected = selected;
             this.onToggle = onToggle;
+        }
+
+        @Override
+        public List<TestTarget> clickTargetsForTest() {
+            if (!active || !Widgets.isShown(this)) return Collections.emptyList();
+            return Collections.singletonList(new TestTarget(label, getX(), getY(), width, height, expect));
         }
 
         @Override

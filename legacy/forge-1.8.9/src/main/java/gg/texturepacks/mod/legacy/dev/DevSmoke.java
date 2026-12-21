@@ -121,6 +121,8 @@ public final class DevSmoke {
 
     public static void init(KeyBinding openKey) {
         key = openKey;
+        // Keep unattended smoke runs from pausing into GuiIngameMenu when the window loses focus.
+        Minecraft.getMinecraft().gameSettings.pauseOnLostFocus = false;
         // Like Xaero's Minimap's "New Waypoint": another key on B, registered before the check runs.
         conflict = new KeyBinding("key.packs.smoke_conflict", Keyboard.KEY_B, "key.categories.misc");
         ClientRegistry.registerKeyBinding(conflict);

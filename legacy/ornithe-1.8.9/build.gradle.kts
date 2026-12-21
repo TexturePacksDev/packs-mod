@@ -54,14 +54,27 @@ loom {
         jvmArguments.add("-Xmx2G")
         jvmArguments.add("-Dpacks.authFile=packs/dev-auth.json")
     }
-    if (providers.gradleProperty("packs.fixtures").isPresent) {
-        runConfigs.matching { it.name == "client" }.configureEach {
-            providers.gradleProperty("packs.smoke").orNull?.let { jvmArguments.add("-Dpacks.smoke=" + it.replace('\\', '/')) }
-            if (providers.gradleProperty("packs.smoke").isPresent) environmentVariable("ALSOFT_DRIVERS", "null")
-            providers.gradleProperty("packs.fixtures.account").orNull?.let { jvmArguments.add("-Dpacks.fixtures.account=$it") }
-            providers.gradleProperty("packs.width").orNull?.let { programArguments.addAll(listOf("--width", it)) }
-            providers.gradleProperty("packs.height").orNull?.let { programArguments.addAll(listOf("--height", it)) }
-            jvmArguments.add("-Dpacks.api=fixtures:" + rootProject.file("fixtures").absolutePath.replace('\\', '/'))
+    runConfigs.matching { it.name == "client" }.configureEach {
+        providers.gradleProperty("packs.smoke").orNull?.let { jvmArguments.add("-Dpacks.smoke=" + it.replace('\\', '/')) }
+        if (providers.gradleProperty("packs.smoke").isPresent) environmentVariable("ALSOFT_DRIVERS", "null")
+        providers.gradleProperty("packs.smoke.live").orNull?.let {
+            jvmArguments.add("-Dpacks.smoke.live=" + if (it.isEmpty()) "true" else it)
+        }
+        providers.gradleProperty("packs.api").orNull?.let { jvmArguments.add("-Dpacks.api=$it") }
+        providers.gradleProperty("packs.debug").orNull?.let {
+            jvmArguments.add("-Dpacks.debug=" + if (it.isEmpty()) "true" else it)
+        }
+        providers.gradleProperty("packs.truststore").orNull?.let { ts ->
+            jvmArguments.add("-Djavax.net.ssl.trustStore=$ts")
+            jvmArguments.add("-Djavax.net.ssl.trustStorePassword=changeit")
+        }
+        providers.gradleProperty("packs.fixtures.account").orNull?.let { jvmArguments.add("-Dpacks.fixtures.account=$it") }
+        providers.gradleProperty("packs.width").orNull?.let { programArguments.addAll(listOf("--width", it)) }
+        providers.gradleProperty("packs.height").orNull?.let { programArguments.addAll(listOf("--height", it)) }
+        if (providers.gradleProperty("packs.fixtures").isPresent) {
+            val dir = providers.gradleProperty("packs.fixtures").orNull
+            val fixturesPath = if (!dir.isNullOrEmpty()) file(dir).absolutePath else rootProject.file("fixtures").absolutePath
+            jvmArguments.add("-Dpacks.api=fixtures:" + fixturesPath.replace('\\', '/'))
         }
     }
 }
@@ -123,4 +136,24 @@ tasks.named<Jar>("jar") {
         exclude("gg/texturepacks/mod/ornithe/dev/**")
     }
     from(rootProject.file("LICENSE")) { rename { "LICENSE_packs" } }
+}
+
+val checkJarSize = tasks.register("checkJarSize") {
+    dependsOn("remapJar")
+    doLast {
+        val jarFile = tasks.named("remapJar").get().outputs.files.singleFile
+        val size = jarFile.length()
+        println("checkJarSize: $size bytes (${jarFile.name})")
+        if (size > 1024 * 1024) {
+            throw GradleException("jar is $size bytes, over the 1 MB budget (${jarFile.name})")
+        }
+    }
+}
+
+tasks.matching { it.name == "remapJar" }.configureEach {
+    finalizedBy(checkJarSize)
+}
+
+tasks.named("build") {
+    dependsOn(checkJarSize)
 }

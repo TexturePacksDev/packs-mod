@@ -262,6 +262,15 @@ public final class RecolorScreen extends OptionsGui {
     }
 
     private void onGet() {
+        if (typedHex != null) {
+            if (!typedHex.equals(color)) {
+                color = typedHex;
+                colorChosen();
+                selectSwatch();
+                updatePreview();
+            }
+            typedHex = null;
+        }
         if (color == null) return;
         GetFlow flow = GetFlow.of(card, color);
         flow.reset();

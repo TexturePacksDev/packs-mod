@@ -175,6 +175,8 @@ public final class ImageService {
     public void prefetch(String url) {
         if (url == null || memory.containsKey(url)) return;
         synchronized (lock) {
+            Long until = failedUntil.get(url);
+            if (until != null && until > clock.now()) return;
             if (jobs.containsKey(url)) return;
             Job job = new Job(url, PacksExecutors.PRIORITY_PREFETCH);
             jobs.put(url, job);

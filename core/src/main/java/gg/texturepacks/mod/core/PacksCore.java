@@ -540,6 +540,9 @@ public final class PacksCore {
     /** Stops worker threads and flushes state files. */
     public void shutdown() {
         settingsFile.writeNow();
+        recents.flush();
+        profiles.flush();
+        likes.flush();
         executors.shutdown();
     }
 }

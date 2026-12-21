@@ -54,6 +54,7 @@ public final class PackScreen extends PacksGui {
     private final Scroll scroll = new Scroll();
     private int gallery;
     private final List<Catalog.Screenshot> shots = new ArrayList<Catalog.Screenshot>();
+    private boolean active = true;
     private boolean likeBusy;
     private int getHoverTicks;
     private boolean prepared;
@@ -135,6 +136,7 @@ public final class PackScreen extends PacksGui {
 
     @Override
     public void init() {
+        active = true;
         Keyboard.enableRepeatEvents(true);
         buttons.clear();
         listButtons.clear();
@@ -174,14 +176,14 @@ public final class PackScreen extends PacksGui {
         OrnitheClient.whenReady(new Runnable() {
             @Override
             public void run() {
-                load();
+                if (active && (minecraft == null || minecraft.screen == PackScreen.this)) load();
             }
         });
     }
 
     private void load() {
         final PacksCore core = OrnitheClient.coreOrNull();
-        if (core == null || detailLoad != null) return;
+        if (!active || core == null || detailLoad != null) return;
         final int fmt = core.game().packFormat();
         String path = ApiClient.packPath(card.slug, fmt);
         Catalog.Detail cached = core.json().peek(path, Catalog.Detail.class);
@@ -871,6 +873,7 @@ public final class PackScreen extends PacksGui {
 
     @Override
     public void removed() {
+        active = false;
         super.removed();
         if (detailLoad != null) detailLoad.cancel();
         detailLoad = null;

@@ -142,7 +142,7 @@ public final class LookAtCard {
         EntityPlayer best = null;
         double bestDist = limit;
         for (EntityPlayer p : mc.theWorld.playerEntities) {
-            if (p == view || p.isInvisibleToPlayer(mc.thePlayer)) continue;
+            if (p == view || p.isSpectator() || p.isInvisibleToPlayer(mc.thePlayer)) continue;
             if (p.getDistanceSqToEntity(view) > RANGE * RANGE) continue;
             AxisAlignedBB box = p.getEntityBoundingBox().expand(0.1D, 0.1D, 0.1D);
             MovingObjectPosition m = box.calculateIntercept(eyes, end);
@@ -163,7 +163,7 @@ public final class LookAtCard {
 
     /** B pressed in game: opens the shown pack's page. */
     public static boolean openIfShowing(Minecraft mc) {
-        if (showing == null) return false;
+        if (showing == null || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) return false;
         ModCard card = new ModCard();
         card.slug = showing.slug;
         card.title = showing.title;
@@ -191,7 +191,8 @@ public final class LookAtCard {
         int code = key == null ? 0 : key.getKeyCode();
         if (code == 0) return null; // the Packs key is not bound: no "Press NONE"
         String language = Minecraft.getMinecraft().gameSettings.language;
-        if (hintCached == null || code != hintKeyCode || language != hintLanguage) {
+        boolean langChanged = language == null ? hintLanguage != null : !language.equals(hintLanguage);
+        if (hintCached == null || code != hintKeyCode || langChanged) {
             hintKeyCode = code;
             hintLanguage = language;
             hintCached = Ui.tr("packs.look.view", GameSettings.getKeyDisplayString(code));

@@ -16,6 +16,7 @@ import gg.texturepacks.mod.gui.LinkScreen;
 import gg.texturepacks.mod.gui.PacksScreen;
 import gg.texturepacks.mod.gui.Screens;
 import gg.texturepacks.mod.gui.Snackbar;
+import gg.texturepacks.mod.gui.compat.Widgets;
 import gg.texturepacks.mod.gui.discover.DiscoverState;
 import gg.texturepacks.mod.gui.pack.PackScreen;
 import gg.texturepacks.mod.gui.tex.Textures;
@@ -301,7 +302,7 @@ public class PacksM2GameTest implements FabricClientGameTest {
         int lowest = context.computeOnClient(client -> {
             int max = 0;
             for (var child : Screens.current(client).children()) {
-                if (child instanceof Button b && b.visible) max = Math.max(max, b.getY() + b.getHeight());
+                if (child instanceof Button b && Widgets.isShown(b)) max = Math.max(max, b.getY() + b.getHeight());
             }
             return max;
         });

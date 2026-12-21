@@ -74,6 +74,8 @@ public final class PackApplier {
         boolean rescanned;
         /** The pack id the last apply of this batch put on top, else null (checked after the reload). */
         String target;
+        /** History entry recorded by the last apply of this batch, popped if the reload rejects it. */
+        ApplyHistory.Change history;
 
         /** This batch, then {@code later}'s requests, as one (the later toast wins). */
         Batch then(Batch later) {
@@ -85,6 +87,7 @@ public final class PackApplier {
                 toastClickNanos = later.toastClickNanos;
             }
             if (later.target != null) target = later.target;
+            if (later.history != null) history = later.history;
             return this;
         }
     }
@@ -237,7 +240,7 @@ public final class PackApplier {
             }
         }
         List<String> after = PackStack.putOnTop(PackStack.withoutAll(before, replaceIds, required()), id, pinnedTop());
-        core().history().record(before, after, title, true, System.currentTimeMillis());
+        next.history = core().history().record(before, after, title, true, System.currentTimeMillis());
         // Recently applied (the quick switcher's list while signed out).
         gg.texturepacks.mod.core.install.Library.Entry applied = core().library().byFile(fileName);
         if (applied != null && applied.slug != null && applied.color == null) core().recents().applied(applied.slug);
@@ -362,7 +365,13 @@ public final class PackApplier {
 
     private void request(List<String> stack, Done done) {
         // A later change (undo, a profile) took the applied pack out again: nothing left to check.
-        if (next.target != null && !stack.contains(next.target)) next.target = null;
+        if (next.target != null && !stack.contains(next.target)) {
+            next.target = null;
+            if ("packs.toast.applied".equals(next.toastKey)) {
+                next.toastPack = null;
+                next.toastKey = null;
+            }
+        }
         pending = stack;
         dueAt = System.currentTimeMillis() + DEBOUNCE_MS;
         if (done != null) next.callbacks.add(done);
@@ -457,8 +466,12 @@ public final class PackApplier {
         if (error != null) Log.warn("resource reload failed: " + error);
         boolean live = batch.target == null || mc.getResourcePackRepository().getSelectedIds().contains(batch.target);
         if (!live) {
-            // The pack did not go live: its older version stays, and no "applied" toast.
+            // The pack did not go live: its older version stays, no "applied" toast, and no broken Undo entry.
             batch.deleteAfter.clear();
+            PacksCore core = PacksClient.coreOrNull();
+            if (core != null && batch.history != null && core.history().last() == batch.history) {
+                core.history().undo(batch.history.after);
+            }
             Log.warn("Packs: " + batch.target + " is not selected after the reload");
         }
         if (batch.toastPack != null && !live) {
@@ -517,7 +530,13 @@ public final class PackApplier {
         // A change asked for during the reload was made from the stack asked for (it has the file,
         // see stack()): it goes ahead as asked. Else the stack this reload was for is asked for again.
         if (pending == null) pending = target;
-        else if (batch.target != null && !pending.contains(batch.target)) batch.target = null;
+        else if (batch.target != null && !pending.contains(batch.target)) {
+            batch.target = null;
+            if ("packs.toast.applied".equals(batch.toastKey)) {
+                batch.toastPack = null;
+                batch.toastKey = null;
+            }
+        }
         next = batch.then(next);
         dueAt = System.currentTimeMillis();
         return true;
