@@ -2,12 +2,16 @@
 
 ## 1.1.2
 
-Minecraft 1.7.10 Forge support and a broad bug-fix wave across all versions and loaders.
+Minecraft 1.7.10 support and bug fixes across all versions.
 
-- **Minecraft 1.7.10 (Forge):** full support on Forge 10.13.4.1614 with Discover, instant pack equip/undo, Recolor, Account linking, NameTags, TabIcons, and Look-at Card.
-- **Core reliability & privacy:** stopped presence lookups from retrying after leaving a world, fixed sign-out races resurrecting signed-in sessions, fixed disk cache trim concurrency and ZIP64 size overflow checks, persisted offline library hashes, flushed state files on shutdown, fixed Windows `auth.json` read-only toggling, and hardened HTTP redirects, `429` backoffs, and single-flight caching.
-- **Modern (1.21.1–26.4 Fabric & NeoForge):** fixed 26.4 texture registration GPU leak and `NativeImage` double-close, fixed per-class hidden pack detection, fixed queued remove toast/undo edge cases, guarded async FiltersScreen rebuilds, fixed Look-at Card key highlight matching, and keyed cached textures by filter mode.
-- **Legacy (1.8.9 Forge, 1.8.9 Ornithe, 1.7.10 Forge):** fixed hardcoded `1.0.0` version reporting that caused false update prompts, closed replaced/removed pack zip handles to avoid Windows file locks, added lenient `pack.mcmeta` parsing (BOM/comments/`supported_formats`), fixed case-insensitive cleanup, fixed `B`-key Resource Packs screen refresh, flushed pending Recolor hex inputs on click, fixed Ornithe tab-list blend leak and `whenReady` listener leaks, and fixed Look-at Card F1/F3 and spectator checks.
+- **Minecraft 1.7.10:** Packs now runs on Forge 1.7.10.
+- **Update checker:** fixed 1.8.9 Forge and Ornithe showing an update prompt when already up to date.
+- **Pack switching:** replacing or updating packs on Windows no longer leaves old pack files locked, and packs with unusual `pack.mcmeta` files now load cleanly.
+- **Recolor:** clicking Get right after typing a hex color now uses the color you typed.
+- **Resource Packs screen:** pressing B from the Resource Packs screen now refreshes the list when you go back.
+- **Sign-out & presence:** signing out stays signed out, and Packs stops checking player presence as soon as you leave a world.
+- **Look-at Card & HUD:** stays hidden with F1/F3 and spectators, highlights the bound key cleanly, and fixes a tab list blend issue on Ornithe 1.8.9.
+- **Stability:** fixed a texture memory leak on Minecraft 26.4 and flushed saved recents and likes when closing the game.
 
 ## 1.1.1
 
