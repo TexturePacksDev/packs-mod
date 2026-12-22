@@ -241,9 +241,10 @@ public final class PackScreen extends PacksGui {
         });
         // Recently viewed (Discover's first row) keeps the card it was opened with.
         core.recents().push(card);
+        core.auth().restoreOrRenew();
         if (!prepared) {
             prepared = true;
-            Prepare.ask(card.slug, null);
+            if (!card.exclusive) Prepare.ask(card.slug, null);
         }
         loadLiked(core);
     }
@@ -251,6 +252,7 @@ public final class PackScreen extends PacksGui {
     private void acceptDetail(Catalog.Detail d) {
         detail = d;
         detailError = null;
+        if (d.install != null && d.install.ready) Prepare.markReady(card.slug, null);
         PacksCore core = LegacyClient.coreOrNull();
         if (core != null && d.card != null && card.slug.equals(d.card.slug)) core.recents().remember(d.card);
         if (d.card != null) card = GetFlow.of(d.card).card == d.card ? d.card : card;

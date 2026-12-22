@@ -25,6 +25,8 @@ import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipFile;
 
 /**
  * Gets a pack file for the player's format into resourcepacks/:
@@ -80,18 +82,31 @@ public final class Installer {
         }
     }
 
+    /** Stage timings recorded during one install job (milliseconds), for Get diagnostics. */
+    public static final class Timings {
+        public volatile long installApiMs;
+        public volatile int installCalls;
+        public volatile long downloadMs;
+        public volatile long downloadBytes;
+        public volatile long verifyMs;
+        public volatile long seeThroughMs;
+        public volatile long finalizeMs;
+    }
+
     /** A running install. Fields are written by the worker and read by the UI. */
     public final class Job implements Cancellable {
         public final String slug;
         public final int fmt;
         public final String color;
         private final CancelToken token = new CancelToken();
+        private final Timings timings = new Timings();
         private volatile Phase phase = Phase.REQUESTING;
         private volatile long bytes;
         private volatile long total;
         private volatile Integer queuePosition;
         private volatile Integer etaSeconds;
         private volatile Library.Entry result;
+        private volatile SeeThrough.Report seeThrough;
         private volatile Failure failure;
 
         Job(String slug, int fmt, String color) {
@@ -129,6 +144,16 @@ public final class Installer {
 
         public Library.Entry result() {
             return result;
+        }
+
+        /** See-through report computed during zip verification, or null when not configured. */
+        public SeeThrough.Report seeThrough() {
+            return seeThrough;
+        }
+
+        /** Per-stage timings for this install job. */
+        public Timings timings() {
+            return timings;
         }
 
         public Failure failure() {
@@ -182,6 +207,12 @@ public final class Installer {
         }
     }
 
+    private static final long STALE_CLEANUP_INTERVAL_MS = 60L * 60_000L;
+    private final AtomicLong lastPartCleanupMs = new AtomicLong(Long.MIN_VALUE / 2);
+    private volatile boolean seeThroughEnabled;
+    private volatile boolean seeThroughTextureAlpha;
+    private volatile boolean seeThroughLegacyModels;
+
     private final ApiClient api;
     private final HttpPipeline http;
     private final Library library;
@@ -199,6 +230,16 @@ public final class Installer {
         this.executors = executors;
         this.main = main;
         this.clock = clock;
+    }
+
+    /**
+     * Enables inline see-through checking during zip verification so a freshly downloaded pack
+     * is opened and scanned only once (no second ZipFile open or extra worker round-trip).
+     */
+    public void configureSeeThrough(boolean textureAlpha, boolean legacyModels) {
+        this.seeThroughTextureAlpha = textureAlpha;
+        this.seeThroughLegacyModels = legacyModels;
+        this.seeThroughEnabled = true;
     }
 
     /**
@@ -235,7 +276,7 @@ public final class Installer {
             job.phase = Phase.DOWNLOADING;
             notify(job, listener);
             Io.mkdirs(resourcePacks);
-            deleteStaleParts();
+            scheduleStalePartsCleanup();
             boolean resumable = ready.size > 0 && ready.sha256 != null && SHA256.matcher(ready.sha256).matches();
             part = resumable ? new File(resourcePacks, partName(ready)) : null;
             if (part == null || !partsInUse.add(part.getName())) {
@@ -244,6 +285,7 @@ public final class Installer {
                 part = new File(resourcePacks, "packs-" + Long.toHexString(ThreadLocalRandom.current().nextLong() & Long.MAX_VALUE) + PART_SUFFIX);
                 partsInUse.add(part.getName());
             }
+            long dlStart = System.nanoTime();
             Fetched fetched;
             try {
                 fetched = downloadWithResume(job, ready, part, listener, resumable);
@@ -259,25 +301,53 @@ public final class Installer {
             } catch (CancellationException e) {
                 keepPart = resumable;
                 throw e;
+            } finally {
+                job.timings.downloadMs = elapsedMs(dlStart);
+                job.timings.downloadBytes = job.bytes;
             }
             ready = fetched.ready;
             String sha = fetched.sha256;
 
             job.phase = Phase.VERIFYING;
             notify(job, listener);
+            long verifyStart = System.nanoTime();
             if (ready.size > 0 && part.length() != ready.size) {
                 throw new InstallFailure(Failure.VERIFY, "size mismatch", null);
             }
             if (ready.sha256 != null && !ready.sha256.equalsIgnoreCase(sha)) {
                 throw new InstallFailure(Failure.VERIFY, "checksum mismatch", null);
             }
+            boolean runSeeThrough = seeThroughEnabled;
+            boolean stAlpha = seeThroughTextureAlpha;
+            boolean stLegacy = seeThroughLegacyModels;
+            SeeThrough.Report stReport = null;
             try {
-                ZipCheck.check(part);
+                if (!ZipCheck.hasZipMagic(part)) throw new ZipCheck.Rejected("not a zip file");
+                ZipFile zip;
+                try {
+                    zip = new ZipFile(part);
+                } catch (IOException e) {
+                    throw new ZipCheck.Rejected("broken zip: " + e.getMessage());
+                }
+                try {
+                    SeeThrough.ZipCollector collector = runSeeThrough ? new SeeThrough.ZipCollector(stAlpha) : null;
+                    ZipCheck.check(zip, collector);
+                    job.timings.verifyMs = elapsedMs(verifyStart);
+                    if (runSeeThrough) {
+                        long stStart = System.nanoTime();
+                        stReport = SeeThrough.check(zip, collector, stAlpha, stLegacy);
+                        job.timings.seeThroughMs = elapsedMs(stStart);
+                    }
+                } finally {
+                    zip.close();
+                }
             } catch (ZipCheck.Rejected e) {
+                job.timings.verifyMs = elapsedMs(verifyStart);
                 throw new InstallFailure(Failure.VERIFY, e.getMessage(), null);
             }
             job.token.throwIfCancelled();
 
+            long finalizeStart = System.nanoTime();
             // Reserve the name (an empty file we created) and move the download over our own
             // placeholder: a file that appears meanwhile can never be replaced.
             File target = FileNames.reserve(resourcePacks, FileNames.sanitize(ready.fileName, title != null ? title : job.slug));
@@ -290,6 +360,7 @@ public final class Installer {
             partials.remove(part.getName());
             partsInUse.remove(part.getName());
             part = null;
+            if (stReport != null) SeeThrough.cache(target, stAlpha, stLegacy, stReport);
 
             Library.Entry entry = new Library.Entry();
             entry.slug = job.slug;
@@ -305,6 +376,8 @@ public final class Installer {
             entry.installedAt = clock.now();
             entry.updated = updated;
             library.add(entry);
+            job.timings.finalizeMs = elapsedMs(finalizeStart);
+            job.seeThrough = stReport;
             job.result = entry;
             job.phase = Phase.DONE;
         } catch (CancellationException e) {
@@ -346,6 +419,24 @@ public final class Installer {
         return PART_PREFIX + ready.sha256.substring(0, 16).toLowerCase(Locale.ROOT) + "-" + ready.size + PART_SUFFIX;
     }
 
+    /** Runs stale-part cleanup off the critical download path (once per hour) when executors exist. */
+    private void scheduleStalePartsCleanup() {
+        if (executors == null) {
+            deleteStaleParts();
+            return;
+        }
+        long now = clock.now();
+        long prev = lastPartCleanupMs.get();
+        if (now - prev < STALE_CLEANUP_INTERVAL_MS) return;
+        if (!lastPartCleanupMs.compareAndSet(prev, now)) return;
+        executors.io(new Runnable() {
+            @Override
+            public void run() {
+                deleteStaleParts();
+            }
+        });
+    }
+
     /** Partial downloads nobody resumed for three days, and leftovers of crashed installs older than a day. */
     private void deleteStaleParts() {
         File[] files = resourcePacks.listFiles();
@@ -358,6 +449,10 @@ public final class Installer {
             boolean stale = n.startsWith(PART_PREFIX) ? age > PART_MAX_AGE_MS : n.startsWith("packs-") && age > 24 * 3600_000L;
             if (stale && f.delete()) partials.remove(n);
         }
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return Math.max(0L, (System.nanoTime() - startNanos) / 1_000_000L);
     }
 
     /** The finished download: the install answer it came from (a fresh link may replace the first) and its SHA-256. */
@@ -457,45 +552,55 @@ public final class Installer {
     }
 
     /**
-     * Asks for the link. The first call does not wait, so a file that is still being converted
-     * shows "Preparing" with the server's eta at once instead of after a silent long poll; the
-     * calls after that long-poll.
+     * Asks for the download link, long-polling immediately on the very first call so a conversion
+     * in progress returns as soon as it finishes without a second round-trip or a retryAfterMs
+     * sleep. If the server still answers pending after holding the long poll, the next poll goes
+     * out immediately; an instant pending answer (proxy or fast server reply) still paces by
+     * retryAfterMs to avoid spinning.
      */
     private InstallDtos.Install awaitReady(Job job, Listener listener) throws IOException {
+        long start = System.nanoTime();
         long deadline = clock.now() + MAX_TOTAL_MILLIS;
-        int wait = 0;
         notify(job, listener);
-        while (true) {
-            job.token.throwIfCancelled();
-            InstallDtos.Install answer;
-            try {
-                answer = api.install(job.slug, job.fmt, job.color, wait);
-            } catch (ApiException e) {
-                boolean transientBusy = (e.status == 503 && "busy".equals(e.code))
-                        || (e.code.equals(ApiException.RATE_LIMITED) && e.retryAfterSeconds <= 30);
-                if (transientBusy && clock.now() < deadline) {
-                    if (!job.token.sleep(Math.max(1, Math.min(30, e.retryAfterSeconds)) * 1000L)) throw new CancellationException();
-                    continue;
+        try {
+            while (true) {
+                job.token.throwIfCancelled();
+                long reqStart = System.nanoTime();
+                job.timings.installCalls++;
+                InstallDtos.Install answer;
+                try {
+                    answer = api.install(job.slug, job.fmt, job.color, LONG_POLL_SECONDS);
+                } catch (ApiException e) {
+                    boolean transientBusy = (e.status == 503 && "busy".equals(e.code))
+                            || (e.code.equals(ApiException.RATE_LIMITED) && e.retryAfterSeconds <= 30);
+                    if (transientBusy && clock.now() < deadline) {
+                        if (!job.token.sleep(Math.max(1, Math.min(30, e.retryAfterSeconds)) * 1000L)) throw new CancellationException();
+                        continue;
+                    }
+                    throw e;
                 }
-                throw e;
+                if (answer.isReady()) {
+                    if (answer.url == null) throw new InstallFailure(Failure.FAILED, "no download link", null);
+                    return answer;
+                }
+                if (answer.isFailed()) {
+                    throw new InstallFailure(answer.error != null ? answer.error : Failure.FAILED,
+                            answer.message != null ? answer.message : "The server could not prepare this pack", null);
+                }
+                if (!answer.isPending()) throw new InstallFailure(Failure.FAILED, "unexpected state", null);
+                job.queuePosition = answer.position;
+                job.etaSeconds = answer.etaSeconds;
+                job.phase = Phase.WAITING_SERVER;
+                notify(job, listener);
+                job.token.throwIfCancelled();
+                if (clock.now() >= deadline) throw new InstallFailure(Failure.TIMEOUT, "still preparing", null);
+                long elapsedMs = elapsedMs(reqStart);
+                long pause = answer.retryAfterMs == null ? 1000 : Math.max(250, Math.min(5000, answer.retryAfterMs));
+                long remaining = pause - elapsedMs;
+                if (remaining > 0 && !job.token.sleep(remaining)) throw new CancellationException();
             }
-            if (answer.isReady()) {
-                if (answer.url == null) throw new InstallFailure(Failure.FAILED, "no download link", null);
-                return answer;
-            }
-            if (answer.isFailed()) {
-                throw new InstallFailure(answer.error != null ? answer.error : Failure.FAILED,
-                        answer.message != null ? answer.message : "The server could not prepare this pack", null);
-            }
-            if (!answer.isPending()) throw new InstallFailure(Failure.FAILED, "unexpected state", null);
-            job.queuePosition = answer.position;
-            job.etaSeconds = answer.etaSeconds;
-            job.phase = Phase.WAITING_SERVER;
-            notify(job, listener);
-            wait = LONG_POLL_SECONDS;
-            if (clock.now() >= deadline) throw new InstallFailure(Failure.TIMEOUT, "still preparing", null);
-            long pause = answer.retryAfterMs == null ? 1000 : Math.max(250, Math.min(5000, answer.retryAfterMs));
-            if (!job.token.sleep(pause)) throw new CancellationException();
+        } finally {
+            job.timings.installApiMs += elapsedMs(start);
         }
     }
 

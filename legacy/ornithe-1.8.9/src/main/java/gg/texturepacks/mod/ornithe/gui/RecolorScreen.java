@@ -109,6 +109,8 @@ public final class RecolorScreen extends OptionsGui {
         get = new ProgressButton(ID_GET, width / 2 + 2, y, 100, 20, Ui.tr("packs.recolor.get"));
         buttons.add(get);
         selectSwatch();
+        PacksCore core = OrnitheClient.coreOrNull();
+        if (core != null) core.auth().restoreOrRenew();
         flowVersion = -2;
         statusKey = "";
         refresh();

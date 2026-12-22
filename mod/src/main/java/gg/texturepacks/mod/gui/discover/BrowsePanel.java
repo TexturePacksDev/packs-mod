@@ -43,6 +43,7 @@ import java.util.Set;
  *       link on the right, then the cards;</li>
  *   <li>One card size everywhere: 3, 4 or 5 cards across the column, each a full 16:9 picture
  *       over a 26 px info strip;</li>
+ *   <li>Downloads is one still row of cards, with "See all" for the rest;</li>
  *   <li>The first eligible section (Trending) is one row of cards with "#1" "#2" "#3" rank tags;
  *       every other section is a one-row carousel whose arrows sit outside the column;</li>
  *   <li>Cards are square and borderless: the picture on top, a dark info strip below (icon, title,
@@ -503,8 +504,8 @@ public final class BrowsePanel extends PacksWidget {
             return addText(Component.translatable("packs.discover.empty"), Theme.TEXT_SECONDARY, y + 20, true);
         }
 
-        // Trending (the ranked row) sits at the top, after Players Here in multiplayer; Recently
-        // viewed goes right below it instead of pushing it down.
+        // Trending (the ranked row) sits at the top, after Downloads and (in multiplayer) Players
+        // Here; Recently viewed goes right below it instead of pushing it down.
         List<Catalog.Section> ordered = new ArrayList<Catalog.Section>(home.sections.size());
         Catalog.Section recentSec = null;
         for (Catalog.Section s : home.sections) {
@@ -512,27 +513,32 @@ public final class BrowsePanel extends PacksWidget {
             else ordered.add(s);
         }
         if (recentSec != null) {
-            int insertAt = Math.min(ordered.size(), ordered.size() > 0 && Sections.PLAYERS.equals(ordered.get(0).id) ? 2 : 1);
-            ordered.add(insertAt, recentSec);
+            int local = 0;
+            while (local < ordered.size() && Sections.isLocal(ordered.get(local).id)) local++;
+            ordered.add(Math.min(ordered.size(), local + 1), recentSec);
         }
 
         boolean rankedUsed = false;
         for (Catalog.Section section : ordered) {
             if (section.items == null || section.items.isEmpty()) continue;
-            boolean ranked = !rankedUsed && section.items.size() >= 3
-                    && !Sections.RECENT.equals(section.id) && !Sections.PLAYERS.equals(section.id);
+            boolean ranked = !rankedUsed && section.items.size() >= 3 && !Sections.isLocal(section.id);
             if (ranked) rankedUsed = true;
 
             y = addSectionHeader(section, y);
-            y = ranked ? layoutRankedRow(section.items, y) : layoutCarouselRow(section, y);
+            if (ranked || Sections.DOWNLOADS.equals(section.id)) y = layoutStillRow(section.items, y, ranked);
+            else y = layoutCarouselRow(section, y);
             y += SECTION_GAP;
         }
         return y;
     }
 
-    /** UPPERCASE section title on the left, "See all" link on the right (server sections only). */
+    /**
+     * UPPERCASE section title on the left, "See all" link on the right: server sections, and the
+     * downloads when there are more than the row shows.
+     */
     private int addSectionHeader(Catalog.Section section, int y) {
-        Item link = Sections.isLocal(section.id) ? null
+        boolean more = Sections.DOWNLOADS.equals(section.id) ? section.items.size() > columns : !Sections.isLocal(section.id);
+        Item link = !more ? null
                 : linkButton(Component.translatable("packs.discover.see_all"), A_SEE_ALL, y);
         int room = gridW - (link == null ? 0 : link.w + 8);
         Item title = new Item();
@@ -552,8 +558,8 @@ public final class BrowsePanel extends PacksWidget {
         return y + TITLE_H + TITLE_GAP;
     }
 
-    /** The first cards of the Trending section, one row of the usual size, with rank tags on the first three. */
-    private int layoutRankedRow(List<ModCard> list, int y) {
+    /** The first cards of a section in one row that does not scroll; Trending gets rank tags on the first three. */
+    private int layoutStillRow(List<ModCard> list, int y, boolean ranked) {
         int n = Math.min(columns, list.size());
         for (int i = 0; i < n; i++) {
             Item c = new Item();
@@ -562,7 +568,7 @@ public final class BrowsePanel extends PacksWidget {
             c.y = y;
             c.w = cardW;
             c.h = cardH;
-            c.slot = buildCardSlot(list.get(i), cardW, imgH, i < RANKS.length ? RANKS[i] : null);
+            c.slot = buildCardSlot(list.get(i), cardW, imgH, ranked && i < RANKS.length ? RANKS[i] : null);
             items.add(c);
         }
         return y + cardH;

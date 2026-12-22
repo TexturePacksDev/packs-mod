@@ -56,6 +56,11 @@ public final class Prepare {
         return READY.contains(key(slug, color));
     }
 
+    /** Records that the server already reported this pack (and colour) ready (for example from pack detail). */
+    public static void markReady(String slug, String color) {
+        if (ModCard.isValidSlug(slug)) READY.add(key(slug, color));
+    }
+
     /** Requests sent this session (tests). */
     public static int sent() {
         return sent;
@@ -65,6 +70,7 @@ public final class Prepare {
     public static void ask(String slug, final String color) {
         final PacksCore core = PacksClient.coreOrNull();
         if (core == null || !ModCard.isValidSlug(slug)) return;
+        if (!core.config().features.install) return;
         if (color != null && !core.config().features.recolor) return;
         final String key = key(slug, color);
         if (READY.contains(key)) return;

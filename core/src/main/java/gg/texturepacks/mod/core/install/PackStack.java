@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -11,8 +12,10 @@ import java.util.Set;
  * pack repository and options.txt use: the last id wins). Pure logic, so the apply rules are unit
  * tested without a game:
  * <ul>
- *   <li>a new pack goes on top of what the player already has selected (nothing is dropped), but
- *       below packs the game pins to the top;</li>
+ *   <li>a new full pack replaces the other full packs from resourcepacks/; overlays stay on, above
+ *       it (see {@link PackKinds});</li>
+ *   <li>a new overlay goes on top and everything else stays;</li>
+ *   <li>the new pack never goes above packs the game pins to the top;</li>
  *   <li>packs the game requires are never removed;</li>
  *   <li>an unchanged stack means no reload at all.</li>
  * </ul>
@@ -44,6 +47,31 @@ public final class PackStack {
         int at = out.size();
         while (at > 0 && pinnedTop != null && pinnedTop.contains(out.get(at - 1))) at--;
         out.add(at, id);
+        return out;
+    }
+
+    /**
+     * The stack after the player applies {@code id}. A full pack takes the other full file packs
+     * out and goes below the selected overlays; anything else is just put on top. Built-in, mod and
+     * server packs, packs in {@code protectedIds} (required or fixed in place) and packs that could
+     * not be read are never taken out or moved.
+     *
+     * @param kinds what each file pack is, by id; a missing one counts as unreadable
+     */
+    public static List<String> apply(List<String> selected, String id, Map<String, PackKinds.Kind> kinds,
+                                     Set<String> pinnedTop, Set<String> protectedIds) {
+        if (kinds.get(id) != PackKinds.Kind.FULL) return putOnTop(selected, id, pinnedTop);
+        List<String> kept = new ArrayList<String>(selected.size());
+        List<String> overlays = new ArrayList<String>();
+        for (String s : selected) {
+            if (s.equals(id)) continue;
+            boolean players = fileName(s) != null && (protectedIds == null || !protectedIds.contains(s));
+            PackKinds.Kind kind = players ? kinds.get(s) : null;
+            if (kind == PackKinds.Kind.OVERLAY) overlays.add(s);
+            else if (kind != PackKinds.Kind.FULL) kept.add(s);
+        }
+        List<String> out = putOnTop(kept, id, pinnedTop);
+        out.addAll(out.indexOf(id) + 1, overlays);
         return out;
     }
 

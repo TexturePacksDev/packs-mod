@@ -184,6 +184,7 @@ public final class ButtonWalk {
             d.until(mc -> DiscoverState.resultsMode() && ((PacksScreen) Screens.current(mc)).isSettled(), "the results");
             d.ticks(3);
         }, back("gui.done", "TitleScreen"));
+        downloadsWalks();
         walk("Filters", this::openFilters, back("gui.done", "PacksScreen"));
         walkOnly("Filters with 16x on", () -> {
             openFilters();
@@ -1518,6 +1519,56 @@ public final class ButtonWalk {
     }
 
     // ------------------------------------------------------------------ setup helpers
+
+    /** The Downloads row: a card opens its page, See all lists every download. */
+    private void downloadsWalks() {
+        if (!want("Downloads")) return;
+        walkOnly("Downloads row, card", this::openDownloads, "card " + dewier.title);
+        walkOnly("Downloads row, see all", this::openDownloads, "See all");
+        walkOnly("Downloads results", () -> {
+            openDownloads();
+            int[] seeAll = d.get(mc -> ((PacksScreen) Screens.current(mc)).discover().panel().firstItemForTest(false));
+            clickAt(seeAll[0] + seeAll[2] / 2.0, seeAll[1] + Math.min(seeAll[3], 30) / 2.0, LEFT);
+            d.until(mc -> DiscoverState.showsDownloads() && ((PacksScreen) Screens.current(mc)).isSettled(), "the downloads");
+            d.ticks(8);
+            waitImages();
+            d.shot("downloads-all");
+        }, "card " + bare.title);
+        // The later walks start without installs again.
+        cleanState();
+        switchAccount("member");
+    }
+
+    /** Discover home with four downloads, the newest one applied. */
+    private void openDownloads() {
+        if (d.get(mc -> PacksClient.coreOrNull().library().entries().isEmpty())) {
+            d.run(mc -> seedDownloads(PacksClient.coreOrNull()));
+            d.until(mc -> !PackApplier.get().busy() && !Screens.hasOverlay(mc), "the seeded download applied");
+        }
+        openDiscover();
+        d.shot("downloads-row");
+    }
+
+    private void seedDownloads(PacksCore core) {
+        File zip = new File(System.getProperty("packs.api").substring("fixtures:".length()), "files/bare-bones.zip");
+        ModCard[] oldestFirst = {longText, recolorPack, bare, dewier};
+        String newest = null;
+        try {
+            for (int i = 0; i < oldestFirst.length; i++) {
+                Library.Entry e = new Library.Entry();
+                e.slug = oldestFirst[i].slug;
+                e.title = oldestFirst[i].title;
+                e.file = newest = "Walk " + e.slug + ".zip";
+                e.installedAt = i + 1;
+                java.nio.file.Files.copy(zip.toPath(), new File(core.game().resourcePacksDir(), e.file).toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                core.library().add(e);
+            }
+        } catch (java.io.IOException ex) {
+            throw new AssertionError(ex);
+        }
+        PackApplier.get().apply(newest, dewier.title, null, false, System.nanoTime(), null);
+    }
 
     private void openDiscover() {
         openPacks(0);

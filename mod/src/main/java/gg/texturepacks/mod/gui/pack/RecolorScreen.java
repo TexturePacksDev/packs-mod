@@ -151,6 +151,8 @@ public final class RecolorScreen extends PacksPopupScreen {
 
         selectSwatch();
         updatePreview();
+        PacksCore core = PacksClient.coreOrNull();
+        if (core != null) core.auth().restoreOrRenew();
         refresh();
         repositionElements();
     }
@@ -258,9 +260,12 @@ public final class RecolorScreen extends PacksPopupScreen {
                 case APPLYING:
                     get.running(Component.translatable("packs.get.applying"), 1f);
                     break;
-                default:
-                    get.running(Component.translatable(flow.stageMillis() > 250 ? "packs.get.starting" : "packs.recolor.get"), 0f);
+                default: {
+                    long ms = flow.stageMillis();
+                    if (ms > 900) get.running(Component.translatable("packs.get.preparing"), -1f);
+                    else get.running(Component.translatable(ms > 250 ? "packs.get.starting" : "packs.recolor.get"), 0f);
                     break;
+                }
             }
         } else if (v != buttonVersion || flow == null) {
             get.idle(Component.translatable("packs.recolor.get"));

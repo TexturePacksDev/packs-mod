@@ -31,6 +31,9 @@ public final class DiscoverState {
     /** That section's title as the server wrote it. */
     public static String fromTitle;
 
+    /** True while "See all" of the Downloads row is open: the local list, no server query. */
+    public static boolean downloads;
+
     public static double homeScroll;
     public static double resultsScroll;
     /** The loaded result pages, kept so reopening shows the same list at the same place. */
@@ -40,7 +43,7 @@ public final class DiscoverState {
     }
 
     public static boolean resultsMode() {
-        return !query.trim().isEmpty() || activeFilters() > 0 || myVersion || browsing;
+        return !query.trim().isEmpty() || activeFilters() > 0 || myVersion || browsing || downloads;
     }
 
     /**
@@ -53,6 +56,22 @@ public final class DiscoverState {
         return n;
     }
 
+    /**
+     * True when the list to show is the downloads. A search, a filter or a sort leaves it for the
+     * server's results.
+     */
+    public static boolean showsDownloads() {
+        if (downloads && (!query.trim().isEmpty() || activeFilters() > 0 || browsing)) leaveDownloads();
+        return downloads;
+    }
+
+    public static void leaveDownloads() {
+        if (!downloads) return;
+        downloads = false;
+        fromSection = null;
+        fromTitle = null;
+    }
+
     /** Back to the home sections: clears the query, filters and sort. */
     public static void reset() {
         query = "";
@@ -62,6 +81,7 @@ public final class DiscoverState {
         myVersion = false;
         enthusiasts = ENTHUSIASTS_ALL;
         browsing = false;
+        downloads = false;
         fromSection = null;
         fromTitle = null;
         resultsScroll = 0;

@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  */
 public final class PacksOrnitheMod implements ClientModInitializer {
     public static final String MOD_ID = "packs";
-    public static final String VERSION = "1.1.2";
+    public static final String VERSION = "1.2.0";
     private static final int PREWARM_IDLE_TICKS = 40;
 
     private static KeyBinding openKey;

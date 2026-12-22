@@ -17,6 +17,8 @@ import java.util.Set;
 /** Infinite-scroll paged results model backed by {@link JsonCache}. */
 public final class ResultsModel {
     public final PackQuery query;
+    /** A fixed list from this computer (the downloads), never paged or loaded. */
+    public final boolean local;
     public final List<ModCard> items = new ArrayList<ModCard>();
     private final Set<String> slugs = new HashSet<String>();
     public String next;
@@ -39,6 +41,20 @@ public final class ResultsModel {
 
     public ResultsModel(PackQuery query) {
         this.query = query;
+        this.local = false;
+    }
+
+    private ResultsModel(List<ModCard> cards) {
+        this.query = PackQuery.popular();
+        this.local = true;
+        add(cards);
+        total = items.size();
+        firstPage = true;
+    }
+
+    /** The downloads as a result list. */
+    public static ResultsModel local(List<ModCard> cards) {
+        return new ResultsModel(cards);
     }
 
     public void setOnChange(Runnable onChange) {

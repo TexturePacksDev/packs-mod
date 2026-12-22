@@ -2,8 +2,10 @@ package gg.texturepacks.mod.ornithe.apply;
 
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.ApplyHistory;
+import gg.texturepacks.mod.core.install.PackKinds;
 import gg.texturepacks.mod.core.install.PackMeta;
 import gg.texturepacks.mod.core.install.PackStack;
+import gg.texturepacks.mod.core.install.SoundPacks;
 import gg.texturepacks.mod.core.util.Io;
 import gg.texturepacks.mod.core.util.Json;
 import gg.texturepacks.mod.core.util.Log;
@@ -27,6 +29,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -37,7 +40,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * reload runs at the next client tick start.
  */
 public final class OrnitheApplier {
-    private static final long DEBOUNCE_MS = 150;
+    private static final long DEBOUNCE_MS = 50;
     private static final OrnitheApplier INSTANCE = new OrnitheApplier();
 
     public interface Done {
@@ -140,7 +143,13 @@ public final class OrnitheApplier {
     }
 
     public boolean busy() {
-        return pending != null || armed || SeeThroughGuard.checking();
+        return pending != null || armed || SeeThroughGuard.checking() || checkingKinds();
+    }
+
+    /** True while an apply finds out which selected packs are overlays. */
+    private static boolean checkingKinds() {
+        PacksCore core = OrnitheClient.coreOrNull();
+        return core != null && core.packKinds().busy();
     }
 
     public boolean overlayDrawn() {
@@ -283,25 +292,43 @@ public final class OrnitheApplier {
                 I18n.translate(fmt > 1 ? "resourcePack.incompatible.confirm.new" : "resourcePack.incompatible.confirm.old")};
     }
 
-    public boolean apply(String fileName, String title, Collection<String> replaces, boolean deleteReplaced,
-                         long clickNanos, Done done) {
+    public boolean apply(String fileName, final String title, Collection<String> replaces, final boolean deleteReplaced,
+                         final long clickNanos, final Done done) {
         // Always scanned first: a listed file of the same name may be an older file the scan has
         // not seen change. Unchanged files are not opened again, so this costs a folder listing.
         rescan();
         ResourcePacks.UnopenedPack found = entry(fileName);
         if (found == null || format(found) < 0) return false;
-        fileName = found.getName(); // the name as the game has it (case)
+        final String name = found.getName(); // the name as the game has it (case)
+        final List<String> older = replaces == null ? new ArrayList<String>() : new ArrayList<String>(replaces);
+        // Which selected packs are overlays is read off the client thread; the stack changes then.
+        core().packKinds().when(core(), new PackKinds.Ids() {
+            @Override
+            public List<String> get() {
+                List<String> ids = stack();
+                ids.add(PackStack.fileId(name));
+                return ids;
+            }
+        }, new PackKinds.Then() {
+            @Override
+            public void run(Map<String, PackKinds.Kind> kinds) {
+                select(name, title, older, deleteReplaced, clickNanos, done, kinds);
+            }
+        });
+        return true;
+    }
+
+    private void select(String fileName, String title, List<String> replaces, boolean deleteReplaced,
+                        long clickNanos, Done done, Map<String, PackKinds.Kind> kinds) {
         String id = PackStack.fileId(fileName);
         List<String> before = stack();
         List<String> replaceIds = new ArrayList<String>();
-        if (replaces != null) {
-            for (String f : replaces) {
-                if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
-            }
+        for (String f : replaces) {
+            if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
         }
-        List<String> after = PackStack.putOnTop(PackStack.withoutAll(before, replaceIds, null), id, null);
+        List<String> after = PackStack.apply(PackStack.withoutAll(before, replaceIds, null), id, kinds, null, null);
         core().history().record(before, after, title, true, System.currentTimeMillis());
-        if (deleteReplaced && replaces != null) {
+        if (deleteReplaced) {
             for (String f : replaces) {
                 if (!f.equalsIgnoreCase(fileName)) next.deleteAfter.add(f);
             }
@@ -311,7 +338,6 @@ public final class OrnitheApplier {
         next.toastClickNanos = clickNanos;
         next.target = fileName;
         request(after, done, title);
-        return true;
     }
 
     public void remove(String fileName, String title, Done done) {
@@ -357,7 +383,7 @@ public final class OrnitheApplier {
     }
 
     public void tick() {
-        if (armed || pending == null) return;
+        if (armed || pending == null || checkingKinds()) return; // a second click is still being looked at
         if (System.currentTimeMillis() < dueAt) return;
         List<String> current = liveStack();
         if (PackStack.same(current, availableOf(pending))) {
@@ -424,7 +450,9 @@ public final class OrnitheApplier {
         Log.info("Packs: reloading resources for " + entries.size() + " selected packs");
         // Taken before the selection changes: what 1.8.9 knows now, and the entries it does not.
         Kept kept = kept(mc);
-        Throwable error = reload(mc, repo, entries, kept);
+        // Read now, while every entry of both stacks is at hand (see reload).
+        boolean keepSounds = silent(before, entries);
+        Throwable error = reload(mc, repo, entries, kept, keepSounds);
         // Release Windows zip locks on packs that were removed or replaced so deleteAfter succeeds.
         List<ResourcePacks.UnopenedPack> activeNow = repo.getSelectedPacks();
         for (ResourcePacks.UnopenedPack prev : before) {
@@ -441,7 +469,7 @@ public final class OrnitheApplier {
             }
             if (!restore.isEmpty()) {
                 reloads++;
-                reload(mc, repo, restore, kept);
+                reload(mc, repo, restore, kept, keepSounds);
             } else {
                 writeOptions(mc, repo, kept); // the game saved an empty list: the kept entries go back
             }
@@ -487,17 +515,39 @@ public final class OrnitheApplier {
         for (Runnable r : listeners) r.run();
     }
 
+    /** True while a reload of Packs' own leaves the sound system as it is. */
+    private static boolean keepingSounds;
+
+    /** Asked by SoundManagerMixin at the start of the game's sound reload (client thread). */
+    public static boolean keepingSounds() {
+        return keepingSounds;
+    }
+
+    /** True when no pack selected before or after the change ships sounds. */
+    private static boolean silent(List<ResourcePacks.UnopenedPack> before, List<ResourcePacks.UnopenedPack> after) {
+        File dir = core().game().resourcePacksDir();
+        List<File> files = new ArrayList<File>();
+        for (ResourcePacks.UnopenedPack e : before) files.add(new File(dir, e.getName()));
+        for (ResourcePacks.UnopenedPack e : after) files.add(new File(dir, e.getName()));
+        return SoundPacks.none(files);
+    }
+
     /** Selects the packs, writes options.txt and reloads (synchronous); the error, if one got out. */
-    private Throwable reload(Minecraft mc, ResourcePacks repo, List<ResourcePacks.UnopenedPack> entries, Kept kept) {
+    private Throwable reload(Minecraft mc, ResourcePacks repo, List<ResourcePacks.UnopenedPack> entries, Kept kept,
+                             boolean keepSounds) {
         repo.setSelectedPacks(entries);
         generation++;
         writeOptions(mc, repo, kept);
+        // No pack on either side ships sounds: restarting the sound system (a large part of the
+        // freeze) would rebuild exactly what is loaded. SoundManagerMixin leaves it out.
+        keepingSounds = keepSounds;
         try {
             mc.reloadResources();
             return null;
         } catch (RuntimeException e) {
             return e;
         } finally {
+            keepingSounds = false;
             generation++;
         }
     }

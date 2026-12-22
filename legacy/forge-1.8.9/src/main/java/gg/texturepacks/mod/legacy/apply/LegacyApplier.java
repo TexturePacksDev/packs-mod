@@ -2,10 +2,13 @@ package gg.texturepacks.mod.legacy.apply;
 
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.ApplyHistory;
+import gg.texturepacks.mod.core.install.PackKinds;
 import gg.texturepacks.mod.core.install.PackMeta;
 import gg.texturepacks.mod.core.install.PackStack;
+import gg.texturepacks.mod.core.install.SoundPacks;
 import gg.texturepacks.mod.core.util.Io;
 import gg.texturepacks.mod.core.util.Json;
+import gg.texturepacks.mod.core.util.Listeners;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.legacy.LegacyClient;
 import gg.texturepacks.mod.legacy.gui.Toasts;
@@ -26,6 +29,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -53,7 +57,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * event (its pack display) fires only from its Resource Packs screen, not for a Packs reload.
  */
 public final class LegacyApplier {
-    private static final long DEBOUNCE_MS = 150;
+    private static final long DEBOUNCE_MS = 50;
     private static final LegacyApplier INSTANCE = new LegacyApplier();
 
     /** Called on the client thread when the requested stack is live (or already was). */
@@ -165,7 +169,13 @@ public final class LegacyApplier {
     }
 
     public boolean busy() {
-        return pending != null || armed || SeeThroughGuard.checking();
+        return pending != null || armed || SeeThroughGuard.checking() || checkingKinds();
+    }
+
+    /** True while an apply finds out which selected packs are overlays. */
+    private static boolean checkingKinds() {
+        PacksCore core = LegacyClient.coreOrNull();
+        return core != null && core.packKinds().busy();
     }
 
     /** True in the frame whose image shows the Applying panel while the reload waits (smoke walk). */
@@ -313,30 +323,48 @@ public final class LegacyApplier {
     }
 
     /**
-     * Puts a file on top of the stack; {@code replaces} are older files of the same pack.
+     * Puts a file in the stack ({@link PackStack#apply}); {@code replaces} are older files of the same pack.
      *
      * @return false when the game does not accept the file as a pack
      */
-    public boolean apply(String fileName, String title, Collection<String> replaces, boolean deleteReplaced,
-                         long clickNanos, Done done) {
+    public boolean apply(String fileName, final String title, Collection<String> replaces, final boolean deleteReplaced,
+                         final long clickNanos, final Done done) {
         // Always scanned first: a listed file of the same name may be an older file the scan has
         // not seen change (an update that got the name of the file it replaced). Unchanged files
         // are not opened again, so this costs a folder listing.
         rescan();
         ResourcePackRepository.Entry e = entry(fileName);
         if (e == null || format(e) < 0) return false;
-        fileName = e.getResourcePackName(); // the name as the game has it (case)
+        final String name = e.getResourcePackName(); // the name as the game has it (case)
+        final List<String> older = replaces == null ? new ArrayList<String>() : new ArrayList<String>(replaces);
+        // Which selected packs are overlays is read off the client thread; the stack changes then.
+        core().packKinds().when(core(), new PackKinds.Ids() {
+            @Override
+            public List<String> get() {
+                List<String> ids = stack();
+                ids.add(PackStack.fileId(name));
+                return ids;
+            }
+        }, new PackKinds.Then() {
+            @Override
+            public void run(Map<String, PackKinds.Kind> kinds) {
+                select(name, title, older, deleteReplaced, clickNanos, done, kinds);
+            }
+        });
+        return true;
+    }
+
+    private void select(String fileName, String title, List<String> replaces, boolean deleteReplaced,
+                        long clickNanos, Done done, Map<String, PackKinds.Kind> kinds) {
         String id = PackStack.fileId(fileName);
         List<String> before = stack();
         List<String> replaceIds = new ArrayList<String>();
-        if (replaces != null) {
-            for (String f : replaces) {
-                if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
-            }
+        for (String f : replaces) {
+            if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
         }
-        List<String> after = PackStack.putOnTop(PackStack.withoutAll(before, replaceIds, null), id, null);
+        List<String> after = PackStack.apply(PackStack.withoutAll(before, replaceIds, null), id, kinds, null, null);
         core().history().record(before, after, title, true, System.currentTimeMillis());
-        if (deleteReplaced && replaces != null) {
+        if (deleteReplaced) {
             for (String f : replaces) {
                 if (!f.equalsIgnoreCase(fileName)) next.deleteAfter.add(f);
             }
@@ -346,7 +374,6 @@ public final class LegacyApplier {
         next.toastClickNanos = clickNanos;
         next.target = fileName;
         request(after, done, title);
-        return true;
     }
 
     /** Takes a file out of the stack (the file stays). */
@@ -396,7 +423,7 @@ public final class LegacyApplier {
 
     /** Every client tick: arms the debounced reload (the Applying frame is drawn first). */
     public void tick() {
-        if (armed || pending == null) return;
+        if (armed || pending == null || checkingKinds()) return; // a second click is still being looked at
         if (System.currentTimeMillis() < dueAt) return;
         List<String> current = liveStack();
         if (PackStack.same(current, availableOf(pending))) {
@@ -470,7 +497,9 @@ public final class LegacyApplier {
         Log.info("Packs: reloading resources for " + entries.size() + " selected packs");
         // Taken before the selection changes: what 1.8.9 knows now, and the entries it does not.
         Kept kept = kept(mc);
-        Throwable error = reload(mc, repo, entries, kept);
+        // Read now, while every entry of both stacks is at hand (see reload).
+        boolean keepSounds = silent(before, entries);
+        Throwable error = reload(mc, repo, entries, kept, keepSounds);
         // Release Windows zip locks on packs that were removed or replaced so deleteAfter succeeds.
         List<ResourcePackRepository.Entry> activeNow = repo.getRepositoryEntries();
         for (ResourcePackRepository.Entry prev : before) {
@@ -487,7 +516,7 @@ public final class LegacyApplier {
             }
             if (!restore.isEmpty()) {
                 reloads++;
-                reload(mc, repo, restore, kept);
+                reload(mc, repo, restore, kept, keepSounds);
             } else {
                 writeOptions(mc, repo, kept); // the game saved an empty list: the kept entries go back
             }
@@ -510,13 +539,35 @@ public final class LegacyApplier {
         afterReload(batch);
     }
 
+    /** True when no pack selected before or after the change ships sounds. */
+    private static boolean silent(List<ResourcePackRepository.Entry> before, List<ResourcePackRepository.Entry> after) {
+        File dir = core().game().resourcePacksDir();
+        List<File> files = new ArrayList<File>();
+        for (ResourcePackRepository.Entry e : before) files.add(new File(dir, e.getResourcePackName()));
+        for (ResourcePackRepository.Entry e : after) files.add(new File(dir, e.getResourcePackName()));
+        return SoundPacks.none(files);
+    }
+
     /** Selects the entries, writes options.txt and reloads (synchronous); the error, if one got out. */
-    private Throwable reload(Minecraft mc, ResourcePackRepository repo, List<ResourcePackRepository.Entry> entries, Kept kept) {
+    private Throwable reload(final Minecraft mc, ResourcePackRepository repo, List<ResourcePackRepository.Entry> entries, Kept kept,
+                             boolean keepSounds) {
         repo.setRepositories(entries);
         generation++;
         writeOptions(mc, repo, kept);
         try {
-            mc.refreshResources();
+            if (keepSounds) {
+                // No pack on either side ships sounds: restarting the sound system (a large part
+                // of the freeze) would rebuild exactly what is loaded.
+                boolean soundsKept = Listeners.without(mc.getResourceManager(), mc.getSoundHandler(), new Runnable() {
+                    @Override
+                    public void run() {
+                        mc.refreshResources();
+                    }
+                });
+                if (soundsKept) Log.info("Packs: no pack ships sounds, reloaded without restarting the sound system");
+            } else {
+                mc.refreshResources();
+            }
             return null;
         } catch (RuntimeException e) {
             return e;

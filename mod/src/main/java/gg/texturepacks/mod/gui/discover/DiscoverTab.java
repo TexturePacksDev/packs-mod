@@ -11,6 +11,7 @@ import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.api.dto.PresenceDtos;
 import gg.texturepacks.mod.core.auth.AuthService;
 import gg.texturepacks.mod.core.cache.JsonCache;
+import gg.texturepacks.mod.core.state.Recents;
 import gg.texturepacks.mod.core.tasks.Cancellable;
 import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.util.Log;
@@ -91,6 +92,8 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     private final Map<String, List<ModCard>> categories = new LinkedHashMap<String, List<ModCard>>();
     private final Map<String, Cancellable> categoryLoads = new HashMap<String, Cancellable>();
     private String playerSig = "";
+    /** The downloads list the screen shows ({@code core.downloads().revision()}). */
+    private int downloadsShown = -1;
     private int ticks;
     private long searchAt;
     private boolean resultsShown;
@@ -182,6 +185,7 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
     private void showHome(PacksCore core) {
         resultsShown = false;
         replacePanel(BrowsePanel.Mode.HOME);
+        core.downloads().refresh(core); // a file may have been deleted by hand since
         String path = ApiClient.homePath(core.game().packFormat());
         if (home == null) home = core.json().peek(path, Catalog.Home.class);
         loadCategories(core);
@@ -259,7 +263,12 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         replacePanel(BrowsePanel.Mode.RESULTS);
         PackQuery query = DiscoverState.query(core.game().packFormat());
         ResultsModel model = DiscoverState.results;
-        if (model == null || !model.query.equals(query)) {
+        if (DiscoverState.showsDownloads()) {
+            if (model != null) model.cancel();
+            downloadsShown = core.downloads().revision();
+            model = ResultsModel.local(core.downloads().cards());
+            DiscoverState.results = model;
+        } else if (model == null || model.local || !model.query.equals(query)) {
             if (model != null) model.cancel();
             model = new ResultsModel(query);
             DiscoverState.results = model;
@@ -285,8 +294,13 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         if (source == null) return null;
         PacksCore core = PacksClient.coreOrNull();
         List<ModCard> playerPacks = collectPlayerPacks(core);
-        List<ModCard> recent = core == null ? Collections.<ModCard>emptyList() : core.recents().cards(12);
-        return DiscoverSections.planHome(source, playerPacks, recent, categories, isEnthusiast(core));
+        List<ModCard> recent = core == null ? Collections.<ModCard>emptyList() : core.recents().cards(Recents.MAX);
+        List<ModCard> downloads = Collections.emptyList();
+        if (core != null) {
+            downloadsShown = core.downloads().revision();
+            downloads = core.downloads().cards();
+        }
+        return DiscoverSections.planHome(source, downloads, playerPacks, recent, categories, isEnthusiast(core));
     }
 
     private static boolean isEnthusiast(PacksCore core) {
@@ -429,11 +443,13 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
 
     private void onSearchChanged(String text) {
         if (text.equals(DiscoverState.query)) return;
+        DiscoverState.leaveDownloads();
         DiscoverState.query = text;
         searchAt = System.currentTimeMillis() + DEBOUNCE_MS;
     }
 
     private void onSortChanged(String value) {
+        DiscoverState.leaveDownloads();
         DiscoverState.sort = value;
         DiscoverState.browsing = true;
         DiscoverState.fromSection = null;
@@ -462,9 +478,27 @@ public final class DiscoverTab extends PacksTab implements BrowsePanel.Host {
         if (core != null && resultsShown && DiscoverState.results != null && panel.nearEnd()) {
             DiscoverState.results.loadMore(core);
         }
+        if (core != null) {
+            if (core.downloads().stale()) core.downloads().refresh(core);
+            if (core.downloads().revision() != downloadsShown) onDownloadsChanged(core);
+        }
         if (core != null && !resultsShown && home != null && ticks++ % 20 == 0) {
             String next = computePlayerSig(core);
             if (!next.equals(playerSig)) redrawHomeKeepingScroll();
+        }
+    }
+
+    private void onDownloadsChanged(PacksCore core) {
+        downloadsShown = core.downloads().revision();
+        if (resultsShown) {
+            if (!DiscoverState.showsDownloads()) return;
+            double keep = panel.scroll();
+            showResults(core);
+            panel.setScroll(keep);
+        } else if (home != null) {
+            redrawHomeKeepingScroll();
+        } else if (homeError != null && homeError.isOffline()) {
+            panel.showHome(display(new Catalog.Home()), null, true);
         }
     }
 

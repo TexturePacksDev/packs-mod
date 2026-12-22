@@ -15,6 +15,7 @@ public final class Sections {
     public static final String ENTHUSIASTS = DiscoverSections.ENTHUSIASTS;
     public static final String RECENT = DiscoverSections.RECENT;
     public static final String PLAYERS = DiscoverSections.PLAYERS;
+    public static final String DOWNLOADS = DiscoverSections.DOWNLOADS;
     public static final String PVP = DiscoverSections.PVP;
     public static final String BEDWARS = DiscoverSections.BEDWARS;
     public static final String OVERLAY = DiscoverSections.OVERLAY;
@@ -38,6 +39,7 @@ public final class Sections {
     public static Component name(String id, String serverTitle) {
         if (RECENT.equals(id)) return Component.translatable("packs.section.recent");
         if (PLAYERS.equals(id)) return Component.translatable("packs.section.players");
+        if (DOWNLOADS.equals(id)) return Component.translatable("packs.section.downloads");
         String key = "packs.section." + id;
         boolean known = id != null && !id.isEmpty() && Language.getInstance().has(key);
         boolean plain = serverTitle == null || serverTitle.isEmpty() || serverTitle.equalsIgnoreCase(DiscoverSections.englishName(id));
@@ -69,6 +71,11 @@ public final class Sections {
         DiscoverState.browsing = true;
         DiscoverState.fromSection = section.id;
         DiscoverState.fromTitle = section.title;
+        if (DOWNLOADS.equals(section.id)) {
+            DiscoverState.browsing = false;
+            DiscoverState.downloads = true;
+            return;
+        }
         Catalog.SectionQuery q = section.query;
         if (q != null) {
             if (q.sort != null && DiscoverState.SORTS.contains(q.sort)) DiscoverState.sort = q.sort;

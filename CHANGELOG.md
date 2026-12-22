@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+Faster downloads, your downloads at the top of Discover, and packs that replace each other.
+
+- **Downloads:** Discover starts with the packs you got through Packs, newest first, with the one in use marked.
+- **Replacing:** a full pack now takes the place of your other full packs instead of stacking on them. Overlays stay on top. Nothing is deleted, and Undo brings your old packs back.
+- **Faster Get:** packs that need converting arrive sooner, and a saved sign-in is renewed before you click.
+- **Minecraft 1.8.9 and 1.7.10:** applying a pack without sounds no longer restarts the sound system.
+
 ## 1.1.2
 
 Minecraft 1.7.10 support and bug fixes across all versions.

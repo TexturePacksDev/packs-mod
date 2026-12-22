@@ -366,15 +366,26 @@ public class PacksM4GameTest implements FabricClientGameTest {
         shot(context, "gui2-library-liked");
         context.runOnClient(client -> ((PacksScreen) Screens.current(client)).library().showLikedForTest(false));
         other.delete();
-        // Discover home: Recently viewed first, newest first.
+        // Discover home: Downloads first, then Recently viewed without the packs already there.
         context.runOnClient(client -> ((PacksScreen) Screens.current(client)).selectTab(0));
         context.runOnClient(client -> DiscoverState.reset());
         context.setScreen(() -> new PacksScreen(new TitleScreen()));
         waitSettled(context);
-        Catalog.Section first = context.computeOnClient(client -> ((PacksScreen) Screens.current(client)).discover().shownHome().sections.get(0));
-        check(Sections.RECENT.equals(first.id) && !first.items.isEmpty() && DEWIER.equals(first.items.get(0).slug),
-                "Discover home starts with Recently viewed, the last page first (" + first.id + ")");
-        shot(context, "gui2-discover-recently-viewed");
+        List<Catalog.Section> sections = context.computeOnClient(client -> ((PacksScreen) Screens.current(client)).discover().shownHome().sections);
+        Catalog.Section first = sections.get(0);
+        check(Sections.DOWNLOADS.equals(first.id) && !first.items.isEmpty(), "Discover home starts with Downloads (" + first.id + ")");
+        boolean dewierShown = false;
+        for (Catalog.Section section : sections) {
+            if (!Sections.DOWNLOADS.equals(section.id) && !Sections.RECENT.equals(section.id)) continue;
+            for (ModCard c : section.items) {
+                if (DEWIER.equals(c.slug)) {
+                    check(!dewierShown, "a downloaded pack is not repeated under Recently viewed");
+                    dewierShown = true;
+                }
+            }
+        }
+        check(dewierShown, "the last viewed pack is on the home");
+        shot(context, "gui2-discover-downloads");
     }
 
     private void dragAndDrop(ClientGameTestContext context) {

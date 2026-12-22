@@ -21,7 +21,8 @@ import java.util.List;
  * <p>Some clients (Lunar Client) reload resources without scanning the folder again. A Packs reload
  * that ends with its selection still parked proves that; {@link PackApplier} then scans itself and
  * reloads once more, and {@link #reloadSkipsScan()} turns the hook off for the rest of the session,
- * so later applies scan first and cost one reload again.
+ * so later applies scan first and cost one reload again. Lunar Client is known from the start by the
+ * class loader it runs the game in, so it never pays for the reload that finds that out.
  */
 public final class RepositoryHook {
     /** Implemented by PackRepository through the mixin (kept for the mixin; not proof on its own). */
@@ -30,10 +31,17 @@ public final class RepositoryHook {
 
     private static List<String> pending;
     private static volatile boolean ran;
-    /** False once a Packs reload ran without a folder scan (the client skips it). */
-    private static volatile boolean reloadScans = true;
+    /** False on Lunar Client, or once a Packs reload ran without a folder scan (the client skips it). */
+    private static volatile boolean reloadScans = !lunar(Minecraft.class.getClassLoader());
 
     private RepositoryHook() {
+    }
+
+    /** Lunar Client loads the game through its class loader named Genesis (seen in its stack traces). */
+    private static boolean lunar(ClassLoader game) {
+        boolean lunar = game != null && "Genesis".equals(game.getName());
+        if (lunar) Log.info("Packs: Lunar Client, the resource pack folder is scanned before a reload");
+        return lunar;
     }
 
     /**

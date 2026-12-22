@@ -15,8 +15,9 @@ import java.util.Set;
 /**
  * Shared Discover home curation across every Minecraft version and loader:
  * <ul>
- *   <li>"Used by players here" at the top (omitted when empty; never mixed with enthusiast packs);</li>
- *   <li>"Recently viewed" local row (omitted when empty);</li>
+ *   <li>"Downloads" at the top: packs downloaded through the mod (omitted when empty);</li>
+ *   <li>"Used by players here" next (omitted when empty; never mixed with enthusiast packs);</li>
+ *   <li>"Recently viewed" local row, without packs already under Downloads (omitted when empty);</li>
  *   <li>Non-redundant catalog rows (drops generic Popular when Trending is present, appends distinct
  *       tag categories PvP, Bedwars, Overlays, and deduplicates across rows);</li>
  *   <li>Pack Enthusiasts category shown only to Pack Enthusiasts; non-enthusiasts instead see
@@ -30,9 +31,13 @@ public final class DiscoverSections {
     public static final String ENTHUSIASTS = "enthusiasts";
     public static final String RECENT = "packs:recent";
     public static final String PLAYERS = "packs:players";
+    public static final String DOWNLOADS = "packs:downloads";
     public static final String PVP = "pvp";
     public static final String BEDWARS = "bedwars";
     public static final String OVERLAY = "overlay";
+
+    /** Most packs the Recently viewed row holds. */
+    private static final int RECENT_ROW = 12;
 
     public static final List<String> CATEGORY_TAGS = Collections.unmodifiableList(
             Arrays.asList(PVP, BEDWARS, OVERLAY));
@@ -42,7 +47,7 @@ public final class DiscoverSections {
 
     /** Local-only sections that have no server "See all" list behind them. */
     public static boolean isLocal(String id) {
-        return RECENT.equals(id) || PLAYERS.equals(id);
+        return RECENT.equals(id) || PLAYERS.equals(id) || DOWNLOADS.equals(id);
     }
 
     /** Plain English title for well-known section ids. */
@@ -57,11 +62,27 @@ public final class DiscoverSections {
         return "";
     }
 
-    /** Builds the displayed home sections from server home data, live player packs, recents and category rows. */
+    /** Builds the home sections without a Downloads row. */
     public static Catalog.Home planHome(Catalog.Home source, List<ModCard> playerPacks, List<ModCard> recents,
                                         Map<String, List<ModCard>> categories, boolean isEnthusiast) {
+        return planHome(source, null, playerPacks, recents, categories, isEnthusiast);
+    }
+
+    /** Builds the displayed home sections from server home data, downloads, live player packs, recents and category rows. */
+    public static Catalog.Home planHome(Catalog.Home source, List<ModCard> downloads, List<ModCard> playerPacks,
+                                        List<ModCard> recents, Map<String, List<ModCard>> categories,
+                                        boolean isEnthusiast) {
         if (source == null) return null;
         Catalog.Home out = new Catalog.Home();
+
+        Set<String> downloaded = new HashSet<String>();
+        if (downloads != null && !downloads.isEmpty()) {
+            Catalog.Section downloadRow = new Catalog.Section();
+            downloadRow.id = DOWNLOADS;
+            downloadRow.items = new ArrayList<ModCard>(downloads);
+            out.sections.add(downloadRow);
+            for (ModCard c : downloads) downloaded.add(c.slug);
+        }
 
         if (playerPacks != null && !playerPacks.isEmpty()) {
             Catalog.Section playersRow = new Catalog.Section();
@@ -70,10 +91,16 @@ public final class DiscoverSections {
             out.sections.add(playersRow);
         }
 
-        if (recents != null && !recents.isEmpty()) {
+        List<ModCard> viewed = new ArrayList<ModCard>();
+        if (recents != null) {
+            for (ModCard c : recents) {
+                if (viewed.size() < RECENT_ROW && c != null && !downloaded.contains(c.slug)) viewed.add(c);
+            }
+        }
+        if (!viewed.isEmpty()) {
             Catalog.Section recentRow = new Catalog.Section();
             recentRow.id = RECENT;
-            recentRow.items = new ArrayList<ModCard>(recents);
+            recentRow.items = viewed;
             out.sections.add(recentRow);
         }
 

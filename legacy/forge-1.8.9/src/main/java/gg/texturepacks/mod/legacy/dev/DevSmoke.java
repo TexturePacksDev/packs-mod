@@ -743,7 +743,7 @@ public final class DevSmoke {
                     go(216, 0);
                     break;
                 }
-                check("Recently viewed".equals(dp.firstRowTitle()), "Discover starts with Recently viewed: " + dp.firstRowTitle());
+                check("Downloads".equals(dp.firstRowTitle()), "Discover starts with Downloads: " + dp.firstRowTitle());
                 dp.keyForSmoke(Keyboard.KEY_RIGHT);
                 String f1 = dp.focusedSlug();
                 dp.keyForSmoke(Keyboard.KEY_RIGHT);

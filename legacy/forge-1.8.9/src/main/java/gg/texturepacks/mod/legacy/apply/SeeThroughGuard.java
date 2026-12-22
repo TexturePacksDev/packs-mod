@@ -2,6 +2,7 @@ package gg.texturepacks.mod.legacy.apply;
 
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.SeeThrough;
+import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.core.state.Settings;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.legacy.gui.PacksGui;
@@ -78,13 +79,27 @@ public final class SeeThroughGuard {
     }
 
     public static void beforeApply(final PacksCore core, final String fileName, final String title, final Then then) {
+        beforeApply(core, fileName, title, null, -1L, then);
+    }
+
+    public static void beforeApply(final PacksCore core, final String fileName, final String title,
+                                   final SeeThrough.Report precomputed, final long precomputedMs, final Then then) {
         if (core.settings().seeThroughAllowed.contains(fileName)) {
             then.decided(true);
             return;
         }
+        if (precomputed != null) {
+            lastCheckMs = precomputedMs;
+            lastReport = precomputed;
+            Log.debug("see-through check of " + Log.safe(fileName) + ": " + precomputed.checked + " files, " + precomputedMs + " ms (inline)");
+            if (!precomputed.flagged()) then.decided(true);
+            else decide(core, fileName, title, precomputed, then);
+            return;
+        }
         final File file = new File(core.game().resourcePacksDir(), fileName);
         checking++;
-        core.executors().install(new Callable<Void>() {
+        // Not the install workers: an Apply must not wait for a download that runs there.
+        core.executors().decode(PacksExecutors.PRIORITY_API, new Callable<Void>() {
             @Override
             public Void call() {
                 long t0 = System.nanoTime();

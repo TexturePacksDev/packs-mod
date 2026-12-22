@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Enumeration;
-import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -18,6 +17,11 @@ public final class ZipCheck {
     public static final int MAX_ENTRIES = 200_000;
     public static final long MAX_UNCOMPRESSED = 4L * 1024 * 1024 * 1024;
     public static final long MAX_RATIO = 250;
+
+    /** Optional observer invoked for every non-directory entry during a single-pass zip check. */
+    interface EntrySink {
+        void accept(ZipEntry entry);
+    }
 
     public static final class Report {
         public final int entries;
@@ -76,28 +80,36 @@ public final class ZipCheck {
             throw new Rejected("broken zip: " + e.getMessage());
         }
         try {
-            int count = 0;
-            long total = 0;
-            boolean packMeta = false;
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry e = entries.nextElement();
-                if (++count > MAX_ENTRIES) throw new Rejected("too many files");
-                String name = e.getName();
-                if (!safeName(name)) throw new Rejected("unsafe path in zip");
-                long size = e.getSize();
-                long compressed = e.getCompressedSize();
-                total = addEntrySize(total, size);
-                if (size > 0 && compressed > 0 && size > 16L * 1024 * 1024 && size / compressed > MAX_RATIO) {
-                    throw new Rejected("suspicious compression");
-                }
-                if (!e.isDirectory() && name.equals("pack.mcmeta")) packMeta = true;
-            }
-            if (!packMeta) throw new Rejected("no pack.mcmeta at the root");
-            return new Report(count, total, true);
+            return check(zip, null);
         } finally {
             zip.close();
         }
+    }
+
+    /** Validates an already-open pack zip, optionally feeding every non-directory entry to {@code sink}. */
+    static Report check(ZipFile zip, EntrySink sink) throws IOException {
+        int count = 0;
+        long total = 0;
+        boolean packMeta = false;
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry e = entries.nextElement();
+            if (++count > MAX_ENTRIES) throw new Rejected("too many files");
+            String name = e.getName();
+            if (!safeName(name)) throw new Rejected("unsafe path in zip");
+            long size = e.getSize();
+            long compressed = e.getCompressedSize();
+            total = addEntrySize(total, size);
+            if (size > 0 && compressed > 0 && size > 16L * 1024 * 1024 && size / compressed > MAX_RATIO) {
+                throw new Rejected("suspicious compression");
+            }
+            if (!e.isDirectory()) {
+                if (name.equals("pack.mcmeta")) packMeta = true;
+                if (sink != null) sink.accept(e);
+            }
+        }
+        if (!packMeta) throw new Rejected("no pack.mcmeta at the root");
+        return new Report(count, total, true);
     }
 
     /** Adds an entry's reported uncompressed size without signed overflow. */
@@ -112,12 +124,20 @@ public final class ZipCheck {
 
     /** Relative, no parent segments, no drive letters, no NUL. */
     static boolean safeName(String name) {
-        if (name.isEmpty() || name.indexOf('\0') >= 0) return false;
-        String n = name.replace('\\', '/');
-        if (n.startsWith("/") || (n.length() > 1 && n.charAt(1) == ':')) return false;
-        for (String part : n.split("/")) {
-            if (part.equals("..")) return false;
+        int len = name.length();
+        if (len == 0) return false;
+        char c0 = name.charAt(0);
+        if (c0 == '/' || c0 == '\\' || c0 == '\0') return false;
+        if (len > 1 && name.charAt(1) == ':') return false;
+        int segStart = 0;
+        for (int i = 0; i < len; i++) {
+            char c = name.charAt(i);
+            if (c == '\0') return false;
+            if (c == '/' || c == '\\') {
+                if (i - segStart == 2 && name.charAt(segStart) == '.' && name.charAt(segStart + 1) == '.') return false;
+                segStart = i + 1;
+            }
         }
-        return !n.toLowerCase(Locale.ROOT).startsWith("../");
+        return !(len - segStart == 2 && name.charAt(segStart) == '.' && name.charAt(segStart + 1) == '.');
     }
 }

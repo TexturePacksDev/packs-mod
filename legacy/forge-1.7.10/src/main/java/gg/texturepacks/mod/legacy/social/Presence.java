@@ -71,7 +71,7 @@ public final class Presence {
             if (now) {
                 nameToUuid.clear();
                 updateOwnPack();
-                core.auth().restore();
+                core.auth().restoreOrRenew();
                 core.presence().onWorldJoin();
             } else {
                 nameToUuid.clear();

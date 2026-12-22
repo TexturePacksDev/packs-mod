@@ -97,10 +97,11 @@ public class PacksM2GameTest implements FabricClientGameTest {
         // ---- Real apply, no throttling: a 1.8.9 pack converted for this version, and a modern one.
         measure(context, dewier, "1.8.9 pack converted by the backend converter");
         shot(context, "gui2-get-applied-toast");
+        List<String> withDewier = context.computeOnClient(client -> PackApplier.get().stack());
         measure(context, bare, "modern pack (" + (fmt >= 97 ? "1.21.11 pack converted" : "native") + ")");
 
         // ---- Undo from the snackbar: the previous stack comes back, one reload.
-        undoCheck(context);
+        undoCheck(context, withDewier);
 
         // ---- Library: our two installs plus the player's own copy of Dewier (identified by sha256).
         context.runOnClient(client -> copyPlayerFile(PacksClient.coreOrNull()));
@@ -224,7 +225,8 @@ public class PacksM2GameTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    private void undoCheck(ClientGameTestContext context) {
+    /** {@code expected}: the stack before the last apply, with the full pack that apply replaced. */
+    private void undoCheck(ClientGameTestContext context, List<String> expected) {
         List<String> before = context.computeOnClient(client -> PackApplier.get().stack());
         int reloads = context.computeOnClient(client -> PackApplier.get().reloads());
         boolean active = context.computeOnClient(client -> Snackbar.active());
@@ -233,7 +235,7 @@ public class PacksM2GameTest implements FabricClientGameTest {
         waitApplied(context);
         List<String> after = context.computeOnClient(client -> PackApplier.get().stack());
         int reloadsAfter = context.computeOnClient(client -> PackApplier.get().reloads());
-        check(!after.equals(before) && after.size() == before.size() - 1, "Undo restores the stack before the last apply " + after);
+        check(!after.equals(before) && after.equals(expected), "Undo restores the stack before the last apply " + after);
         check(reloadsAfter == reloads + 1, "Undo makes one reload");
     }
 

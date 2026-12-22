@@ -3,6 +3,7 @@ package gg.texturepacks.mod.apply;
 import gg.texturepacks.mod.PacksClient;
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.ApplyHistory;
+import gg.texturepacks.mod.core.install.PackKinds;
 import gg.texturepacks.mod.core.install.PackStack;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.Screens;
@@ -20,6 +21,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -27,8 +29,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Changes the game's selected resource packs (SPEC section 4, "Apply"):
  * <ul>
- *   <li>a new pack goes on top of the selected stack, keeping the player's other packs (an older
- *       file of the same pack is swapped out);</li>
+ *   <li>a new full pack replaces the player's other full packs and stays under their overlays; a
+ *       new overlay goes on top and keeps everything (an older file of the same pack is swapped
+ *       out either way);</li>
  *   <li>changes are debounced and applied with ONE resource reload; several clicks in a row, or a
  *       change that ends where it started, never cause two reloads;</li>
  *   <li>the previous packs stay active until the new stack is loaded (vanilla's reload keeps
@@ -40,7 +43,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * options.txt is written the way the vanilla Resource Packs screen writes it. Main thread only.
  */
 public final class PackApplier {
-    private static final long DEBOUNCE_MS = 150;
+    private static final long DEBOUNCE_MS = 50;
     /** The toast names the time only below this (a slow reload is not something to show off). */
     public static final long TOAST_TIME_MAX_MS = 3_000L;
     private static final PackApplier INSTANCE = new PackApplier();
@@ -172,7 +175,13 @@ public final class PackApplier {
 
     /** True while a change is on its way: the see-through check, the debounce or the reload. */
     public boolean busy() {
-        return pending != null || reloading != null || SeeThroughGuard.checking();
+        return pending != null || reloading != null || SeeThroughGuard.checking() || checkingKinds();
+    }
+
+    /** True while an apply finds out which selected packs are overlays. */
+    private static boolean checkingKinds() {
+        PacksCore core = PacksClient.coreOrNull();
+        return core != null && core.packKinds().busy();
     }
 
     /** Number of resource reloads Packs started this session (tests). */
@@ -218,33 +227,47 @@ public final class PackApplier {
     }
 
     /**
-     * Puts a file on top of the stack. {@code replaces} are older files of the same pack: they
-     * leave the stack, and are deleted after the reload when {@code deleteReplaced}.
+     * Puts a file in the stack: a full pack takes the other full packs' place, an overlay goes on
+     * top (see {@link PackStack#apply}). The packs are looked at off the game thread first, so the
+     * stack changes a moment later ({@link #busy} covers that). {@code replaces} are older files of
+     * the same pack: they leave the stack, and are deleted after the reload when
+     * {@code deleteReplaced}.
      *
      * @param clickNanos when the player asked (the toast shows the time from there)
      * @return false when the game does not accept the file as a pack
      */
-    public boolean apply(String fileName, String title, Collection<String> replaces, boolean deleteReplaced,
-                         long clickNanos, Done done) {
-        String id = PackStack.fileId(fileName);
+    public boolean apply(final String fileName, final String title, Collection<String> replaces,
+                         final boolean deleteReplaced, final long clickNanos, final Done done) {
+        final String id = PackStack.fileId(fileName);
         // A file the game has not seen yet is picked up by the reload's own folder scan (the
         // repository hook); only without the hook does it take a scan of its own first.
         boolean hook = RepositoryHook.active();
         if (!repo().isAvailable(id) && !hook) rescan();
         if (!repo().isAvailable(id) && !hook) return false;
+        final List<String> older = replaces == null ? new ArrayList<String>() : new ArrayList<String>(replaces);
+        core().packKinds().when(core(), () -> {
+            List<String> ids = stack();
+            ids.add(id);
+            return ids;
+        }, kinds -> select(fileName, title, older, deleteReplaced, clickNanos, done, kinds));
+        return true;
+    }
+
+    private void select(String fileName, String title, List<String> replaces, boolean deleteReplaced,
+                        long clickNanos, Done done, Map<String, PackKinds.Kind> kinds) {
+        String id = PackStack.fileId(fileName);
         List<String> before = stack();
         List<String> replaceIds = new ArrayList<String>();
-        if (replaces != null) {
-            for (String f : replaces) {
-                if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
-            }
+        for (String f : replaces) {
+            if (!f.equalsIgnoreCase(fileName)) replaceIds.add(PackStack.fileId(f));
         }
-        List<String> after = PackStack.putOnTop(PackStack.withoutAll(before, replaceIds, required()), id, pinnedTop());
+        List<String> after = PackStack.apply(PackStack.withoutAll(before, replaceIds, required()), id, kinds,
+                pinnedTop(), fixedIds());
         next.history = core().history().record(before, after, title, true, System.currentTimeMillis());
         // Recently applied (the quick switcher's list while signed out).
         gg.texturepacks.mod.core.install.Library.Entry applied = core().library().byFile(fileName);
         if (applied != null && applied.slug != null && applied.color == null) core().recents().applied(applied.slug);
-        if (deleteReplaced && replaces != null) {
+        if (deleteReplaced) {
             for (String f : replaces) {
                 if (!f.equalsIgnoreCase(fileName)) next.deleteAfter.add(f);
             }
@@ -254,7 +277,6 @@ public final class PackApplier {
         next.toastClickNanos = clickNanos;
         next.target = id;
         request(after, done);
-        return true;
     }
 
     /**
@@ -383,7 +405,7 @@ public final class PackApplier {
             watchReload(mc);
             return;
         }
-        if (pending == null) return;
+        if (pending == null || checkingKinds()) return; // a second click is still being looked at
         if (System.currentTimeMillis() < dueAt || Screens.hasOverlay(mc)) return;
         execute(mc);
     }
@@ -439,11 +461,14 @@ public final class PackApplier {
         PacksCore core = PacksClient.coreOrNull();
         SeamlessReload.arm(core != null && core.settings().seamlessApply && !gg.texturepacks.mod.safety.Hooks.off());
         final CompletableFuture<Void> future;
+        final long call = System.nanoTime();
         try {
             future = mc.reloadResourcePacks();
         } finally {
             SeamlessReload.disarm();
         }
+        // The folder scan and opening the packs run inside that call, on the game thread.
+        Log.info("Packs: reload started, the game thread was held " + (System.nanoTime() - call) / 1_000_000L + " ms");
         reloading = future;
         reloadingBatch = batch;
         orphanTicks = 0;

@@ -21,6 +21,7 @@ import gg.texturepacks.mod.core.install.ApplyHistory;
 import gg.texturepacks.mod.core.install.Installer;
 import gg.texturepacks.mod.core.install.Library;
 import gg.texturepacks.mod.core.install.LibraryScan;
+import gg.texturepacks.mod.core.install.PackKinds;
 import gg.texturepacks.mod.core.platform.GameInfo;
 import gg.texturepacks.mod.core.platform.MainThread;
 import gg.texturepacks.mod.core.platform.MinecraftSession;
@@ -33,6 +34,7 @@ import gg.texturepacks.mod.core.state.Settings;
 import gg.texturepacks.mod.core.tasks.Clock;
 import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.core.ui.DiscoverSections;
+import gg.texturepacks.mod.core.ui.Downloads;
 import gg.texturepacks.mod.core.update.UpdateChecker;
 import gg.texturepacks.mod.core.util.Log;
 
@@ -74,6 +76,8 @@ public final class PacksCore {
     private final ImageService images;
     private final Library library;
     private final Installer installer;
+    private final Downloads downloads;
+    private final PackKinds packKinds = new PackKinds();
     private final LibraryScan libraryScan;
     private final ApplyHistory history = new ApplyHistory();
     private final AuthService auth;
@@ -151,6 +155,8 @@ public final class PacksCore {
         this.library = new Library(new File(dir, "library.json"));
         library.load();
         this.installer = new Installer(api, http, library, game.resourcePacksDir(), executors, main, clock);
+        this.downloads = new Downloads(library, recents, game.resourcePacksDir());
+        downloads.read(Long.MIN_VALUE / 2); // the first Discover paints the Downloads row at once
         this.libraryScan = new LibraryScan(game.resourcePacksDir(), library, api, new File(dir, "hashes.json"));
         this.updates = new UpdateChecker(game, http, executors, !target.isFixtures());
 
@@ -276,6 +282,16 @@ public final class PacksCore {
 
     public Installer installer() {
         return installer;
+    }
+
+    /** The Downloads row: the packs the mod downloaded into this install. */
+    public Downloads downloads() {
+        return downloads;
+    }
+
+    /** What the selected packs are (full or overlay), asked before an apply. */
+    public PackKinds packKinds() {
+        return packKinds;
     }
 
     public AuthService auth() {

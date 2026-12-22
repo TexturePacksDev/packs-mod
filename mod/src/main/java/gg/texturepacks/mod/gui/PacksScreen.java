@@ -132,6 +132,7 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
             PacksCore core = PacksClient.coreOrNull();
             if (core != null) {
                 core.refreshConfigIfStale();
+                core.auth().restoreOrRenew();
                 core.updates().checkAsync();
             }
             if (core != null && Screens.current(minecraft) == this) {

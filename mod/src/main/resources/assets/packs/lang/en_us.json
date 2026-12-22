@@ -248,6 +248,7 @@
   "packs.unlike.failed": "Couldn't remove your like of %s",
   "packs.like.failed.detail": "Your like is back as it was. Try again later.",
   "packs.section.recent": "Recently viewed",
+  "packs.section.downloads": "Downloads",
   "packs.library.show": "Show",
   "packs.library.show.all": "All Packs",
   "packs.library.show.liked": "Liked",

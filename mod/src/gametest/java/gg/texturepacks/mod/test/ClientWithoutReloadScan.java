@@ -20,6 +20,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 /**
  * A client whose resource reload does not scan resourcepacks/ first (Lunar Client): a pack file
@@ -146,7 +149,8 @@ public class ClientWithoutReloadScan implements FabricClientGameTest {
      */
     private static void requestDuringFirstReload(ClientGameTestContext context, Path zip) {
         copy(context, zip, NEW_FILES[0]);
-        copy(context, zip, NEW_FILES[1]);
+        // The second one is an overlay: a second full pack would replace the first.
+        copyOverlay(context, zip, NEW_FILES[1]);
         hideNew = true;
         try {
             int before = context.computeOnClient(client -> PackApplier.get().reloads());
@@ -199,6 +203,19 @@ public class ClientWithoutReloadScan implements FabricClientGameTest {
             for (String f : moved) {
                 if (!new File(away, f).renameTo(new File(dir, f))) throw new AssertionError("could not put back " + f);
             }
+        }
+    }
+
+    /** A pack with only {@code zip}'s pack.mcmeta: nothing to replace a full pack with. */
+    private static void copyOverlay(ClientGameTestContext context, Path zip, String name) {
+        File dir = context.computeOnClient(client -> PacksClient.coreOrNull().game().resourcePacksDir());
+        try (ZipFile in = new ZipFile(zip.toFile());
+             ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(dir.toPath().resolve(name)))) {
+            out.putNextEntry(new ZipEntry("pack.mcmeta"));
+            in.getInputStream(in.getEntry("pack.mcmeta")).transferTo(out);
+            out.closeEntry();
+        } catch (IOException e) {
+            throw new AssertionError(e);
         }
     }
 

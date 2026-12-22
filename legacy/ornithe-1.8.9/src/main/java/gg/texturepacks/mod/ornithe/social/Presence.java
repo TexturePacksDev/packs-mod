@@ -50,7 +50,7 @@ public final class Presence {
             ticks = 0;
             if (now) {
                 updateOwnPack();
-                core.auth().restore();
+                core.auth().restoreOrRenew();
                 core.presence().onWorldJoin();
             } else {
                 core.presence().onWorldLeave();

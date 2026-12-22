@@ -1,5 +1,6 @@
 package gg.texturepacks.mod.core.install;
 
+import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.util.Io;
 import gg.texturepacks.mod.core.util.Json;
 import gg.texturepacks.mod.core.util.Log;
@@ -32,6 +33,11 @@ public final class Library {
         public long installedAt;
         /** The catalog's {@code updated} stamp at install time (update detection). */
         public long updated;
+        /**
+         * The catalog card of the pack as last seen, so the Downloads row paints offline and the
+         * overlay tag is known without the network. Null on installs from before it was kept.
+         */
+        public ModCard card;
     }
 
     private static final class Manifest {
@@ -62,7 +68,12 @@ public final class Library {
                 Manifest m = Json.parse(text, Manifest.class);
                 if (m.packs != null) {
                     for (Entry e : m.packs) {
-                        if (e != null && e.file != null && e.slug != null && FileNames.isPlainName(e.file)) manifest.packs.add(e);
+                        if (e == null || e.file == null || e.slug == null || !FileNames.isPlainName(e.file)) continue;
+                        if (e.card != null) {
+                            if (e.slug.equals(e.card.slug)) e.card.normalize();
+                            else e.card = null;
+                        }
+                        manifest.packs.add(e);
                     }
                 }
                 if (m.pendingDeletes != null) {
@@ -149,6 +160,24 @@ public final class Library {
         }
         manifest.packs.add(entry);
         save();
+    }
+
+    /**
+     * Keeps a pack's card on every install of it. A stub (no thumbnail and no tags, a page opened
+     * from a player) never replaces a fuller card.
+     */
+    public synchronized void remember(ModCard card) throws IOException {
+        load();
+        if (card == null || card.slug == null) return;
+        boolean changed = false;
+        for (Entry e : manifest.packs) {
+            if (!e.slug.equals(card.slug) || e.card == card) continue;
+            if (e.card != null && card.thumb == null && card.tags == null) continue;
+            if (e.card != null && Json.GSON.toJson(e.card).equals(Json.GSON.toJson(card))) continue;
+            e.card = card;
+            changed = true;
+        }
+        if (changed) save();
     }
 
     public synchronized Entry remove(String fileName) throws IOException {

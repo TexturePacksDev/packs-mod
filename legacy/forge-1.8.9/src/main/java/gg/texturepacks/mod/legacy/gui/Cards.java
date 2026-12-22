@@ -1,6 +1,10 @@
 package gg.texturepacks.mod.legacy.gui;
 
+import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.api.dto.ModCard;
+import gg.texturepacks.mod.core.install.Library;
+import gg.texturepacks.mod.legacy.LegacyClient;
+import gg.texturepacks.mod.legacy.apply.LegacyApplier;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
 
@@ -13,7 +17,7 @@ import java.util.Map;
  * loads (never a spinner, never a layout shift), a dark info strip under it with the 16 px pack
  * icon, the white title, the gray author and, right-aligned on the author's line, the downloads
  * after a small pixel down-arrow. Small flat tags on the picture: the rank on the first home row,
- * the resolution, the gold Pack Enthusiasts emblem. Hover or keyboard focus draws a 1 px white
+ * the resolution, "ACTIVE" on a pack in use, the gold Pack Enthusiasts emblem. Hover or keyboard focus draws a 1 px white
  * frame outside the card; nothing else changes. The text is cut to the card's width once per card
  * and width, not every frame.
  */
@@ -41,6 +45,9 @@ public final class Cards {
         int downloadsW;
         String res;
         boolean titleCut;
+        int applierGen = Integer.MIN_VALUE;
+        int libraryVersion = Integer.MIN_VALUE;
+        boolean applied;
     }
 
     private static final Map<ModCard, Labels> LABELS = new IdentityHashMap<ModCard, Labels>();
@@ -80,10 +87,11 @@ public final class Cards {
         CardArt.draw(card, x, y, w, th);
 
         Labels l = labels(card, w);
-        // Tags on the picture: the rank, then the resolution; the gold emblem at the right.
+        // Tags on the picture: the rank, the resolution, the in-use mark; the gold emblem at the right.
         int tx = x + 3;
         if (rank >= 0 && rank < RANKS.length) tx += Ui.tag(RANKS[rank], tx, y + 3, Ui.YELLOW) + 2;
-        if (!l.res.isEmpty()) Ui.tag(l.res, tx, y + 3, Ui.WHITE);
+        if (!l.res.isEmpty()) tx += Ui.tag(l.res, tx, y + 3, Ui.WHITE) + 2;
+        if (l.applied) Ui.tag(Ui.upper(Ui.trOr("packs.card.active", "Active")), tx, y + 3, Ui.GREEN);
         if (card.enthusiast) Ui.enthusiastBadge(x + w - 15, y + 3);
 
         // The strip: icon, title, author with the downloads right-aligned on its line.
@@ -149,7 +157,26 @@ public final class Cards {
             l.author = Ui.trim(card.authorName(), aw);
             l.res = card.res > 0 ? card.res + "x" : "";
         }
+        refreshApplied(card, l);
         return l;
+    }
+
+    /** The in-use mark, looked up again only when the pack stack or the library changed. */
+    private static void refreshApplied(ModCard card, Labels l) {
+        PacksCore core = LegacyClient.coreOrNull();
+        if (core == null || card.slug == null) return;
+        int gen = LegacyApplier.get().generation();
+        int lib = core.library().version();
+        if (gen == l.applierGen && lib == l.libraryVersion) return;
+        l.applierGen = gen;
+        l.libraryVersion = lib;
+        l.applied = false;
+        for (Library.Entry e : core.library().allOf(card.slug)) {
+            if (LegacyApplier.get().isSelected(e.file)) {
+                l.applied = true;
+                break;
+            }
+        }
     }
 
     /** The language changed (resource reload): the lines are cut again. */

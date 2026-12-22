@@ -57,10 +57,16 @@ public final class Prepare {
         return sent;
     }
 
+    /** Records that the server already reported this pack (and colour) ready. */
+    public static void markReady(String slug, String color) {
+        if (ModCard.isValidSlug(slug)) READY.add(key(slug, color));
+    }
+
     /** Asks for the file of a pack (and colour, or null) in this game's format, unless debounced. */
     public static void ask(String slug, final String color) {
         final PacksCore core = LegacyClient.coreOrNull();
         if (core == null || !ModCard.isValidSlug(slug)) return;
+        if (!core.config().features.install) return;
         if (color != null && !core.config().features.recolor) return;
         final String key = key(slug, color);
         if (READY.contains(key)) return;

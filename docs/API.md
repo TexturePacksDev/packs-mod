@@ -113,7 +113,7 @@ No email, no provider ids. `PUT /mod/v1/me/presence { "visible": bool, "sharePac
 
 `GET /mod/v1/packs/<slug>/recolor-preview?color=red&size=32` (public, cacheable by query) → one PNG strip of the 8 item tiles recolored with the server engine (no job, no unit). Redis cached by archive sha + colour.
 
-Mod behaviour (M2): the first install call of a Get sends `wait: 0`, so a file that is still converting shows "Preparing" with the server's `etaSeconds` at once; the following calls long-poll with `wait: 20`. A ready answer whose `size` or `sha256` is null skips that check (the zip is still verified). The mod never retries a quota 429.
+Mod behaviour: every install call of a Get long-polls with `wait: 20` (1.1.2 and older send `wait: 0` first, so the server holds that ask for up to 2 s). A ready answer whose `size` or `sha256` is null skips that check (the zip is still verified). The mod never retries a quota 429.
 
 ## Personal extras (token)
 

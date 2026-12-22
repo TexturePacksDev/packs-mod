@@ -303,8 +303,11 @@ public final class PackScreen extends PacksPopupScreen {
                 }
             }
         });
-        Prepare.ask(card.slug, null);
-        core.auth().restore().thenAccept(state -> minecraft.execute(() -> {
+        if (!card.exclusive) {
+            Library.Entry installed = installedEntry();
+            if (installed == null || outdated(installed)) Prepare.ask(card.slug, null);
+        }
+        core.auth().restoreOrRenew().thenAccept(state -> minecraft.execute(() -> {
             refreshGet();
             if (state.phase == AuthService.Phase.SIGNED_IN) loadLiked(core);
         }));
@@ -339,6 +342,7 @@ public final class PackScreen extends PacksPopupScreen {
         loadError = null;
         related.setCards(data.related.isEmpty() ? Collections.<ModCard>emptyList() : data.related);
         if (!data.authors.isEmpty()) headUrl = data.authors.get(0).head;
+        if (data.install != null && data.install.ready) Prepare.markReady(card.slug, null);
         computeTexts();
         repositionElements();
         PacksCore core = PacksClient.coreOrNull();
@@ -546,9 +550,12 @@ public final class PackScreen extends PacksPopupScreen {
                 case SIGNING_IN:
                     get.running(Component.translatable("packs.get.signing_in"), -1f);
                     break;
-                case STARTING:
-                    get.running(Component.translatable(flow.stageMillis() > 250 ? "packs.get.starting" : "packs.pack.get"), 0f);
+                case STARTING: {
+                    long ms = flow.stageMillis();
+                    if (ms > 900) get.running(Component.translatable("packs.get.preparing"), -1f);
+                    else get.running(Component.translatable(ms > 250 ? "packs.get.starting" : "packs.pack.get"), 0f);
                     break;
+                }
                 case PREPARING:
                     Integer eta = flow.eta();
                     get.running(eta != null && eta > 0 ? Component.translatable("packs.get.preparing_eta", eta)

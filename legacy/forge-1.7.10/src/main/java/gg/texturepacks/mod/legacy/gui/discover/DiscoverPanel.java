@@ -10,6 +10,7 @@ import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.api.dto.PresenceDtos;
 import gg.texturepacks.mod.core.auth.AuthService;
 import gg.texturepacks.mod.core.cache.JsonCache;
+import gg.texturepacks.mod.core.state.Recents;
 import gg.texturepacks.mod.core.tasks.Cancellable;
 import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.util.Log;
@@ -142,6 +143,8 @@ public final class DiscoverPanel extends Panel {
 
     /** Recently viewed (newest first, from this computer only: packs/recents.json). */
     private List<ModCard> recent = Collections.emptyList();
+    /** The downloads list the screen shows ({@code core.downloads().revision()}). */
+    private int downloadsShown = -1;
     /** Keyboard focus: the home row (or -1 in results) and the card in it; index -1 is no focus. */
     private int focusRow = -1;
     private int focus = -1;
@@ -231,7 +234,8 @@ public final class DiscoverPanel extends Panel {
     private void start() {
         PacksCore core = LegacyClient.coreOrNull();
         if (core == null) return;
-        recent = core.recents().cards(12);
+        recent = core.recents().cards(Recents.MAX);
+        core.downloads().refresh(core); // a file may have been deleted by hand since
         if (DiscoverState.resultsMode()) {
             ensureResults(core);
         } else {
@@ -304,7 +308,7 @@ public final class DiscoverPanel extends Panel {
         Catalog.Home source = home;
         if (source == null) {
             if (homeError != null && homeError.isOffline()) {
-                Catalog.Home local = DiscoverSections.planHome(new Catalog.Home(), collectPlayerPacks(core), recent, categories, isEnthusiast(core));
+                Catalog.Home local = DiscoverSections.planHome(new Catalog.Home(), downloads(core), collectPlayerPacks(core), recent, categories, isEnthusiast(core));
                 if (!local.sections.isEmpty()) {
                     setPlan(local);
                     homeOffline = true;
@@ -315,12 +319,12 @@ public final class DiscoverPanel extends Panel {
             return;
         }
         lastEnthusiast = isEnthusiast(core);
-        setPlan(DiscoverSections.planHome(source, collectPlayerPacks(core), recent, categories, lastEnthusiast));
+        setPlan(DiscoverSections.planHome(source, downloads(core), collectPlayerPacks(core), recent, categories, lastEnthusiast));
     }
 
     /**
      * The home plan, its section names, and the row shown with rank tags: the first ranked section
-     * (not Recently viewed or Used by players here) with at least three packs.
+     * (not a local one: Downloads, Used by players here, Recently viewed) with at least three packs.
      */
     private void setPlan(Catalog.Home plan) {
         planned = plan;
@@ -332,6 +336,11 @@ public final class DiscoverPanel extends Panel {
             sectionNames.add(Sections.name(s.id, s.title));
             if (featured < 0 && !Sections.isLocal(s.id) && s.items.size() >= RANKED) featured = i;
         }
+    }
+
+    private List<ModCard> downloads(PacksCore core) {
+        downloadsShown = core.downloads().revision();
+        return core.downloads().cards();
     }
 
     private static boolean isEnthusiast(PacksCore core) {
@@ -497,7 +506,14 @@ public final class DiscoverPanel extends Panel {
     private void ensureResults(PacksCore core) {
         PackQuery q = DiscoverState.query(core.game().packFormat());
         ResultsModel r = DiscoverState.results;
-        if (r != null && r.query.equals(q)) return;
+        if (DiscoverState.showsDownloads()) {
+            if (r != null && r.local && downloadsShown == core.downloads().revision()) return;
+            if (r != null) r.cancel();
+            downloadsShown = core.downloads().revision();
+            DiscoverState.results = ResultsModel.local(core.downloads().cards());
+            return;
+        }
+        if (r != null && !r.local && r.query.equals(q)) return;
         if (r != null) r.cancel();
         r = new ResultsModel(q);
         DiscoverState.results = r;
@@ -532,6 +548,10 @@ public final class DiscoverPanel extends Panel {
             commitSearch();
         }
         PacksCore core = LegacyClient.coreOrNull();
+        if (core != null) {
+            if (core.downloads().stale()) core.downloads().refresh(core);
+            if (core.downloads().revision() != downloadsShown) onDownloadsChanged(core);
+        }
         if (core != null && !DiscoverState.resultsMode() && home != null && ++playerTick % 20 == 0) {
             boolean ent = isEnthusiast(core);
             String sig = computePlayerSig(core);
@@ -539,9 +559,20 @@ public final class DiscoverPanel extends Panel {
         }
     }
 
+    private void onDownloadsChanged(PacksCore core) {
+        if (!DiscoverState.resultsMode()) {
+            rebuildHome(core);
+        } else if (DiscoverState.showsDownloads()) {
+            ensureResults(core);
+            clearFocus();
+        }
+        downloadsShown = core.downloads().revision();
+    }
+
     private void commitSearch() {
         String text = search.getText().trim();
         if (text.equals(DiscoverState.query.trim())) return;
+        DiscoverState.leaveDownloads();
         DiscoverState.query = text;
         if (text.isEmpty()) {
             DiscoverState.browsing = false;
@@ -616,7 +647,8 @@ public final class DiscoverPanel extends Panel {
             if (y + TITLE_ROW > top && y < bottom && si < sectionNames.size()) {
                 Ui.sectionTitle(sectionNames.get(si), left, y + 3, Sections.color(section.id));
             }
-            if (!Sections.isLocal(section.id) && btn < seeAll.size()) {
+            boolean more = Sections.DOWNLOADS.equals(section.id) ? section.items.size() > cols : !Sections.isLocal(section.id);
+            if (more && btn < seeAll.size()) {
                 LinkButton b = seeAll.get(btn);
                 seeAllSection[btn] = si;
                 b.xPosition = left + contentW - b.width;
@@ -812,6 +844,7 @@ public final class DiscoverPanel extends Panel {
         PacksCore core = LegacyClient.coreOrNull();
         if (b.id == ID_SORT) {
             int i = DiscoverState.SORTS.indexOf(DiscoverState.sort);
+            DiscoverState.leaveDownloads();
             DiscoverState.sort = DiscoverState.SORTS.get((i + 1) % DiscoverState.SORTS.size());
             // Changing the sort shows the full sorted list.
             DiscoverState.browsing = true;
@@ -849,7 +882,7 @@ public final class DiscoverPanel extends Panel {
             int si = seeAllSection[btn];
             if (planned != null && si >= 0 && si < planned.sections.size()) {
                 Catalog.Section s = planned.sections.get(si);
-                if (!Sections.isLocal(s.id)) {
+                if (!Sections.isLocal(s.id) || Sections.DOWNLOADS.equals(s.id)) {
                     Sections.applySeeAll(s);
                     search.setText("");
                     queryChanged();

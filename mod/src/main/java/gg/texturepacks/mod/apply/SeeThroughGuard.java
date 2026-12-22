@@ -2,6 +2,7 @@ package gg.texturepacks.mod.apply;
 
 import gg.texturepacks.mod.core.PacksCore;
 import gg.texturepacks.mod.core.install.SeeThrough;
+import gg.texturepacks.mod.core.tasks.PacksExecutors;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.Screens;
 import gg.texturepacks.mod.gui.compat.Mc;
@@ -64,6 +65,27 @@ public final class SeeThroughGuard {
     }
 
     /**
+     * Uses a report already computed during install verification (same ZipFile open, zero extra
+     * worker round-trip), falling back to {@link #beforeApply(PacksCore, String, String, Consumer)}
+     * when {@code precomputed} is null.
+     */
+    public static void beforeApply(final PacksCore core, final String fileName, final String title,
+                                   final SeeThrough.Report precomputed, final long precomputedMs,
+                                   final Consumer<Boolean> then) {
+        if (core.settings().seeThroughAllowed.contains(fileName)) {
+            then.accept(true);
+            return;
+        }
+        if (precomputed != null) {
+            lastCheckMs = precomputedMs;
+            Log.debug("see-through check of " + Log.safe(fileName) + ": " + precomputed.checked + " textures, " + precomputedMs + " ms (inline)");
+            decide(core, fileName, title, precomputed, false, then);
+            return;
+        }
+        beforeApply(core, fileName, title, false, then);
+    }
+
+    /**
      * @param overGame the player just asked from a popup that closed itself (the quick switcher):
      *                 the question may open over the game when no screen is open
      */
@@ -75,7 +97,8 @@ public final class SeeThroughGuard {
         }
         final File file = new File(core.game().resourcePacksDir(), fileName);
         checking++;
-        core.executors().install(() -> {
+        // Not the install workers: an Apply must not wait for a download that runs there.
+        core.executors().decode(PacksExecutors.PRIORITY_API, () -> {
             long t0 = System.nanoTime();
             SeeThrough.Report found;
             try {

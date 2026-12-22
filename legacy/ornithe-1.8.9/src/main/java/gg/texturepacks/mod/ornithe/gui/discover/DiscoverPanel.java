@@ -10,6 +10,7 @@ import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.api.dto.PresenceDtos;
 import gg.texturepacks.mod.core.auth.AuthService;
 import gg.texturepacks.mod.core.cache.JsonCache;
+import gg.texturepacks.mod.core.state.Recents;
 import gg.texturepacks.mod.core.tasks.Cancellable;
 import gg.texturepacks.mod.core.ui.DiscoverSections;
 import gg.texturepacks.mod.core.util.Log;
@@ -134,6 +135,8 @@ public final class DiscoverPanel extends Panel {
     }
 
     private List<ModCard> recent = Collections.emptyList();
+    /** The downloads list the screen shows ({@code core.downloads().revision()}). */
+    private int downloadsShown = -1;
     private int focusRow = -1;
     private int focus = -1;
     private boolean reveal;
@@ -209,7 +212,8 @@ public final class DiscoverPanel extends Panel {
     private void start() {
         PacksCore core = OrnitheClient.coreOrNull();
         if (!active || core == null) return;
-        recent = core.recents().cards(12);
+        recent = core.recents().cards(Recents.MAX);
+        core.downloads().refresh(core); // a file may have been deleted by hand since
         if (DiscoverState.resultsMode()) {
             ensureResults(core);
         } else {
@@ -282,7 +286,7 @@ public final class DiscoverPanel extends Panel {
         Catalog.Home source = home;
         if (source == null) {
             if (homeError != null && homeError.isOffline()) {
-                Catalog.Home local = DiscoverSections.planHome(new Catalog.Home(), collectPlayerPacks(core), recent, categories, isEnthusiast(core));
+                Catalog.Home local = DiscoverSections.planHome(new Catalog.Home(), downloads(core), collectPlayerPacks(core), recent, categories, isEnthusiast(core));
                 if (!local.sections.isEmpty()) {
                     planned = recentAfterTop(local);
                     homeOffline = true;
@@ -293,11 +297,11 @@ public final class DiscoverPanel extends Panel {
             return;
         }
         lastEnthusiast = isEnthusiast(core);
-        planned = recentAfterTop(DiscoverSections.planHome(source, collectPlayerPacks(core), recent, categories, lastEnthusiast));
+        planned = recentAfterTop(DiscoverSections.planHome(source, downloads(core), collectPlayerPacks(core), recent, categories, lastEnthusiast));
     }
 
     /**
-     * Trending (the ranked row) sits at the top, after Players Here in multiplayer; Recently viewed goes right
+     * Trending (the ranked row) sits at the top, after Downloads and Players Here; Recently viewed goes right
      * below it instead of pushing it down.
      */
     private static Catalog.Home recentAfterTop(Catalog.Home plan) {
@@ -308,10 +312,16 @@ public final class DiscoverPanel extends Panel {
             else ordered.add(s);
         }
         if (recentSection == null) return plan;
-        int at = Math.min(ordered.size(), !ordered.isEmpty() && Sections.PLAYERS.equals(ordered.get(0).id) ? 2 : 1);
-        ordered.add(at, recentSection);
+        int local = 0;
+        while (local < ordered.size() && Sections.isLocal(ordered.get(local).id)) local++;
+        ordered.add(Math.min(ordered.size(), local + 1), recentSection);
         plan.sections = ordered;
         return plan;
+    }
+
+    private List<ModCard> downloads(PacksCore core) {
+        downloadsShown = core.downloads().revision();
+        return core.downloads().cards();
     }
 
     private static boolean isEnthusiast(PacksCore core) {
@@ -456,7 +466,14 @@ public final class DiscoverPanel extends Panel {
     private void ensureResults(PacksCore core) {
         PackQuery q = DiscoverState.query(core.game().packFormat());
         ResultsModel r = DiscoverState.results;
-        if (r != null && r.query.equals(q)) return;
+        if (DiscoverState.showsDownloads()) {
+            if (r != null && r.local && downloadsShown == core.downloads().revision()) return;
+            if (r != null) r.cancel();
+            downloadsShown = core.downloads().revision();
+            DiscoverState.results = ResultsModel.local(core.downloads().cards());
+            return;
+        }
+        if (r != null && !r.local && r.query.equals(q)) return;
         if (r != null) r.cancel();
         r = new ResultsModel(q);
         DiscoverState.results = r;
@@ -490,6 +507,10 @@ public final class DiscoverPanel extends Panel {
             commitSearch();
         }
         PacksCore core = OrnitheClient.coreOrNull();
+        if (core != null) {
+            if (core.downloads().stale()) core.downloads().refresh(core);
+            if (core.downloads().revision() != downloadsShown) onDownloadsChanged(core);
+        }
         if (core != null && !DiscoverState.resultsMode() && home != null && ++playerTick % 20 == 0) {
             boolean ent = isEnthusiast(core);
             String sig = computePlayerSig(core);
@@ -497,9 +518,20 @@ public final class DiscoverPanel extends Panel {
         }
     }
 
+    private void onDownloadsChanged(PacksCore core) {
+        if (!DiscoverState.resultsMode()) {
+            rebuildHome(core);
+        } else if (DiscoverState.showsDownloads()) {
+            ensureResults(core);
+            clearFocus();
+        }
+        downloadsShown = core.downloads().revision();
+    }
+
     private void commitSearch() {
         String text = search.getText().trim();
         if (text.equals(DiscoverState.query.trim())) return;
+        DiscoverState.leaveDownloads();
         DiscoverState.query = text;
         if (text.isEmpty()) {
             DiscoverState.browsing = false;
@@ -552,7 +584,7 @@ public final class DiscoverPanel extends Panel {
         for (int i = 0; i < n; i++) {
             Catalog.Section s = shown.sections.get(i);
             titles[i] = Ui.upper(Sections.name(s.id, s.title));
-            if (rankRow < 0 && s.items.size() >= RANKED_MIN && !Sections.RECENT.equals(s.id) && !Sections.PLAYERS.equals(s.id)) {
+            if (rankRow < 0 && s.items.size() >= RANKED_MIN && !Sections.isLocal(s.id)) {
                 rankRow = i;
             }
         }
@@ -585,7 +617,8 @@ public final class DiscoverPanel extends Panel {
         for (int si = 0; si < shown.sections.size(); si++) {
             Catalog.Section section = shown.sections.get(si);
             Ui.sectionTitle(titles[si], left, y + 3, Sections.color(section.id));
-            if (!Sections.isLocal(section.id) && btn < seeAll.size()) {
+            boolean more = Sections.DOWNLOADS.equals(section.id) ? section.items.size() > perRow : !Sections.isLocal(section.id);
+            if (more && btn < seeAll.size()) {
                 LinkButton b = seeAll.get(btn);
                 seeAllSection[btn] = si;
                 b.x = left + contentW - b.getWidth() + 2;
@@ -594,15 +627,21 @@ public final class DiscoverPanel extends Panel {
                 btn++;
             }
             y += TITLE_ROW + 4;
-            if (si == rankRow) y = drawRanked(section.items, si, y, top, bottom, mouseX, mouseY);
+            if (stillRow(si)) y = drawStillRow(section.items, si, y, top, bottom, mouseX, mouseY);
             else y = drawCarousel(section.items, si, y, top, bottom, mouseX, mouseY);
             y += SECTION_GAP;
         }
         return y - y0;
     }
 
-    /** The ranked row (Trending): one fixed row of cards, "#1" to "#3" on the first three. */
-    private int drawRanked(List<ModCard> items, int row, int y, int top, int bottom, int mouseX, int mouseY) {
+    /** Trending and Downloads are one row of cards that does not scroll. */
+    private boolean stillRow(int row) {
+        return row == rankRow || (planned != null && row >= 0 && row < planned.sections.size()
+                && Sections.DOWNLOADS.equals(planned.sections.get(row).id));
+    }
+
+    /** One fixed row of cards; the ranked one (Trending) has "#1" to "#3" on the first three. */
+    private int drawStillRow(List<ModCard> items, int row, int y, int top, int bottom, int mouseX, int mouseY) {
         int n = Math.min(perRow, items.size());
         for (int c = 0; c < n; c++) {
             ModCard card = items.get(c);
@@ -611,7 +650,7 @@ public final class DiscoverPanel extends Panel {
             if (focused) placeFocus(y, cardH);
             if (y + cardH > top && y < bottom) {
                 boolean hover = inside(mouseX, mouseY, x, y, cardW, cardH);
-                Cards.draw(card, x, y, cardW, hover || focused, c);
+                Cards.draw(card, x, y, cardW, hover || focused, row == rankRow ? c : -1);
                 if (hover && Cards.titleCut(card, cardW)) screen.tip(card.title, mouseX, mouseY);
                 addHit(card, x, y, cardW, cardH, row, c);
             } else if (y >= bottom && y < bottom + cardH * 2) {
@@ -822,6 +861,7 @@ public final class DiscoverPanel extends Panel {
         PacksCore core = OrnitheClient.coreOrNull();
         if (b.id == ID_SORT) {
             int i = DiscoverState.SORTS.indexOf(DiscoverState.sort);
+            DiscoverState.leaveDownloads();
             DiscoverState.sort = DiscoverState.SORTS.get((i + 1) % DiscoverState.SORTS.size());
             DiscoverState.browsing = true;
             queryChanged();
@@ -858,7 +898,7 @@ public final class DiscoverPanel extends Panel {
             int si = seeAllSection[btn];
             if (planned != null && si >= 0 && si < planned.sections.size()) {
                 Catalog.Section s = planned.sections.get(si);
-                if (!Sections.isLocal(s.id)) {
+                if (!Sections.isLocal(s.id) || Sections.DOWNLOADS.equals(s.id)) {
                     Sections.applySeeAll(s);
                     search.setText("");
                     queryChanged();
@@ -975,17 +1015,17 @@ public final class DiscoverPanel extends Panel {
     /** Cards a keyboard focus can reach in a home row: the ranked row's cards, or the whole carousel. */
     private int homeRowSize(int row) {
         int n = homeRow(row).size();
-        return row == rankRow ? Math.min(perRow, n) : n;
+        return stillRow(row) ? Math.min(perRow, n) : n;
     }
 
     /** First card shown in a home row (the carousel position). */
     private int rowOffset(int row) {
-        return row == rankRow || row < 0 || row >= MAX_SECTIONS ? 0 : offset(row, homeRow(row).size());
+        return stillRow(row) || row < 0 || row >= MAX_SECTIONS ? 0 : offset(row, homeRow(row).size());
     }
 
     /** Cards shown at once in a home row. */
     private int rowShown(int row) {
-        return row == rankRow ? homeRowSize(row) : Math.min(perRow, homeRowSize(row) - rowOffset(row));
+        return stillRow(row) ? homeRowSize(row) : Math.min(perRow, homeRowSize(row) - rowOffset(row));
     }
 
     private List<ModCard> resultItems() {
@@ -1066,7 +1106,7 @@ public final class DiscoverPanel extends Panel {
                 row = r;
                 i = rowOffset(r) + Math.max(0, Math.min(column, rowShown(r) - 1));
             }
-            if (row != rankRow && row >= 0 && row < MAX_SECTIONS) {
+            if (!stillRow(row) && row >= 0 && row < MAX_SECTIONS) {
                 if (i < offsets[row]) offsets[row] = i;
                 else if (i >= offsets[row] + perRow) offsets[row] = i - perRow + 1;
             }

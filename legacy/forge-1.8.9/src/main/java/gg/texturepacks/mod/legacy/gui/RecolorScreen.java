@@ -118,6 +118,8 @@ public final class RecolorScreen extends OptionsGui {
         hex.setFocused(focused);
         y += 20 + 8;
         stripX = width / 2 - SLOTS * 18 / 2;
+        PacksCore core = LegacyClient.coreOrNull();
+        if (core != null) core.auth().restoreOrRenew();
         stripY = y;
         y += 18 + 6;
         statusY = y;

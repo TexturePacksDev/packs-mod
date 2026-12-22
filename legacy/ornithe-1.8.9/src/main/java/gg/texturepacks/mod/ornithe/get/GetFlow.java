@@ -6,6 +6,7 @@ import gg.texturepacks.mod.core.api.dto.ModCard;
 import gg.texturepacks.mod.core.auth.AuthService;
 import gg.texturepacks.mod.core.install.Installer;
 import gg.texturepacks.mod.core.install.Library;
+import gg.texturepacks.mod.core.install.SeeThrough;
 import gg.texturepacks.mod.core.ui.InstallPolicy;
 import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.ornithe.OrnitheClient;
@@ -48,6 +49,14 @@ public final class GetFlow {
     private Installer.Job job;
     private boolean authRetried;
     private int version;
+    private long libMs;
+    private long authMs;
+    private long authStartNanos;
+    private long seeThroughMs;
+    private long applyStartNanos;
+    private int reloadsBeforeApply;
+    private boolean localHit;
+    private boolean timingLogged;
 
     private GetFlow(ModCard card, String color) {
         this.card = card;
@@ -123,6 +132,7 @@ public final class GetFlow {
         if (stage != next) stageSince = System.currentTimeMillis();
         stage = next;
         version++;
+        if (next == Stage.DONE) logSummary(localHit ? "done,cached" : "done");
     }
 
     private static int starts;
@@ -143,52 +153,95 @@ public final class GetFlow {
         progress = 0;
         eta = null;
         position = null;
+        job = null;
+        libMs = 0;
+        authMs = 0;
+        authStartNanos = 0;
+        seeThroughMs = 0;
+        applyStartNanos = 0;
+        reloadsBeforeApply = 0;
+        localHit = false;
+        timingLogged = false;
         set(Stage.STARTING);
         final int fmt = core.game().packFormat();
-        final File dir = core.game().resourcePacksDir();
         final ModCard wanted = card;
-        core.executors().io(new Runnable() {
+        if (!hasInstalledCandidate(core, wanted.slug, fmt, color, card.updated)) {
+            afterLocalCheck(core, null);
+            return;
+        }
+        final File dir = core.game().resourcePacksDir();
+        final long libStart = System.nanoTime();
+        // Not an install worker: this short look must not wait behind a running download.
+        core.executors().decode(gg.texturepacks.mod.core.tasks.PacksExecutors.PRIORITY_API, new java.util.concurrent.Callable<Void>() {
             @Override
-            public void run() {
+            public Void call() {
                 final Library.Entry entry = core.library().installed(wanted.slug, fmt, color, dir);
                 Minecraft.getInstance().executeTask(new Runnable() {
                     @Override
                     public void run() {
-                        if (entry != null && (card.updated <= 0 || entry.updated >= card.updated)) {
-                            applyFile(core, entry.file);
-                        } else if (card.exclusive) {
-                            fail(EXCLUSIVE, null);
-                        } else if (!core.config().features.install || (color != null && !core.config().features.recolor)) {
-                            fail(DISABLED, null);
-                        } else if (InstallPolicy.requiresSignIn(color)) {
-                            signInThenInstall(core);
-                        } else {
-                            install(core);
-                        }
+                        libMs = elapsedMs(libStart);
+                        afterLocalCheck(core, entry);
                     }
                 });
+                return null;
             }
         });
     }
 
+    private static boolean hasInstalledCandidate(PacksCore core, String slug, int fmt, String color, long updated) {
+        for (Library.Entry e : core.library().allOf(slug)) {
+            if (e.fmt != fmt) continue;
+            if (color == null ? e.color != null : !color.equals(e.color)) continue;
+            if (updated <= 0 || e.updated >= updated) return true;
+        }
+        return false;
+    }
+
+    private void afterLocalCheck(final PacksCore core, final Library.Entry entry) {
+        if (entry != null && (card.updated <= 0 || entry.updated >= card.updated)) {
+            localHit = true;
+            applyFile(core, entry.file, null, -1L);
+        } else if (card.exclusive) {
+            fail(EXCLUSIVE, null);
+        } else if (!core.config().features.install || (color != null && !core.config().features.recolor)) {
+            fail(DISABLED, null);
+        } else if (InstallPolicy.requiresSignIn(color)) {
+            signInThenInstall(core);
+        } else {
+            install(core);
+        }
+    }
+
     private void signInThenInstall(final PacksCore core) {
+        authStartNanos = System.nanoTime();
         if (!(core.auth().state().phase == AuthService.Phase.SIGNED_IN && core.auth().hasToken())) set(Stage.SIGNING_IN);
         SignIn.ensure(new SignIn.Result() {
             @Override
             public void signedIn() {
+                if (authStartNanos != 0L) {
+                    authMs += elapsedMs(authStartNanos);
+                    authStartNanos = 0L;
+                }
                 install(core);
             }
 
             @Override
             public void resumedAfterLink() {
                 clickNanos = System.nanoTime();
+                authStartNanos = clickNanos;
+                authMs = 0;
             }
 
             @Override
             public void failed(AuthService.State state) {
+                if (authStartNanos != 0L) {
+                    authMs += elapsedMs(authStartNanos);
+                    authStartNanos = 0L;
+                }
                 if (state != null && state.phase == AuthService.Phase.OFFLINE_ACCOUNT) {
                     fail(OFFLINE_ACCOUNT, null);
                 } else if (state == null || state.phase == AuthService.Phase.SIGNED_OUT) {
+                    logSummary("cancelled");
                     set(Stage.IDLE);
                 } else {
                     fail(state.errorCode == null ? Installer.Failure.FAILED : state.errorCode, null);
@@ -199,6 +252,7 @@ public final class GetFlow {
 
     private void install(final PacksCore core) {
         set(Stage.STARTING);
+        core.installer().configureSeeThrough(SeeThroughGuard.TEXTURE_ALPHA, SeeThroughGuard.LEGACY_MODELS);
         job = core.installer().install(card.slug, title(), core.game().packFormat(), color, card.updated, new Installer.Listener() {
             @Override
             public void onUpdate(Installer.Job update) {
@@ -238,7 +292,7 @@ public final class GetFlow {
                 break;
             case DONE:
                 PacksCore core = OrnitheClient.coreOrNull();
-                if (core != null) applyFile(core, update.result().file);
+                if (core != null) applyFile(core, update.result().file, update.seeThrough(), update.timings().seeThroughMs);
                 break;
             case FAILED:
                 Installer.Failure f = update.failure();
@@ -252,6 +306,7 @@ public final class GetFlow {
                 }
                 break;
             case CANCELLED:
+                logSummary("cancelled");
                 set(Stage.IDLE);
                 break;
             default:
@@ -259,19 +314,28 @@ public final class GetFlow {
         }
     }
 
-    private void applyFile(final PacksCore core, final String file) {
+    private void applyFile(final PacksCore core, final String file, final SeeThrough.Report precomputed, final long precomputedMs) {
         set(Stage.APPLYING);
         progress = 1f;
-        SeeThroughGuard.beforeApply(core, file, title(), new SeeThroughGuard.Then() {
+        final long stStart = System.nanoTime();
+        SeeThroughGuard.beforeApply(core, file, title(), precomputed, precomputedMs, new SeeThroughGuard.Then() {
             @Override
             public void decided(boolean apply) {
-                if (apply) applyChecked(core, file);
-                else set(Stage.IDLE);
+                seeThroughMs = precomputed != null ? precomputedMs : elapsedMs(stStart);
+                if (apply) {
+                    applyStartNanos = System.nanoTime();
+                    reloadsBeforeApply = OrnitheApplier.get().reloads();
+                    applyChecked(core, file);
+                } else {
+                    logSummary("declined-seethrough");
+                    set(Stage.IDLE);
+                }
             }
         });
     }
 
     private void applyChecked(PacksCore core, final String file) {
+        keepCard(core, card);
         int fmt = core.game().packFormat();
         List<String> older = new ArrayList<String>();
         for (Library.Entry e : core.library().allOf(card.slug)) {
@@ -304,10 +368,60 @@ public final class GetFlow {
         }
     }
 
+    /** The card goes into the Library with the install (Downloads row, overlay tag), before the apply reads it. */
+    private static void keepCard(final PacksCore core, final ModCard card) {
+        core.executors().io(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    core.library().remember(card);
+                    core.downloads().refresh(core);
+                } catch (java.io.IOException e) {
+                    Log.debug("could not keep the card: " + e);
+                }
+            }
+        });
+    }
+
     private void fail(String code, ApiException api) {
+        logSummary("failed:" + code);
         errorCode = code;
         apiError = api;
         set(Stage.ERROR);
+    }
+
+    private void logSummary(String outcome) {
+        if (timingLogged || clickNanos == 0L) return;
+        timingLogged = true;
+        long totalMs = elapsedMs(clickNanos);
+        Installer.Timings t = job == null ? null : job.timings();
+        long apiMs = t == null ? 0L : t.installApiMs;
+        int apiCalls = t == null ? 0 : t.installCalls;
+        long dlMs = t == null ? 0L : t.downloadMs;
+        long dlBytes = t == null ? 0L : t.downloadBytes;
+        long verifyMs = t == null ? 0L : t.verifyMs;
+        long stMs = seeThroughMs > 0L ? seeThroughMs : (t == null ? 0L : t.seeThroughMs);
+        long moveMs = t == null ? 0L : t.finalizeMs;
+        long reloadMs = 0L;
+        long queueMs = 0L;
+        if (applyStartNanos != 0L) {
+            long applyTotalMs = elapsedMs(applyStartNanos);
+            if (OrnitheApplier.get().reloads() > reloadsBeforeApply) {
+                reloadMs = Math.max(0L, OrnitheApplier.get().lastReloadMs());
+            }
+            queueMs = Math.max(0L, applyTotalMs - reloadMs);
+        }
+        String label = color == null ? card.slug : card.slug + ":" + color;
+        Log.info("Packs: get " + Log.safe(label) + " (" + outcome + ") total=" + totalMs + "ms"
+                + " lib=" + libMs + "ms auth=" + authMs + "ms"
+                + " api=" + apiMs + "ms(" + apiCalls + ")"
+                + " dl=" + dlMs + "ms(" + dlBytes + "B)"
+                + " verify=" + verifyMs + "ms st=" + stMs + "ms move=" + moveMs + "ms"
+                + " queue=" + queueMs + "ms reload=" + reloadMs + "ms");
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return Math.max(0L, (System.nanoTime() - startNanos) / 1000000L);
     }
 
     public void reset() {

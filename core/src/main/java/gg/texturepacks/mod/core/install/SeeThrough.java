@@ -199,6 +199,16 @@ public final class SeeThrough {
         return check(pack, textureAlpha, false);
     }
 
+    private static String cacheKey(File pack, boolean textureAlpha, boolean legacyModels) {
+        return pack.getAbsolutePath() + "|" + pack.length() + "|" + pack.lastModified() + "|" + textureAlpha + "|" + legacyModels;
+    }
+
+    /** Stores a report computed during install verification so later checks hit memory directly. */
+    static void cache(File pack, boolean textureAlpha, boolean legacyModels, Report report) {
+        if (pack == null || report == null) return;
+        CACHE.put(cacheKey(pack, textureAlpha, legacyModels), report);
+    }
+
     /**
      * Checks a pack zip or folder (worker threads only). Unreadable packs are not flagged.
      *
@@ -207,13 +217,13 @@ public final class SeeThrough {
      * @param legacyModels the game reads models with the 1.8 rules (see the class comment)
      */
     public static Report check(File pack, boolean textureAlpha, boolean legacyModels) {
-        String key = pack.getAbsolutePath() + "|" + pack.length() + "|" + pack.lastModified() + "|" + textureAlpha + "|" + legacyModels;
+        String key = cacheKey(pack, textureAlpha, legacyModels);
         Report cached = CACHE.get(key);
         if (cached != null) return cached;
         Report report;
         Source source = null;
         try {
-            source = pack.isDirectory() ? new FolderSource(pack) : new ZipSource(pack);
+            source = pack.isDirectory() ? new FolderSource(pack) : new ZipSource(pack, textureAlpha);
             report = check(source, textureAlpha, legacyModels);
         } catch (IOException e) {
             Log.debug("see-through check skipped: " + e);
@@ -228,19 +238,41 @@ public final class SeeThrough {
         return report;
     }
 
+    /**
+     * Checks an already-open zip whose relevant entries were collected during {@link ZipCheck}:
+     * avoids opening the zip or scanning its central directory a second time.
+     */
+    static Report check(ZipFile zip, ZipCollector collected, boolean textureAlpha, boolean legacyModels) {
+        try {
+            return check(new CollectedZipSource(zip, collected), textureAlpha, legacyModels);
+        } catch (IOException e) {
+            Log.debug("see-through check skipped: " + e);
+            return new Report(0, new ArrayList<String>());
+        } catch (RuntimeException e) {
+            Log.debug("see-through check failed: " + e);
+            return new Report(0, new ArrayList<String>());
+        }
+    }
+
     // ------------------------------------------------------------------ the check
 
     private static Report check(Source src, boolean textureAlpha, boolean legacyModels) throws IOException {
         Lists l = lists();
-        Map<String, String> blockstates = new HashMap<String, String>();
-        Map<String, String> textures = new HashMap<String, String>();
-        for (String path : src.paths()) {
-            String p = path.replace('\\', '/').toLowerCase(Locale.ROOT);
-            if (p.startsWith("/")) p = p.substring(1);
-            String state = under(p, "assets/minecraft/blockstates/", ".json");
-            if (state != null && l.blocks.contains(state)) blockstates.put(state, path);
-            String tex = textureName(p);
-            if (tex != null && l.textures.contains(tex) && !textures.containsKey(tex)) textures.put(tex, path);
+        Map<String, String> blockstates = src.blockstates();
+        Map<String, String> textures = src.textures();
+        if (blockstates == null || textures == null) {
+            blockstates = new HashMap<String, String>();
+            textures = new HashMap<String, String>();
+            for (String path : src.paths()) {
+                String p = path.replace('\\', '/').toLowerCase(Locale.ROOT);
+                if (p.startsWith("/")) p = p.substring(1);
+                String state = under(p, "assets/minecraft/blockstates/", ".json");
+                if (state != null && l.blocks.contains(state)) blockstates.put(state, path);
+                if (textureAlpha) {
+                    String tex = textureNameNormalized(p);
+                    if (tex != null && l.textures.contains(tex) && !textures.containsKey(tex)) textures.put(tex, path);
+                }
+            }
         }
         long deadline = System.nanoTime() + BUDGET_MS * 1_000_000L;
         List<String> flagged = new ArrayList<String>(3);
@@ -262,11 +294,14 @@ public final class SeeThrough {
         }
         // 2. Solid blocks whose vanilla blockstate stays: their own model, or a template in its
         //    vanilla parent chain (cube_all, cube_column, cube ...), replaced by one that is not a cube.
-        for (String model : order(l.models)) {
-            if (done(checked, flagged, deadline)) break;
-            if (flagged.contains(model) || blockstates.containsKey(model)) continue;
-            if (!chainReplaced(src, model, l)) continue;
-            if (shape(src, "minecraft:block/" + model, shapes, checked, legacyModels) == Shape.SEE_THROUGH) flagged.add(model);
+        //    Skip entirely when the pack replaces no vanilla block models at all.
+        if (src.hasMinecraftBlockModels()) {
+            for (String model : order(l.models)) {
+                if (done(checked, flagged, deadline)) break;
+                if (flagged.contains(model) || blockstates.containsKey(model)) continue;
+                if (!chainReplaced(src, model, l)) continue;
+                if (shape(src, "minecraft:block/" + model, shapes, checked, legacyModels) == Shape.SEE_THROUGH) flagged.add(model);
+            }
         }
         // 3. Texture alpha, where the game draws a clear texture see-through.
         if (textureAlpha) {
@@ -483,6 +518,10 @@ public final class SeeThrough {
     static String textureName(String path) {
         String p = path.replace('\\', '/').toLowerCase(Locale.ROOT);
         if (p.startsWith("/")) p = p.substring(1);
+        return textureNameNormalized(p);
+    }
+
+    private static String textureNameNormalized(String p) {
         String name = under(p, "assets/minecraft/textures/block/", ".png");
         return name != null ? name : under(p, "assets/minecraft/textures/blocks/", ".png");
     }
@@ -499,10 +538,42 @@ public final class SeeThrough {
     }
 
     /**
+     * Fast PNG header check: color types 0 (greyscale), 2 (RGB) and 3 (indexed) carry no alpha
+     * channel unless a {@code tRNS} chunk appears before the first {@code IDAT} chunk (PNG spec).
+     * Returns true only when the bytes are a valid PNG guaranteed to be fully opaque, avoiding
+     * full ImageIO decoding. Any alpha color type, {@code tRNS} chunk or unexpected layout returns
+     * false and falls back to ImageIO.
+     */
+    static boolean isOpaquePngHeader(byte[] png) {
+        if (png == null || png.length < 33) return false;
+        if (png[0] != (byte) 0x89 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G'
+                || png[4] != 0x0D || png[5] != 0x0A || png[6] != 0x1A || png[7] != 0x0A) return false;
+        if (png[8] != 0 || png[9] != 0 || png[10] != 0 || png[11] != 13) return false;
+        if (png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R') return false;
+        int colorType = png[25] & 0xFF;
+        if (colorType != 0 && colorType != 2 && colorType != 3) return false;
+        int pos = 33;
+        while (pos + 8 <= png.length) {
+            int len = ((png[pos] & 0xFF) << 24) | ((png[pos + 1] & 0xFF) << 16)
+                    | ((png[pos + 2] & 0xFF) << 8) | (png[pos + 3] & 0xFF);
+            if (len < 0) return false;
+            byte t0 = png[pos + 4], t1 = png[pos + 5], t2 = png[pos + 6], t3 = png[pos + 7];
+            if (t0 == 't' && t1 == 'R' && t2 == 'N' && t3 == 'S') return false;
+            if (t0 == 'I' && t1 == 'D' && t2 == 'A' && t3 == 'T') return true;
+            if (t0 == 'I' && t1 == 'E' && t2 == 'N' && t3 == 'D') return false;
+            long next = (long) pos + 12L + (long) len;
+            if (next > png.length) return false;
+            pos = (int) next;
+        }
+        return false;
+    }
+
+    /**
      * True when more than a quarter of the texture's first frame has alpha below 128. Large
      * textures are subsampled while decoding (about 32 by 32 pixels are looked at).
      */
     static boolean seeThrough(byte[] png) throws IOException {
+        if (isOpaquePngHeader(png)) return false;
         ImageInputStream stream = ImageIO.createImageInputStream(new ByteArrayInputStream(png));
         if (stream == null) return false;
         try {
@@ -541,10 +612,79 @@ public final class SeeThrough {
 
     // ------------------------------------------------------------------ zip or folder
 
+    /**
+     * Collects only the entries {@link SeeThrough} can read (solid blockstates, models, and solid
+     * block textures when {@code textureAlpha} is on) in a single pass over a zip's entries.
+     */
+    static final class ZipCollector implements ZipCheck.EntrySink {
+        private final boolean textureAlpha;
+        private final Lists lists;
+        final Map<String, String> blockstates = new HashMap<String, String>();
+        final Map<String, String> textures = new HashMap<String, String>();
+        final Map<String, ZipEntry> entriesByName = new HashMap<String, ZipEntry>();
+        final Map<String, String> modelsByLower = new HashMap<String, String>();
+        boolean hasMinecraftBlockModels;
+
+        ZipCollector(boolean textureAlpha) {
+            this.textureAlpha = textureAlpha;
+            this.lists = lists();
+        }
+
+        @Override
+        public void accept(ZipEntry e) {
+            String raw = e.getName();
+            int len = raw.length();
+            int off = (len > 0 && (raw.charAt(0) == '/' || raw.charAt(0) == '\\')) ? 1 : 0;
+            if (len <= off + 7 || !raw.regionMatches(true, off, "assets", 0, 6)) return;
+            char sep = raw.charAt(off + 6);
+            if (sep != '/' && sep != '\\') return;
+            boolean isJson = len > 5 && raw.regionMatches(true, len - 5, ".json", 0, 5);
+            boolean isPng = textureAlpha && !isJson && len > 4 && raw.regionMatches(true, len - 4, ".png", 0, 4);
+            if (!isJson && !isPng) return;
+            String p = (off == 0 ? raw : raw.substring(off)).replace('\\', '/').toLowerCase(Locale.ROOT);
+            if (isJson) {
+                if (p.startsWith("assets/minecraft/blockstates/")) {
+                    String state = under(p, "assets/minecraft/blockstates/", ".json");
+                    if (state != null && lists.blocks.contains(state) && !blockstates.containsKey(state)) {
+                        blockstates.put(state, raw);
+                        entriesByName.put(raw, e);
+                    }
+                } else if (p.indexOf("/models/") >= 0) {
+                    if (!modelsByLower.containsKey(p)) {
+                        modelsByLower.put(p, raw);
+                        entriesByName.put(raw, e);
+                    }
+                    if (p.startsWith("assets/minecraft/models/block/")) hasMinecraftBlockModels = true;
+                }
+            } else {
+                String tex = textureNameNormalized(p);
+                if (tex != null && lists.textures.contains(tex) && !textures.containsKey(tex)) {
+                    textures.put(tex, raw);
+                    entriesByName.put(raw, e);
+                }
+            }
+        }
+    }
+
     /** The pack's files by their path inside the pack. */
     abstract static class Source {
         /** Every path (bounded), as stored. */
         abstract Iterable<String> paths() throws IOException;
+
+        /** Pre-indexed solid blockstates, or null to scan {@link #paths()}. */
+        Map<String, String> blockstates() {
+            return null;
+        }
+
+        /** Pre-indexed solid block textures, or null to scan {@link #paths()}. */
+        Map<String, String> textures() {
+            return null;
+        }
+
+        /** False when the pack contains no files under {@code assets/minecraft/models/block/}. */
+        boolean hasMinecraftBlockModels() {
+            return true;
+        }
 
         /** The stored path for a lower-case path, or null. */
         abstract String find(String lowerPath) throws IOException;
@@ -555,39 +695,45 @@ public final class SeeThrough {
         abstract void close();
     }
 
-    private static final class ZipSource extends Source {
-        private final ZipFile zip;
-        private final Map<String, ZipEntry> byLower = new HashMap<String, ZipEntry>();
+    /** Source backed by an already-open {@link ZipFile} and its {@link ZipCollector}. */
+    private static class CollectedZipSource extends Source {
+        final ZipFile zip;
+        final ZipCollector collected;
 
-        ZipSource(File file) throws IOException {
-            zip = new ZipFile(file);
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            int seen = 0;
-            while (entries.hasMoreElements() && seen++ < ZipCheck.MAX_ENTRIES) {
-                ZipEntry e = entries.nextElement();
-                if (e.isDirectory()) continue;
-                String p = e.getName().replace('\\', '/').toLowerCase(Locale.ROOT);
-                if (p.startsWith("/")) p = p.substring(1);
-                if (!byLower.containsKey(p)) byLower.put(p, e);
-            }
+        CollectedZipSource(ZipFile zip, ZipCollector collected) {
+            this.zip = zip;
+            this.collected = collected;
         }
 
         @Override
         Iterable<String> paths() {
-            List<String> out = new ArrayList<String>(byLower.size());
-            for (ZipEntry e : byLower.values()) out.add(e.getName());
-            return out;
+            return Collections.emptyList();
+        }
+
+        @Override
+        Map<String, String> blockstates() {
+            return collected.blockstates;
+        }
+
+        @Override
+        Map<String, String> textures() {
+            return collected.textures;
+        }
+
+        @Override
+        boolean hasMinecraftBlockModels() {
+            return collected.hasMinecraftBlockModels;
         }
 
         @Override
         String find(String lowerPath) {
-            ZipEntry e = byLower.get(lowerPath);
-            return e == null ? null : e.getName();
+            return collected.modelsByLower.get(lowerPath);
         }
 
         @Override
         byte[] read(String path, long max) throws IOException {
-            ZipEntry e = zip.getEntry(path);
+            ZipEntry e = collected.entriesByName.get(path);
+            if (e == null) e = zip.getEntry(path);
             if (e == null || e.getSize() > max) return null;
             InputStream in = zip.getInputStream(e);
             try {
@@ -596,6 +742,27 @@ public final class SeeThrough {
                 return null;
             } finally {
                 Io.closeQuietly(in);
+            }
+        }
+
+        @Override
+        void close() {
+        }
+    }
+
+    private static final class ZipSource extends CollectedZipSource {
+        ZipSource(File file, boolean textureAlpha) throws IOException {
+            super(new ZipFile(file), new ZipCollector(textureAlpha));
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                int seen = 0;
+                while (entries.hasMoreElements() && seen++ < ZipCheck.MAX_ENTRIES) {
+                    ZipEntry e = entries.nextElement();
+                    if (!e.isDirectory()) collected.accept(e);
+                }
+            } catch (RuntimeException e) {
+                close();
+                throw e;
             }
         }
 
@@ -613,9 +780,11 @@ public final class SeeThrough {
     private static final class FolderSource extends Source {
         private final File root;
         private final Map<String, String> byLower = new HashMap<String, String>();
+        private final boolean hasMinecraftBlockModels;
 
         FolderSource(File root) {
             this.root = root;
+            boolean hasBlockModels = false;
             String[] folders = {"assets/minecraft/blockstates", "assets/minecraft/models/block", "assets/minecraft/textures/block",
                     "assets/minecraft/textures/blocks"};
             for (String folder : folders) {
@@ -626,8 +795,15 @@ public final class SeeThrough {
                     String rel = folder + "/" + f.getName();
                     String lower = rel.toLowerCase(Locale.ROOT);
                     if (!byLower.containsKey(lower)) byLower.put(lower, rel);
+                    if ("assets/minecraft/models/block".equals(folder) && lower.endsWith(".json")) hasBlockModels = true;
                 }
             }
+            this.hasMinecraftBlockModels = hasBlockModels;
+        }
+
+        @Override
+        boolean hasMinecraftBlockModels() {
+            return hasMinecraftBlockModels;
         }
 
         @Override
