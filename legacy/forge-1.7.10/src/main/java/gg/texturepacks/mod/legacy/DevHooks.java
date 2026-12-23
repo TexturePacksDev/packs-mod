@@ -26,7 +26,8 @@ public interface DevHooks {
             String dir = System.getProperty("packs.smoke");
             if (dir == null || dir.isEmpty()) return null;
             try {
-                return (DevHooks) Class.forName("gg.texturepacks.mod.legacy.dev.DevSmoke$Hooks").newInstance();
+                return (DevHooks) Class.forName(Boolean.getBoolean("packs.smoke.entry")
+                        ? "gg.texturepacks.mod.legacy.dev.EntrySmoke" : "gg.texturepacks.mod.legacy.dev.DevSmoke$Hooks").newInstance();
             } catch (Throwable t) {
                 Log.warn("packs.smoke is set, but this jar has no smoke walk: " + t);
                 return null;

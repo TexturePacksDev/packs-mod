@@ -5,12 +5,11 @@ import gg.texturepacks.mod.core.util.Log;
 import gg.texturepacks.mod.gui.Screens;
 import gg.texturepacks.mod.platform.Loader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.TitleScreen;
 
 import java.io.File;
 
 /**
- * The button walk in a dev run: {@code -Dpacks.walk=full|main} together with
+ * The button walk in a dev run: {@code -Dpacks.walk=full|main|entry} together with
  * {@code -Dpacks.smoke=<dir>} (which loads the dev hooks) and the fixture API. Starts once the title
  * screen is up, runs {@link ButtonWalk} on its own thread, writes failure screenshots to
  * {@code <dir>/walk/} and quits the game. Development only.
@@ -29,7 +28,8 @@ public final class DevWalk {
     public static void tick(Minecraft mc) {
         ThreadDriver.TICKS.incrementAndGet();
         if (started) return;
-        if (!(Screens.current(mc) instanceof TitleScreen) || PacksClient.coreOrNull() == null || Screens.hasOverlay(mc)) return;
+        final boolean entry = "entry".equals(System.getProperty("packs.walk"));
+        if (!(gg.texturepacks.mod.gui.EntryPoints.isTitle(Screens.current(mc))) || PacksClient.coreOrNull() == null || Screens.hasOverlay(mc)) return;
         if (!PacksClient.coreOrNull().settings().keyChecked) return;
         started = true;
         final boolean full = !"main".equals(System.getProperty("packs.walk"));
@@ -38,7 +38,8 @@ public final class DevWalk {
         Thread t = new Thread(() -> {
             String result = "failed";
             try {
-                new ButtonWalk(new ThreadDriver(dir), full, version).run();
+                if (entry) new EntryWalk(new ThreadDriver(dir)).run();
+                else new ButtonWalk(new ThreadDriver(dir), full, version).run();
                 result = "passed";
             } catch (Throwable e) {
                 Log.warn("walk: " + e);

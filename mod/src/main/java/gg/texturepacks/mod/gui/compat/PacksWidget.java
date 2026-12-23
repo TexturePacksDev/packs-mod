@@ -59,7 +59,7 @@ public abstract class PacksWidget extends AbstractWidget {
      * The game's mouse button as 0 left, 1 right, 2 middle. 26.3 moved to SDL numbering (1 left,
      * 2 middle, 3 right); before it the game used GLFW's (0 left, 1 right, 2 middle).
      */
-    static int button(int game) {
+    public static int button(int game) {
         if (game == InputConstants.MOUSE_BUTTON_LEFT) return 0;
         if (game == InputConstants.MOUSE_BUTTON_RIGHT) return 1;
         if (game == InputConstants.MOUSE_BUTTON_MIDDLE) return 2;

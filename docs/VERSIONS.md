@@ -19,6 +19,20 @@ need `dewier-140k-63.zip` (made with the backend converter, target `1.21.6`). Th
 read from the running game (`ModGameInfo.packFormat`), not from compile-time constants, so a jar
 asks for the right conversion on each version it claims. `dist/README.txt` shows the range.
 
+## Custom clients and replaced pack screens (1.2.0)
+
+Clients and mods swap the vanilla Resource Packs screen for their own (OneClient, Packed Packs) and
+often ignore vanilla's button list, clicks or drawing. No client is named in the pack screen rule:
+`core/ui/PackScreens` recognises a screen that opened in place of the vanilla one, or that is named
+like a pack list, and picks a free spot for Browse Packs from the widgets it finds. Each loader's
+`gui/EntryPoints` puts the button back if the screen drops it, draws it if the screen does not, and
+takes the click before the screen sees it.
+
+Test it with `-Ppacks.walk=entry` (modern) or `-Ppacks.smoke.entry=true` (1.8.9, 1.7.10), together
+with `-Ppacks.smoke=<folder>` and `-Ppacks.fixtures`. The walk opens stand-in client screens, one
+with vanilla buttons and one that draws everything itself. `-Ppacks.devmods=<folder of jars>` adds
+the real mods.
+
 ## Status (2026-11-08, REL: release prep)
 
 "Launched" means the jar's code ran in that exact game version on this PC: the Fabric client
@@ -47,7 +61,7 @@ button). Release jars are collected into `dist/` via `scripts/dist.sh`.
 | 26.3 | NeoForge 26.3.0.101+ | 25 | `packs-1.1.2+neoforge-26.3.jar`, 561,991 B | smoke walk: Get 1 reload (1359 ms), hooks (1760, 824, 5), Mods list Config opens Packs Settings | `_smoke-26.3-neoforge.log`, `smoke-26.3-neoforge/` (12 shots) | smoke walk only (no gametest framework on NeoForge) |
 | 1.21.11 | NeoForge 21.11.48+ | 21 | `packs-1.1.2+neoforge-1.21.11.jar`, 558,823 B | smoke walk: Get 1 reload (1345 ms), hooks (671, 862, 5), Mods list Config | `_smoke-1.21.11-neoforge.log`, `smoke-1.21.11-neoforge/` | smoke walk only |
 | 1.21.1 | NeoForge 21.1.265+ | 21 | `packs-1.1.2+neoforge-1.21.1.jar`, 557,721 B | smoke walk: Get 1 reload (1250 ms), hooks (730, 978, 5), Mods list Config | `_smoke-1.21.1-neoforge.log`, `smoke-1.21.1-neoforge/` | smoke walk only |
-| 1.8.9 | Ornithe (Fabric Loader 0.16+, OSL) | 8+ | `packs-1.1.2+ornithe-1.8.9.jar` | Live OneClient 1.8.9 E2E verified (239 mods, Java 25, Argentum, Cera, OneConfig, PolyPlus, Packed Packs): 0 failures, download + auto-equip + Undo + PackedPacksScreen Browse button | Calamus Gen 2 (`ploceus` 1.19.2, Feather `build.2`) |
+| 1.8.9 | Ornithe (Fabric Loader 0.16+, OSL) | 8+ | `packs-1.2.0+ornithe-1.8.9.jar` | EntrySmoke in a copy of a real OneClient 1.8.9 profile (239 mods) with clicks through LWJGL's own queue: 0 failures on Packed Packs, on OneClient's own pack screen, on the vanilla one and with no Packed Packs at all; also plain Ornithe | Calamus Gen 2 (`ploceus` 1.19.2, Feather `build.2`) |
 | 1.8.9 | Forge 11.15.1.2318 | 8 | `packs-1.1.2+forge-1.8.9.jar` (SRG checked) | 1.8.9 live smoke walk: 0 failures, fresh download + auto-equip + undo + recolor + world features | `legacy/forge-1.8.9/build/dist/` |
 | 1.7.10 | Forge 10.13.4.1614 | 8 | `packs-1.1.2+forge-1.7.10.jar` (SRG checked) | 1.7.10 obfuscated `runObfClient` fixture smoke walk (135/135 PASS, 0 failures, 57/57 clicks, instant equip + undo + recolor + world features) + live API walk | `legacy/forge-1.7.10/build/libs/` (RetroFuturaGradle 2.0.10, MCP `stable_12`) |
 | 1.20.1 | Fabric | 17 | no (not a node) | no | | see below |

@@ -27,11 +27,102 @@ import java.util.function.Consumer;
  * screen) keeps the old screen.
  */
 public final class PackSelectionScreens {
+    /** Where a Resource Packs screen came from. */
+    private static final class Origin {
+        /** The game's own screen that this one was opened instead of, or null when it is that one. */
+        final Screen vanilla;
+        final java.lang.ref.WeakReference<Screen> parent;
+
+        Origin(Screen vanilla, Screen parent) {
+            this.vanilla = vanilla;
+            this.parent = new java.lang.ref.WeakReference<Screen>(parent);
+        }
+    }
+
+    private static final java.util.Map<Screen, Origin> origins = new java.util.WeakHashMap<Screen, Origin>();
+
     private PackSelectionScreens() {
     }
 
+    /** The game was asked to open its own Resource Packs screen {@code vanilla}, over {@code current}. */
+    public static void opening(Screen vanilla, Screen current) {
+        if (!origins.containsKey(vanilla)) origins.put(vanilla, new Origin(null, current));
+    }
+
+    /** {@code screen} came up in place of {@code vanilla}. */
+    public static void replaced(Screen vanilla, Screen screen) {
+        Origin from = origins.get(vanilla);
+        if (from != null && !origins.containsKey(screen)) origins.put(screen, new Origin(vanilla, from.parent.get()));
+    }
+
+    /** True for a screen that a mod or custom client opened in place of the game's Resource Packs screen. */
+    public static boolean isReplacement(Screen screen) {
+        Origin origin = origins.get(screen);
+        return origin != null && origin.vanilla != null;
+    }
+
+    /**
+     * Back to {@code screen} after Packs changed the packs: a Resource Packs screen is made new and
+     * opened the way the game does it (from its parent), so a client's own screen comes up again
+     * and reads the packs selected now.
+     */
+    public static void setRefreshed(Minecraft mc, Screen screen) {
+        Origin origin = screen == null ? null : origins.get(screen);
+        Screen vanilla = origin != null && origin.vanilla != null ? origin.vanilla : screen;
+        Screen fresh = refreshed(vanilla);
+        if (fresh == vanilla) {
+            gg.texturepacks.mod.gui.Screens.set(mc, screen);
+            return;
+        }
+        // A client's screen takes the open screen as the one to go back to, not Packs.
+        if (origin != null && origin.parent.get() != null) gg.texturepacks.mod.gui.Screens.set(mc, origin.parent.get());
+        gg.texturepacks.mod.gui.Screens.set(mc, fresh);
+    }
+
+    /**
+     * Whether a screen that only reads like a Resource Packs screen by its name is about other
+     * packs: the same mods list data packs with the same class, over another repository.
+     */
+    public static boolean listsOtherPacks(Screen screen) {
+        try {
+            Object repository = repositoryIn(screen, 3);
+            return repository != null && repository != Minecraft.getInstance().getResourcePackRepository();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** The first pack repository held by {@code owner} or by the objects of the same mod it holds. */
+    private static Object repositoryIn(Object owner, int depth) throws IllegalAccessException {
+        String home = topPackages(owner.getClass());
+        List<Object> next = new ArrayList<Object>();
+        for (Class<?> c = owner.getClass(); c != null && topPackages(c).equals(home); c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                boolean repository = PackRepository.class.isAssignableFrom(f.getType());
+                if (!repository && (depth == 0 || !topPackages(f.getType()).equals(home))) continue;
+                f.setAccessible(true);
+                Object value = f.get(owner);
+                if (value == null) continue;
+                if (repository) return value;
+                next.add(value);
+            }
+        }
+        for (Object o : next) {
+            Object found = repositoryIn(o, depth - 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** The first three parts of a class's package, enough to tell one mod from another. */
+    private static String topPackages(Class<?> type) {
+        String[] parts = type.getName().split("\\.");
+        return parts.length < 4 ? type.getName() : parts[0] + "." + parts[1] + "." + parts[2];
+    }
+
     /** A Resource Packs screen showing the packs selected now, in place of {@code screen}; else {@code screen}. */
-    public static Screen refreshed(Screen screen) {
+    private static Screen refreshed(Screen screen) {
         try {
             PackSelectionModel model = resourcePacksModel(screen);
             if (model == null) return screen;
@@ -47,6 +138,14 @@ public final class PackSelectionScreens {
         }
     }
 
+    private static boolean refreshable(Screen screen) {
+        try {
+            return resourcePacksModel(screen) != null;
+        } catch (IllegalAccessException e) {
+            return false;
+        }
+    }
+
     /**
      * After a Packs change that finished while a Resource Packs screen is open (a download that
      * ended after Packs closed, or Lunar's second reload): that screen is replaced by one showing
@@ -54,8 +153,7 @@ public final class PackSelectionScreens {
      */
     public static void refreshOpen(Minecraft mc) {
         Screen open = gg.texturepacks.mod.gui.Screens.current(mc);
-        Screen fresh = refreshed(open);
-        if (fresh != open) gg.texturepacks.mod.gui.Screens.set(mc, fresh);
+        if (open != null && (origins.containsKey(open) || refreshable(open))) setRefreshed(mc, open);
     }
 
     /**

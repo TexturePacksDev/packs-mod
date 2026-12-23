@@ -57,7 +57,7 @@ sourceSets {
 // Gradle properties -> dev client system properties (packs.fixtures, packs.smoke, packs.api ...).
 afterEvaluate {
     tasks.matching { it.name == 'runClient' }.all { task ->
-        ['packs.smoke', 'packs.smoke.prefix', 'packs.smoke.live', 'packs.api', 'packs.fixtures.account', 'packs.fixtures.bandwidth',
+        ['packs.smoke', 'packs.smoke.entry', 'packs.smoke.prefix', 'packs.smoke.live', 'packs.api', 'packs.fixtures.account', 'packs.fixtures.bandwidth',
          'packs.fixtures.linkAfterMs', 'packs.fixtures.prepareMs', 'packs.debug'].each { key ->
             if (project.hasProperty(key)) {
                 def value = project.property(key)

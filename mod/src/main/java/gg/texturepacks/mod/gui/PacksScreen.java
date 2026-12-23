@@ -434,8 +434,8 @@ public class PacksScreen extends PacksBaseScreen implements DiscoverTab.Owner, A
         // A change still on its way refreshes that screen again when it finishes (PackApplier).
         boolean changed = PackApplier.get().reloads() != reloadsAtOpen
                 || !selectedAtOpen.equals(new java.util.ArrayList<String>(minecraft.getResourcePackRepository().getSelectedIds()));
-        Screen back = changed ? PackSelectionScreens.refreshed(parent) : parent;
-        Screens.set(minecraft, back);
+        if (changed) PackSelectionScreens.setRefreshed(minecraft, parent);
+        else Screens.set(minecraft, parent);
     }
 
     // ------------------------------------------------------------------ drawing

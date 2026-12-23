@@ -8,6 +8,8 @@
     "LoadingOverlayMixin",
     "NameTagMixin",
     "PackRepositoryMixin",
+    "ScreenMixin",
+    "ScreenOpenMixin",
     "TabListMixin"
   ],
   "injectors": {

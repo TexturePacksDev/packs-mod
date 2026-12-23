@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 /**
- * Non-invasive screen hooks for the Packs entry points (title icon, Resource Packs / Packed Packs
- * Browse button, tooltip, and Packs hotkey on menu screens). Never mixins directly into
- * ResourcePacksScreen so custom pack screens stay intact.
+ * Non-invasive screen hooks for the Packs entry points (title icon, Browse Packs, and the Packs
+ * hotkey on menu screens). Never mixins directly into ResourcePacksScreen so custom pack screens
+ * stay intact, and never into buttonClicked: screens override it without calling this one.
  */
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
@@ -27,19 +27,24 @@ public abstract class ScreenMixin {
         EntryPoints.onInit((Screen) (Object) this, this.buttons);
     }
 
-    @Inject(method = "render(IIF)V", at = @At("TAIL"))
-    private void packs$onRender(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
-        EntryPoints.onDraw((Screen) (Object) this, mouseX, mouseY);
-    }
-
-    @Inject(method = "buttonClicked(Lnet/minecraft/client/gui/widget/ButtonWidget;)V", at = @At("TAIL"))
-    private void packs$onButtonClicked(ButtonWidget button, CallbackInfo ci) {
-        EntryPoints.onAction((Screen) (Object) this, button);
+    @Inject(method = "render(IIF)V", at = @At("HEAD"))
+    private void packs$beforeRender(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+        EntryPoints.beforeRender((Screen) (Object) this, this.buttons);
     }
 
     @Inject(method = "handleKeyboard()V", at = @At("TAIL"))
     private void packs$onKeyboard(CallbackInfo ci) {
         EntryPoints.onKey((Screen) (Object) this);
+    }
+
+    @Inject(method = "keyPressed(CI)V", at = @At("HEAD"))
+    private void packs$onUnusedKey(char chr, int key, CallbackInfo ci) {
+        EntryPoints.onUnusedKey((Screen) (Object) this, key);
+    }
+
+    @Inject(method = "handleMouse()V", at = @At("HEAD"), cancellable = true)
+    private void packs$beforeMouse(CallbackInfo ci) {
+        if (EntryPoints.takeClick((Screen) (Object) this)) ci.cancel();
     }
 
     @Inject(method = "handleMouse()V", at = @At("TAIL"))

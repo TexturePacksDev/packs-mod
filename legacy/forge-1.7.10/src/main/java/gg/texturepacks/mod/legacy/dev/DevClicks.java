@@ -446,7 +446,18 @@ final class DevClicks {
             }
         };
         sort.settle = 40;
-        Act all = add("Discover See all opens that row's list", home, id(PacksScreen.class, 200), new Effect() {
+        // Downloads and Recently viewed come first and have none: down to the first row that has.
+        final Target seeAll = id(PacksScreen.class, 200);
+        Act all = add("Discover See all opens that row's list", home, new Target() {
+            @Override
+            public int[] at(Minecraft mc) {
+                int[] at = seeAll.at(mc);
+                DiscoverPanel d = discover(mc);
+                if (at != null || d == null) return at;
+                d.keyForSmoke(org.lwjgl.input.Keyboard.KEY_DOWN);
+                return RETRY;
+            }
+        }, new Effect() {
             @Override
             public boolean ok(Minecraft mc, Object b) {
                 return DiscoverState.resultsMode() && DiscoverState.fromSection != null;

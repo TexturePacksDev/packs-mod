@@ -84,7 +84,7 @@ listOf("runClient", "runObfClient").forEach { taskName ->
     tasks.matching { it.name == taskName }.configureEach {
         if (this is JavaExec) {
             val forwardKeys = listOf(
-                "packs.smoke", "packs.smoke.prefix", "packs.smoke.live", "packs.api",
+                "packs.smoke", "packs.smoke.entry", "packs.smoke.prefix", "packs.smoke.live", "packs.api",
                 "packs.fixtures.account", "packs.fixtures.bandwidth",
                 "packs.fixtures.linkAfterMs", "packs.fixtures.prepareMs", "packs.debug"
             )

@@ -393,6 +393,19 @@ public final class Gfx {
         return g;
     }
 
+    /** Draws above everything the screen drew so far. */
+    public void above(Runnable drawing) {
+        //? if >=1.21.6 {
+        g.nextStratum();
+        drawing.run();
+        //?} else {
+        /*g.pose().pushPose();
+        g.pose().translate(0f, 0f, 400f);
+        drawing.run();
+        g.pose().popPose();
+        *///?}
+    }
+
     /** Vanilla's tooltip panel around a content box (the look-at card). */
     public void tooltipBackground(int x, int y, int w, int h) {
         //? if >=26.1 {

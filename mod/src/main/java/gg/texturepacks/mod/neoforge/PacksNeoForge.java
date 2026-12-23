@@ -54,6 +54,8 @@ public final class PacksNeoForge {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ClientHooks.endTick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, PacksNeoForge::onScreenInit);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.KeyPressed.Post.class, PacksNeoForge::onScreenKey);
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Post.class, PacksNeoForge::onScreenRendered);
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.MouseButtonPressed.Pre.class, PacksNeoForge::onScreenClick);
         NeoForge.EVENT_BUS.addListener(GameShuttingDownEvent.class, event -> ClientHooks.stopping());
         // A hit keeps the look-at card away for a moment (fired on both sides; only the local player counts).
         NeoForge.EVENT_BUS.addListener(AttackEntityEvent.class, event -> ClientHooks.onAttack(event.getEntity()));
@@ -90,6 +92,20 @@ public final class PacksNeoForge {
             if (l instanceof AbstractWidget w) widgets.add(w);
         }
         EntryPoints.afterInit(screen, screen.width, widgets, event::addListener);
+    }
+
+    private static void onScreenRendered(ScreenEvent.Render.Post event) {
+        if (!EntryPoints.hasButton(event.getScreen())) return;
+        //? if >=26.4 {
+        /*EntryPoints.afterRender(event.getScreen(), Gfx.wrap(event.getGuiGraphics()),
+                (int) event.getGuiGraphics().mouseX(), (int) event.getGuiGraphics().mouseY());
+        *///?} else {
+        EntryPoints.afterRender(event.getScreen(), Gfx.wrap(event.getGuiGraphics()), event.getMouseX(), event.getMouseY());
+        //?}
+    }
+
+    private static void onScreenClick(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (EntryPoints.takeClick(event.getScreen(), event.getMouseX(), event.getMouseY(), event.getButton())) event.setCanceled(true);
     }
 
     private static void onScreenKey(ScreenEvent.KeyPressed.Post event) {

@@ -389,6 +389,26 @@ public final class Ui {
         sprite(SLOT_TEXTURE, x, y, 18, 18, 7, 17, 18, 18, 256, 256);
     }
 
+    private static final ResourceLocation WIDGETS = new ResourceLocation("textures/gui/widgets.png");
+
+    /**
+     * A vanilla button's face at any height up to 20: the four corners of the texture, so the
+     * bottom edge stays when it is shorter (vanilla draws the top part and cuts the bottom off).
+     *
+     * @param row 0 disabled, 1 normal, 2 hovered
+     */
+    public static void button(int x, int y, int w, int h, int row) {
+        int l = w / 2;
+        int r = w - l;
+        int t = h / 2;
+        int b = h - t;
+        int v = 46 + row * 20;
+        sprite(WIDGETS, x, y, l, t, 0, v, l, t, 256, 256);
+        sprite(WIDGETS, x + l, y, r, t, 200 - r, v, r, t, 256, 256);
+        sprite(WIDGETS, x, y + t, l, b, 0, v + 20 - b, l, b, 256, 256);
+        sprite(WIDGETS, x + l, y + t, r, b, 200 - r, v + 20 - b, r, b, 256, 256);
+    }
+
     /** The Packs icon (blue, or gold for Pack Enthusiasts): 8 x 8 cells in icons.png. */
     public static void badge(int x, int y, int size, boolean gold) {
         sprite(BADGES, x, y, size, size, gold ? 8 : 0, 0, 8, 8, 16, 8);

@@ -60,6 +60,7 @@ loom {
         providers.gradleProperty("packs.smoke.live").orNull?.let {
             jvmArguments.add("-Dpacks.smoke.live=" + if (it.isEmpty()) "true" else it)
         }
+        providers.gradleProperty("packs.smoke.entry").orNull?.let { jvmArguments.add("-Dpacks.smoke.entry=true") }
         providers.gradleProperty("packs.api").orNull?.let { jvmArguments.add("-Dpacks.api=$it") }
         providers.gradleProperty("packs.debug").orNull?.let {
             jvmArguments.add("-Dpacks.debug=" + if (it.isEmpty()) "true" else it)

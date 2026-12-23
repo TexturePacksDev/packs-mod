@@ -1157,7 +1157,7 @@ public final class ButtonWalk {
         }
         if (key != null) {
             String slug = d.get(mc -> Screens.current(mc) instanceof PackScreen p ? p.card().slug : null);
-            if ("packs.pack.site".equals(key) || "packs.get.pick_unlock".equals(key) || "packs.action.open_browser".equals(key)) {
+            if ("packs.pack.site".equals(key) || "packs.pack.site.short".equals(key) || "packs.get.pick_unlock".equals(key) || "packs.action.open_browser".equals(key)) {
                 return "link:/packs/" + slug;
             }
             if ("packs.enthusiasts.get".equals(key)) return "link:" + Links.enthusiasts();
@@ -1700,7 +1700,7 @@ public final class ButtonWalk {
         d.ticks(5);
     }
 
-    private static void setGuiScale(Minecraft mc, int scale) {
+    static void setGuiScale(Minecraft mc, int scale) {
         mc.options.guiScale().set(scale);
         //? if >=26.1 {
         mc.resizeGui();

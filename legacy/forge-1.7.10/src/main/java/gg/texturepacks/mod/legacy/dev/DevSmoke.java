@@ -748,9 +748,9 @@ public final class DevSmoke {
                 check("Downloads".equals(dp.firstRowTitle()), "Discover starts with Downloads: " + dp.firstRowTitle());
                 dp.keyForSmoke(Keyboard.KEY_RIGHT);
                 String f1 = dp.focusedSlug();
-                dp.keyForSmoke(Keyboard.KEY_RIGHT);
+                dp.keyForSmoke(Keyboard.KEY_DOWN); // Downloads has the one pack
                 String f2 = dp.focusedSlug();
-                dp.keyForSmoke(Keyboard.KEY_DOWN);
+                dp.keyForSmoke(Keyboard.KEY_RIGHT);
                 String f3 = dp.focusedSlug();
                 check(f1 != null && f2 != null && !f1.equals(f2) && f3 != null && !f3.equals(f2), "arrow keys move between cards: " + f1 + ", " + f2 + ", " + f3);
                 go(215, 3);

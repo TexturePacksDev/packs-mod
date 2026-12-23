@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.client.KeyMapping;
@@ -47,6 +48,20 @@ public final class PacksMod implements ClientModInitializer {
                 ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> EntryPoints.onKey(s, event, 0, 0));
                 //?} else {
                 /*ScreenKeyboardEvents.afterKeyPress(screen).register((s, keyCode, scancode, modifiers) -> EntryPoints.onKey(s, null, keyCode, scancode));
+                *///?}
+            }
+            if (EntryPoints.hasButton(screen)) {
+                //? if >=1.21.9 {
+                ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !EntryPoints.takeClick(s, event.x(), event.y(), event.button()));
+                //?} else {
+                /*ScreenMouseEvents.allowMouseClick(screen).register((s, x, y, button) -> !EntryPoints.takeClick(s, x, y, button));
+                *///?}
+                //? if >=26.4 {
+                /*ScreenEvents.afterExtract(screen).register((s, graphics) -> EntryPoints.afterRender(s, Gfx.wrap(graphics), (int) graphics.mouseX(), (int) graphics.mouseY()));
+                *///?} elif >=26.1 {
+                ScreenEvents.afterExtract(screen).register((s, graphics, x, y, delta) -> EntryPoints.afterRender(s, Gfx.wrap(graphics), x, y));
+                //?} else {
+                /*ScreenEvents.afterRender(screen).register((s, graphics, x, y, delta) -> EntryPoints.afterRender(s, Gfx.wrap(graphics), x, y));
                 *///?}
             }
         });

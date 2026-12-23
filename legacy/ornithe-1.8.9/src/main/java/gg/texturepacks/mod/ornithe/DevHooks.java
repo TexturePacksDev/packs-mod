@@ -18,7 +18,8 @@ public interface DevHooks {
         public static DevHooks load() {
             if (System.getProperty("packs.smoke", "").isEmpty()) return null;
             try {
-                return (DevHooks) Class.forName("gg.texturepacks.mod.ornithe.dev.OrnitheSmoke")
+                return (DevHooks) Class.forName(Boolean.getBoolean("packs.smoke.entry")
+                                ? "gg.texturepacks.mod.ornithe.dev.EntrySmoke" : "gg.texturepacks.mod.ornithe.dev.OrnitheSmoke")
                         .getDeclaredConstructor().newInstance();
             } catch (Throwable ignored) {
                 return null;

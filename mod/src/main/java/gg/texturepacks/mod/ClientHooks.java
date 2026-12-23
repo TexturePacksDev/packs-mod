@@ -20,7 +20,6 @@ import gg.texturepacks.mod.social.LookAtCard;
 import gg.texturepacks.mod.social.PresenceClient;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -74,10 +73,11 @@ public final class ClientHooks {
         if (SMOKE != null) SMOKE.accept(mc);
         PresenceClient.tick(mc);
         LookAtCard.tick(mc);
+        EntryPoints.tick(mc);
         while (switcherKey.consumeClick()) {
             if (Screens.current(mc) == null && mc.level != null) Screens.set(mc, new QuickSwitcher(null));
         }
-        if (!safeModeToastShown && Screens.current(mc) instanceof TitleScreen && !Screens.hasOverlay(mc)) {
+        if (!safeModeToastShown && EntryPoints.isTitle(Screens.current(mc)) && !Screens.hasOverlay(mc)) {
             safeModeToastShown = true;
             // Once per start: the optional hooks are off after two crashes that named Packs.
             if (SafeMode.on()) Mc.toast(Component.translatable("packs.safe_mode.toast"), Component.translatable("packs.safe_mode.toast.detail"));
@@ -93,7 +93,7 @@ public final class ClientHooks {
         if (SMOKE == null && !Screens.hasOverlay(mc)) {
             gg.texturepacks.mod.core.PacksCore core = PacksClient.coreOrNull();
             net.minecraft.client.gui.screens.Screen current = Screens.current(mc);
-            if (core != null && (current instanceof TitleScreen || current instanceof PacksScreen)) {
+            if (core != null && (EntryPoints.isTitle(current) || current instanceof PacksScreen)) {
                 UpdateChecker.UpdateInfo update = core.updates().shouldPrompt(core.settings());
                 if (update != null) {
                     core.updates().markPrompted();
@@ -110,7 +110,7 @@ public final class ClientHooks {
         PackApplier.get().tick(mc);
         // The one start-up task: after the title screen has been idle for 2 s, warm the config,
         // the home lists and the first thumbnails, so the first open paints from cache.
-        if (Screens.current(mc) instanceof TitleScreen && !Screens.hasOverlay(mc)) {
+        if (EntryPoints.isTitle(Screens.current(mc)) && !Screens.hasOverlay(mc)) {
             if (++titleIdleTicks == PREWARM_IDLE_TICKS) PacksClient.prewarm();
         } else if (titleIdleTicks < PREWARM_IDLE_TICKS) {
             titleIdleTicks = 0;
